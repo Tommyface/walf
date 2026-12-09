@@ -1,0 +1,21 @@
+{
+  "module": "hanxiaoquan",
+  "site": "https://www.jennyhow.com",
+  "capturedAt": "2026-12-09T09:43:29.716Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 35853,
+    "ext": "html",
+    "items": 36,
+    "hasMore": true,
+    "first": {
+      "id": "hanxiaoquan:4623",
+      "title": "妈妈发疯了",
+      "cover": "https://pic3.yzzyimg.online/upload/vod/2026-09-29/2026092917"
+    }
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
