@@ -1,19 +1,7 @@
 part of 'aggregated_home_screen.dart';
 
 extension Aggview1 on _AggregatedHomeViewState {
-  Set<String> _adultSources = const {};
-
-  (String, List<String>)? _sourceIdsCache;
-
   AggregateController get _ctl => widget.controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctl.addListener(_onControllerChanged);
-    widget.store.addListener(_onStoreChanged);
-    _bootstrap();
-  }
 
   Future<void> _reloadFromCache() async {
     final cachedItems = await _cachedItems();
