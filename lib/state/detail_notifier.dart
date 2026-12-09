@@ -4,6 +4,7 @@ import '../data/follow_state.dart';
 import '../domain/models.dart';
 import '../repository/app_repository.dart';
 import 'app_providers.dart';
+import './app_providers.dart';
 
 /// 详情页的加载状态。
 ///
