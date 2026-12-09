@@ -48,6 +48,7 @@ import '../../data/bridge_errors.dart';
 import '../../state/app_providers.dart';
 import '../../state/player_session_notifier.dart';
 import '../../repository/app_repository.dart';
+import '../components/app_orientation.dart';
 
 part 'player_actions.dart';
 part 'player_panel.dart';
