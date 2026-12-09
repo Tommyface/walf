@@ -1,0 +1,21 @@
+{
+  "module": "guipian",
+  "site": "https://guipianwu.com",
+  "capturedAt": "2026-12-09T09:43:27.566Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 29570,
+    "ext": "html",
+    "items": 24,
+    "hasMore": true,
+    "first": {
+      "id": "guipian:78379",
+      "title": "床下有人4",
+      "cover": "https://snzypic.vip/upload/vod/20261208-1/12a25635ec9cc0908f"
+    }
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
