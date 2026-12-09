@@ -149,8 +149,8 @@ class _AppBootstrapState extends State<AppBootstrap>
           appContainer.read(storeProvider.notifier).state = store;
           appContainer.read(deviceProvider.notifier).state = device;
           repository.access = store;
-          appContainer.read(libraryProvider.notifier).state =
-              appContainer.read(lanProvider.notifier).state?.dispose();
+          appContainer.read(libraryProvider.notifier).state?.dispose();
+          appContainer.read(libraryProvider.notifier).state = null;
           final link = LanController(
             repository,
             store!,
