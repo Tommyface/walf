@@ -1,12 +1,5 @@
-import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import '../../data/core_bridge.dart';
-import '../../ui/components/app_layout.dart';
-import '../../ui/theme/design_tokens.dart';
-import '../../domain/models.dart';
-import '../../ui/components/remote_widgets.dart';
-import './commonwidgets_1.dart';
+part of 'commonwidgets_1.dart';
+
 
 class _CachedCoverImageState extends State<CachedCoverImage> {
   late Future<String> _file;
