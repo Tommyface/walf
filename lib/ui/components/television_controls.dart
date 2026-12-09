@@ -10,8 +10,11 @@ import '../../ui/components/widgets.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import './remote_1.dart';
 
 export 'tv_dialogs.dart';
+part 'tvcontrols_1.dart';
+
 
 class TelevisionControls extends StatefulWidget {
   const TelevisionControls({
