@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 import './follow_state.dart';
 import '../domain/models.dart';
 
+part 'lanmodel_2.dart';
+
 String lanID() {
   final random = Random.secure();
   return List.generate(
