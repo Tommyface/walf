@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import './entity_1.dart';
+
 class Drama {
   const Drama({
     required this.id,
