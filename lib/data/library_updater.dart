@@ -6,6 +6,7 @@ import './core_bridge.dart';
 import './local/local_store.dart';
 import '../domain/models.dart';
 import './source_status.dart';
+import '../repository/app_repository.dart';
 
 class LibraryUpdater extends ChangeNotifier {
   LibraryUpdater(this.repository, this.store, {this.onCatalogChanged})
