@@ -304,7 +304,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         final television = AppLayout.isTelevision(context);
         final desktop = constraints.maxWidth >= 840;
         final scaffold = Scaffold(
-          appBar: AppBar(
+          // 设计稿首页没有 AppBar：内容从搜索框开始，站源切换与筛选收进
+          // 搜索框右侧的一排小图标。电视端与其它 Tab 仍保留 AppBar——
+          // 遥控需要明确的焦点行，二级页需要返回按钮。
+          appBar: _tab == 0 && !television && !_selectionMode
+              ? null
+              : AppBar(
             toolbarHeight: television ? 64 : null,
             titleSpacing: 12,
             title: _selectionMode
@@ -337,64 +342,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // v5.1：DramaX 品牌标识（红黄渐变标记 + 字标），站源组名降为副标题。
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [WeftTokens.accent, WeftTokens.brand2],
-                              ),
-                              borderRadius: BorderRadius.circular(DramaX.rMd),
+                          Text(
+                            _group.name,
+                            style: WeftType.title.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
-                            child: const Icon(
-                              Icons.play_arrow_rounded,
-                              color: Colors.white,
-                              size: 18,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              RichText(
-                                text: TextSpan(
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 17,
-                                    letterSpacing: -.3,
-                                  ),
-                                  children: [
-                                    TextSpan(
-                                      text: 'Drama',
-                                      style: TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface,
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: 'X',
-                                      style: TextStyle(color: DramaX.brand),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 110),
-                                child: Text(
-                                  _group.name,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
                           ),
                           if (sourceGroups.length > 1)
                             const Icon(Icons.expand_more_rounded, size: 18),
