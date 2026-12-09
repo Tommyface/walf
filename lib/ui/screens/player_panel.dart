@@ -4,7 +4,7 @@ extension PlayerScreenPanel on _PlayerScreenState {
   Future<void> _openPanel(PlayerMenuSection section) async {
     if (_panelOpen || _closed) return;
     _interactions.cancel();
-    _session.patch(panelOpen: true);
+    _sessionOps.patch(panelOpen: true);
     final menuTheme = _showFullscreen ? AppTheme.dark : Theme.of(context);
     try {
       final index = await showDialog<int>(
@@ -50,7 +50,7 @@ extension PlayerScreenPanel on _PlayerScreenState {
       }
     } finally {
       if (mounted && !_closed) {
-        _session.patch(panelOpen: false);
+        _sessionOps.patch(panelOpen: false);
         _playerFocus.requestFocus();
       }
     }
