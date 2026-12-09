@@ -94,6 +94,8 @@ class PlayerScreen extends ConsumerStatefulWidget {
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen>
     with WidgetsBindingObserver {
+  bool get _showFullscreen => _sessionState.fullscreen;
+
   PlayerSessionNotifier get _sessionOps =>
       ref.read(playerSessionProvider.notifier);
   PlayerSessionState get _sessionState => ref.read(playerSessionProvider);
