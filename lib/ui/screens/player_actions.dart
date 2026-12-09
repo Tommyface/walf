@@ -49,7 +49,7 @@ extension PlayerScreenActions on _PlayerScreenState {
     _resumePosition = position;
     _showControlsOnPlaybackReady = showControlsOnReady;
     _index = index;
-    _session.beginOpen(
+    _sessionOps.beginOpen(
       switch (recoveryAction) {
         PlaybackRecoveryAction.alternative => '正在切换备用线路',
         PlaybackRecoveryAction.refresh => '正在重新获取播放地址',
@@ -130,7 +130,7 @@ extension PlayerScreenActions on _PlayerScreenState {
         // 记录首帧耗时，给 HUD 显示「当前源响应」用。
         final opened = DateTime.now().difference(_openStartedAt).inMilliseconds;
         if (mounted && !_closed && ticket == _generation) {
-          _session.firstFrame(opened);
+          _sessionOps.firstFrame(opened);
           _danmaku.setPlan(plan);
           _syncDanmaku();
           _acknowledgeHandoff();
@@ -154,7 +154,7 @@ extension PlayerScreenActions on _PlayerScreenState {
                 : diagnosis != null
                 ? '无法播放这一集：$diagnosis'
                 : '无法播放这一集，请重试或换一集。';
-            _session.fail(
+            _sessionOps.fail(
               message: message,
               localFailure:
                   (error is AppFailure && error.code == 'local_media') ||
@@ -239,7 +239,7 @@ extension PlayerScreenActions on _PlayerScreenState {
   Future<void> _retry({int? quality}) async {
     final position = _currentPosition;
     if (quality != null) {
-      _session.patch(requestedQuality: quality);
+      _sessionOps.patch(requestedQuality: quality);
     }
     await _play(
       _index,
@@ -257,7 +257,7 @@ extension PlayerScreenActions on _PlayerScreenState {
     final previousSuppressed = _automaticFullscreenSuppressed;
     _interactions.cancel();
     _rotating = true;
-    _session.patch(fullscreen: fullscreen);
+    _sessionOps.patch(fullscreen: fullscreen);
     _automaticFullscreenSuppressed = !fullscreen;
     try {
       if (Platform.isWindows) {
@@ -278,7 +278,7 @@ extension PlayerScreenActions on _PlayerScreenState {
       }
     } catch (_) {
       if (mounted && !_closed) {
-        _session.patch(fullscreen: previous);
+        _sessionOps.patch(fullscreen: previous);
         _automaticFullscreenSuppressed = previousSuppressed;
         _notice('无法切换全屏，请重试');
       }
@@ -302,7 +302,7 @@ extension PlayerScreenActions on _PlayerScreenState {
       return;
     final qualityChanged = nextPreferences.quality != _requestedQuality;
     _enhancement.setPreferences(nextPreferences.enhancement);
-    _session.patch(
+    _sessionOps.patch(
       speed: nextPreferences.speed,
       requestedQuality: nextPreferences.quality,
       autoAdvance: true,
@@ -323,7 +323,7 @@ extension PlayerScreenActions on _PlayerScreenState {
   Future<void> _toggleFavorite() async {
     try {
       await widget.store.toggleFavorite(widget.detail.drama);
-      if (mounted && !_closed) _session.touch();
+      if (mounted && !_closed) _sessionOps.touch();
     } catch (_) {
       _notice('追剧记录未能保存，请检查存储空间后重试');
     }
@@ -383,7 +383,7 @@ extension PlayerScreenActions on _PlayerScreenState {
 
   Future<void> _televisionEpisodes(BuildContext context) async {
     if (_panelOpen || _closed) return;
-    _session.patch(panelOpen: true);
+    _sessionOps.patch(panelOpen: true);
     int? index;
     try {
       index = await showDialog<int>(
@@ -397,7 +397,7 @@ extension PlayerScreenActions on _PlayerScreenState {
         ),
       );
     } finally {
-      if (mounted && !_closed) _session.patch(panelOpen: false);
+      if (mounted && !_closed) _sessionOps.patch(panelOpen: false);
     }
     if (index != null && mounted && !_closed && index != _index) {
       await _play(index);
@@ -406,7 +406,7 @@ extension PlayerScreenActions on _PlayerScreenState {
 
   Future<void> _televisionSettings(BuildContext context) async {
     if (_panelOpen || _closed) return;
-    _session.patch(panelOpen: true);
+    _sessionOps.patch(panelOpen: true);
     TelevisionPlaybackSetting? selection;
     try {
       selection = await showDialog<TelevisionPlaybackSetting>(
@@ -438,7 +438,7 @@ extension PlayerScreenActions on _PlayerScreenState {
         ),
       );
     } finally {
-      if (mounted && !_closed) _session.patch(panelOpen: false);
+      if (mounted && !_closed) _sessionOps.patch(panelOpen: false);
     }
     if (selection == null || !mounted || _closed) return;
     try {
