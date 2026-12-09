@@ -17,7 +17,7 @@ import './domain/custom_source.dart';
 import './domain/models.dart';
 import './domain/repository_factory.dart';
 import './ui/components/app_layout.dart';
-import './app/app_orientation.dart';
+import './ui/components/app_orientation.dart';
 import './ui/theme/app_theme.dart';
 import './ui/screens/home_screen.dart';
 import './data/local/local_store.dart';
