@@ -1,0 +1,117 @@
+part of 'aggregated_home_screen.dart';
+
+extension Aggview2 on _AggregatedHomeViewState {
+  Widget _body(ThemeData theme) {
+    // 有缓存卡就直接铺出来，加载指示放顶部细条，不再整屏转圈。
+    if (_loading && _items.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error.isNotEmpty && _items.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const SizedBox(height: 60),
+          Text('聚合加载失败：$_error', textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          Center(
+            child: FilledButton(
+              onPressed: () => _load(),
+              child: const Text('重试'),
+            ),
+          ),
+        ],
+      );
+    }
+    if (_items.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          if (_warning.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 40, bottom: 8),
+              child: Text(
+                _warning,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          SizedBox(height: _warning.isNotEmpty ? 12 : 60),
+          Text(
+            widget.query.isNotEmpty
+                ? '没有找到与「${widget.query}」相关的作品，换个关键词试试。'
+                : _ctl.adultView
+                    ? '成人视图下暂无内容，检查成人站源是否已安装启用。'
+                    : '当前分类下暂无内容，换一个分类或下拉刷新。',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final padding = constraints.maxWidth >= 900 ? 24.0 : 14.0;
+        return CustomScrollView(
+          controller: _scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (_warning.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(padding, 8, padding, 0),
+                  child: Text(
+                    _warning,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(padding, 12, padding, 16),
+              sliver: SliverGrid(
+                gridDelegate: dramaXGridDelegate(
+                  context,
+                  constraints.maxWidth - 2 * padding,
+                ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final item = _items[index];
+                  if (item.sources.isEmpty) return const SizedBox.shrink();
+                  return DramaXCard(
+                    key: ValueKey('aggregate-card-${item.key}'),
+                    drama: item.sources.first.toDrama(item.title),
+                    repository: widget.repository,
+                    onTap: () => _openItem(item),
+                    sourceCount: item.sourceCount,
+                    badge: ContentKind.labels[item.contentKind],
+                  );
+                },
+                  childCount: _items.length,
+                  addAutomaticKeepAlives: false,
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 28),
+                child: Center(
+                  child: _loadingMore
+                      ? const CircularProgressIndicator()
+                      : _hasMore
+                      ? OutlinedButton.icon(
+                          onPressed: () => _load(more: true),
+                          icon: const Icon(Icons.expand_more),
+                          label: const Text('加载更多'),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
