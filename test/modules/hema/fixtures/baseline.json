@@ -1,0 +1,22 @@
+{
+  "module": "hema",
+  "site": "https://www.kuaikaw.cn",
+  "capturedAt": "2026-12-09T09:46:28.387Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 133880,
+    "ext": "html",
+    "items": 10,
+    "hasMore": true,
+    "first": {
+      "id": "hema:41000574065",
+      "title": "风雪寻父，念安归家",
+      "cover": "https://seoali.zqkanshu.com/cppartner/4x1/41x0/410x0/4100057"
+    }
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  },
+  "pages": 4
+}
