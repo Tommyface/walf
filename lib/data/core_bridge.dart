@@ -22,6 +22,8 @@ import './source_status.dart';
 export './bridge_errors.dart';
 export '../repository/app_repository.dart';
 export '../repository/views.dart';
+part 'native_actions.dart';
+
 
 /// 五个窄接口的聚合 + 默认实现。
 ///
