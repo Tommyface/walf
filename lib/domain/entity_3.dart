@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import './entity_1.dart';
+import './entity_2.dart';
+
 class WatchEntry {
   WatchEntry({
     required this.drama,
