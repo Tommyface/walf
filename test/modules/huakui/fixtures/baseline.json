@@ -1,0 +1,13 @@
+{
+  "module": "huakui",
+  "site": "https://huakui.net",
+  "capturedAt": "2026-12-09T09:43:40.206Z",
+  "catalog": {
+    "status": 0,
+    "skipped": true
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
