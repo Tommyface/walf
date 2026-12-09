@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import './core_bridge.dart';
 import './local/local_store.dart';
+import '../repository/app_repository.dart';
 
 /// 剧库自适应自动更新器。
 ///
