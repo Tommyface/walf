@@ -93,6 +93,7 @@ class AggregatedHomeView extends ConsumerStatefulWidget {
 }
 
 class _AggregatedHomeViewState extends ConsumerState<AggregatedHomeView> {
+  String _groupId = '';
   final _scroll = ScrollController();
 
   @override
