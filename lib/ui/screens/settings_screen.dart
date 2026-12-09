@@ -132,7 +132,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
     );
     if (yes != true || !mounted) return;
     await _ops.run(() async {
-      await widget.repository.moveDownloads(parent);
+      await widget.repository.moveDownloads(parent ?? '');
       await _refresh();
     });
   }
