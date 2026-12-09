@@ -7,6 +7,7 @@ import '../data/media_library.dart';
 import '../domain/app_build.dart';
 import '../domain/repository_factory.dart';
 import '../repository/app_repository.dart';
+import '../ui/components/app_layout.dart';
 
 /// 全局容器：由 `main()` 创建并交给 `UncontrolledProviderScope`。
 ///
