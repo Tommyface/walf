@@ -1,9 +1,5 @@
-import 'dart:convert';
-import 'dart:math';
-import 'package:crypto/crypto.dart';
-import './follow_state.dart';
-import '../domain/models.dart';
-import './lanmodel_1.dart';
+part of 'lanmodel_1.dart';
+
 
 class LanRecord {
   LanRecord({
