@@ -21,7 +21,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../repository/app_repository.dart';
 
-export 'settings_body.dart';
+part 'settings_body.dart';
 part 'settings_1.dart';
 
 
