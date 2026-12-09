@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -72,6 +73,12 @@ def list_files(repo: str, token: str) -> dict[str, str]:
     return result
 
 
+def blob_sha(data: bytes) -> str:
+    """GitHub tree API 里 blob 的 sha 就是 git object 的 sha1。"""
+    header = f'blob {len(data)}\0'.encode()
+    return hashlib.sha1(header + data).hexdigest()
+
+
 def local_files(src: pathlib.Path) -> dict[str, pathlib.Path]:
     result = {}
     for path in src.rglob('*'):
@@ -109,8 +116,13 @@ def main() -> int:
     files = local_files(source)
     print(f'远端已有 {len(existing)} 个文件，本地 {len(files)} 个文件')
 
+    changed = {
+        rel: path for rel, path in files.items()
+        if existing.get(rel) != blob_sha(path.read_bytes())
+    }
+    print(f'内容变化 {len(changed)} 个文件（其余 {len(files) - len(changed)} 个跳过）')
     ok = failed = 0
-    for index, (rel, path) in enumerate(sorted(files.items()), 1):
+    for index, (rel, path) in enumerate(sorted(changed.items()), 1):
         content = base64.b64encode(path.read_bytes()).decode()
         body = {
             'message': options.message,
@@ -131,7 +143,7 @@ def main() -> int:
             failed += 1
             print(f'  [{index}/{len(files)}] 失败 {rel}: HTTP {code} {str(data)[:120]}')
         if index % 50 == 0:
-            print(f'  进度 {index}/{len(files)}  成功 {ok} 失败 {failed}')
+            print(f'  进度 {index}/{len(changed)}  成功 {ok} 失败 {failed}')
 
     print(f'\n推送完成：成功 {ok}，失败 {failed}')
     if failed:
