@@ -61,7 +61,6 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
 
   @override
   void dispose() {
-    _generation++;
     widget.repository.catalogUpdates.removeListener(_metadataChanged);
     unawaited(widget.repository.cancelRecommendations());
     _scroll.dispose();
