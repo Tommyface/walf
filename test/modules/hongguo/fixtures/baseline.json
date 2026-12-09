@@ -1,0 +1,24 @@
+{
+  "module": "hongguo",
+  "site": "https://hongguoduanju.com",
+  "capturedAt": "2026-12-09T09:46:35.082Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 41228,
+    "ext": "html",
+    "items": 24,
+    "hasMore": true,
+    "first": {
+      "id": "hongguo:7712756416481610777",
+      "title": "再婚关系",
+      "cover": "https://p3-novel.byteimg.com/novel-pic/29fdd9359c5ebca2ad2f7"
+    }
+  },
+  "search": {
+    "status": 200,
+    "bytes": 41228,
+    "ext": "html",
+    "items": 1
+  },
+  "pages": 8
+}
