@@ -95,6 +95,17 @@ class AggregatedHomeView extends ConsumerStatefulWidget {
 class _AggregatedHomeViewState extends ConsumerState<AggregatedHomeView> {
   final _scroll = ScrollController();
 
+  @override
+  void initState() {
+    super.initState();
+    _ctl.addListener(_onControllerChanged);
+    widget.store.addListener(_onStoreChanged);
+    _bootstrap();
+  }
+
+  Set<String> _adultSources = const {};
+  (String, List<String>)? _sourceIdsCache;
+
   static const _feedKey = 'aggregated-home';
 
   AggregateFeedNotifier get _feed =>
