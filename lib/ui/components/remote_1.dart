@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../ui/components/search_input.dart';
 import 'package:flutter/services.dart';
 import '../theme/weft_dimens.dart';
+part 'remote_3.dart';
+part 'remote_2.dart';
 
 class RemoteTarget extends StatefulWidget {
   const RemoteTarget({
