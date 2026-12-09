@@ -10,8 +10,13 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 import './bridge_errors.dart';
+import '../repository/app_repository.dart';
+import './media_nfo.dart';
 export 'media_nfo.dart';
 
+part 'media_exports.dart';
+part 'media_merge.dart';
+part 'media_merge_queue.dart';
 part './media_merge_queue.dart';
 
 
