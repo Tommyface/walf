@@ -55,7 +55,7 @@ extension PlayerScreenLifecycle on _PlayerScreenState {
     }
 
     assign();
-    if (mounted && !_closed) _session.touch();
+    if (mounted && !_closed) _sessionOps.touch();
     if (_pictureInPictureVisible ||
         _lifecycleState == AppLifecycleState.resumed) {
       _pictureInPictureExitTimer?.cancel();
@@ -268,7 +268,7 @@ extension PlayerScreenLifecycle on _PlayerScreenState {
         index == _index &&
         widget.store.profileEpoch == _profileEpoch;
     _interactions.cancel();
-    _session.patch(panelOpen: true);
+    _sessionOps.patch(panelOpen: true);
     try {
       await showLanPush(
         context,
@@ -293,7 +293,7 @@ extension PlayerScreenLifecycle on _PlayerScreenState {
         ).showSnackBar(SnackBar(content: Text(error.toString())));
       }
     } finally {
-      if (mounted && !_closed) _session.patch(panelOpen: false);
+      if (mounted && !_closed) _sessionOps.patch(panelOpen: false);
     }
   }
 
