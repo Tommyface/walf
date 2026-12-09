@@ -61,7 +61,7 @@ class MeScreen extends StatelessWidget {
             _Row(
               icon: Icons.extension_outlined,
               label: '播放源插件',
-              detail: '${store.enabledModules.length} 个已启用',
+              detail: '${(store.enabledModules ?? const <String>{}).length} 个已启用',
               onTap: onOpenPlugins,
             ),
           ],
