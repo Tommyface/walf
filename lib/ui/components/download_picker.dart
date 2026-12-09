@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/models.dart';
 import '../../data/download_preferences.dart';
 import '../../ui/components/episode_browser.dart';
+import '../../state/async_action.dart';
 
 class DownloadSelection {
   const DownloadSelection(this.episodes, this.quality);
