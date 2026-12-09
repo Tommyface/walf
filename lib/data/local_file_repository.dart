@@ -3,6 +3,7 @@ import 'dart:io';
 import './core_bridge.dart';
 import './local/local_store.dart';
 import '../domain/models.dart';
+import '../repository/app_repository.dart';
 
 /// 把任意本地视频文件包装成只读站源，让 PlayerScreen 原样复用。
 class LocalFileRepository extends AppRepository {
