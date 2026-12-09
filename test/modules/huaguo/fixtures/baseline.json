@@ -1,0 +1,24 @@
+{
+  "module": "huaguo",
+  "site": "https://www.zywest263.com",
+  "capturedAt": "2026-12-09T09:55:37.109Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 35399,
+    "ext": "html",
+    "items": 36,
+    "hasMore": true,
+    "first": {
+      "id": "huaguo:102320",
+      "title": "第二季逃荒捡个小福宝-动漫合集",
+      "cover": "https://yqk.j3kjn242sq.com/image/cover/2026/12/09/f9eec99847"
+    }
+  },
+  "search": {
+    "status": 200,
+    "bytes": 1368,
+    "ext": "html",
+    "items": 0
+  },
+  "pages": 8
+}
