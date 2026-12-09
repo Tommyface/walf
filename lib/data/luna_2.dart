@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:video_player/video_player.dart';
 import './diary_service.dart';
+import './luna_1.dart';
 
 /// 采用和 LunaTV-Mobile 完全相同架构的 ExoPlayer (AndroidX Media3) 播放器封装，
 /// 同时对上层澜影播控 UI (PlayerControls & TelevisionControls) 暴露完全兼容的 Player 契约。
