@@ -21,6 +21,9 @@ part 'venh_capability.dart';
 part 'venh_log.dart';
 part 'venh_monitor.dart';
 
+final _device = MethodChannel('duanju/device');
+const _filterLabel = 'duanju_vsr';
+
 class VideoEnhancementController extends ChangeNotifier {
   VideoEnhancementController({
     required this.player,
@@ -57,8 +60,6 @@ class VideoEnhancementController extends ChangeNotifier {
     _timer = Timer.periodic(const Duration(seconds: 2), (_) => _startMonitor());
   }
 
-  static const _device = MethodChannel('duanju/device');
-  static const _filterLabel = 'duanju_vsr';
   final WeftPlayer player;
   late final bool supported;
   final bool _animationHint;
