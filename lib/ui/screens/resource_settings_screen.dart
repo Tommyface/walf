@@ -7,6 +7,7 @@ import '../../data/local/local_store.dart';
 import '../../data/resource_settings.dart';
 import '../../ui/components/widgets.dart';
 import '../../state/async_action.dart';
+import '../../repository/app_repository.dart';
 
 class DownloadPreferencesScreen extends StatelessWidget {
   const DownloadPreferencesScreen({super.key, required this.store});
