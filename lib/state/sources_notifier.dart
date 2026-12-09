@@ -4,6 +4,7 @@ import '../domain/models.dart';
 import '../data/source_status.dart';
 import '../repository/app_repository.dart';
 import 'app_providers.dart';
+import './app_providers.dart';
 
 /// 站源管理页的轮询状态。
 ///
