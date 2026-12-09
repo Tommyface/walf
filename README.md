@@ -57,6 +57,58 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## UI 修复第一批（按 design-ref 基线）
+
+APK：`weft-1.3.2+44-arm64-v8a.apk`（34.2 MB，sha256 `c6b3ebe61a6d6d34…`）
+
+### 首页：去掉大标题和 AppBar
+
+设计稿首页第一个元素是搜索框，不是 31px 大标题。改法：
+
+| 前 | 后 |
+|---|---|
+| AppBar 9 个图标 + 站源 PopupMenu + DramaX 品牌标识 | **无 AppBar**，站源切换与筛选收成搜索框右侧两个 36×36 图标 |
+| `ScreenHeader`「发现」31px + 副标题 | **删除**，首屏直接给内容 |
+| `ChoiceChip` 胶囊分类条（品牌色底 + 白字） | `RankBar` 文字 + 2.5px 下划线（间距 22 / 字号 15.5） |
+
+新增 `lib/ui/components/home_search_bar.dart`（40 高 / 圆角 20 / chip 底）与
+`lib/ui/components/section_header.dart`（分区标题 + 右侧「全部 ›」）。
+
+站源切换从标题栏 PopupMenu 改成底部弹层（`_pickGroup`），复用原 `_changeGroup` 逻辑。
+
+### 详情页：线路改胶囊
+
+`detail_routes.dart` 从「图标 + N 条线路 + ActionChip 列表」改成设计稿形态：
+
+```
+线路  按推荐排序
+[A站 24 集] [B站 23 集] [C站 24 集]
+```
+
+胶囊 32 高 / 圆角 16 / 内边距 14——比 `ChoiceChip` 矮 6px，三颗在一行排得下。
+选中态填充 `#3DDC97` + `onFill` 文字；不可播的退为 `muted` 但仍可点。
+排序规则：可播 > 集数多 > 非 VIP > 名称，第一颗就是最该点的。
+
+### 编译收敛
+
+| 轮 | 错误 | 内容 |
+|---|---:|---|
+| 1 | — | Gradle 插件仓库网络失败（非代码问题） |
+| 2 | 4 | `CatalogCategory` 缺导入、`drama` getter 名错、`HomeSearchBar` 缺导入 |
+| 3 | 1 | `home_search_bar` 缺 `design_tokens.dart` |
+| 4 | **0** | 成功 |
+
+第 2 轮那 4 个错误暴露一个方法问题：我改完代码只跑 `dart format`（语法），
+没检查「用了符号但没导入」。第 3 轮后补了一个全库扫描——按 `DramaX.` /
+`WeftTokens.` / `WeftDimens.` / `WeftType.` 用法反查导入，确认只剩 2 处误报
+（令牌文件自己定义 `DramaX`）。
+
+### 未做（下一批）
+
+详情页元信息行（「2024 · 剧集 · 24 集 · 悬疑 · 演员」）、播放页「接下来」预告、
+插件中心导入体检、搜索进度提示「4/5 个源已返回」、追剧页「今日更新 N 部」、
+本地页双栏 + 容量条。
+
 ## 设计符合度
 
 **设计基线**：`design-ref/prototype-v3.html`（10 屏原型）+ `design-ref/compose/`（Kotlin 实现）。
