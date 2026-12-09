@@ -9,6 +9,7 @@ import '../../data/playback_preferences.dart';
 import '../../data/video_enhancement.dart';
 import '../../ui/components/video_enhancement_settings.dart';
 import '../../data/diary_service.dart';
+import '../../state/async_action.dart';
 
 enum PlayerMenuSection { episodes, speed, quality, settings }
 
