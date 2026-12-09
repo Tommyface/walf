@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/bridge_errors.dart';
 import '../domain/models.dart';
 import '../repository/app_repository.dart';
+import './app_providers.dart';
 
 /// 聚合首页的分页状态。
 ///
