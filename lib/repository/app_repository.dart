@@ -154,7 +154,10 @@ abstract class AppRepository
     String query = '',
     String category = '',
     bool force = false,
-  });
+  }) async => throw AppFailure(
+    '当前环境不支持目录浏览',
+    severity: FailureSeverity.blocking,
+  );
   Future<CatalogPage> cached(String source, {String category = ''}) async =>
       CatalogPage(const <Drama>[]);
   /// 让 Go 侧立刻把防抖窗口里的剧库写到磁盘。
@@ -164,7 +167,8 @@ abstract class AppRepository
       const <String, CatalogPage>{};
   Future<String> cover(Drama drama, {bool force = false}) async =>
       throw AppFailure('当前环境不支持海报', severity: FailureSeverity.blocking);
-  Future<DramaDetail> detail(Drama drama);
+  Future<DramaDetail> detail(Drama drama) async =>
+      throw AppFailure('当前环境不支持详情', severity: FailureSeverity.blocking);
   Future<Map<String, dynamic>> crossSource(
     Drama drama, {
     bool cachedOnly = false,
