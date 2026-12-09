@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/entity_1.dart';
 import '../theme/weft_dimens.dart';
 import '../theme/weft_tokens.dart';
 import 'app_layout.dart';
