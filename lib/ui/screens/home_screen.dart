@@ -68,6 +68,12 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 
+const tabDiscover = 0;
+const tabFollow = 1;
+const tabLocal = 2;
+const tabMe = 3;
+const tabCount = 4;
+
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with AutomaticKeepAliveClientMixin {
   int _updateSignature = 0;
@@ -76,11 +82,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   static const _recommendationCategory = 'app:recommendations';
   // 四 tab：发现 / 追剧 / 本地 / 我的。榜单并入发现页顶部，设置走「我的」二级页。
-  static const int tabDiscover = 0;
-  static const int tabFollow = 1;
-  static const int tabLocal = 2;
-  static const int tabMe = 3;
-  static const int tabCount = 4;
   final _search = TextEditingController();
   final _scroll = ScrollController();
   Timer? _debounce;
