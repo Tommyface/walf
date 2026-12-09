@@ -11,6 +11,7 @@ import '../../domain/models.dart';
 import '../../data/ranking_models.dart';
 import '../../ui/components/widgets.dart';
 import '../../state/rankings_notifier.dart';
+import '../../repository/app_repository.dart';
 
 class RankingsScreen extends ConsumerStatefulWidget {
   const RankingsScreen({
