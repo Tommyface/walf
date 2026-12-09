@@ -6,6 +6,7 @@ import '../../ui/components/app_layout.dart';
 import '../../ui/theme/design_tokens.dart';
 import '../../domain/models.dart';
 import '../../ui/components/remote_widgets.dart';
+import '../../repository/app_repository.dart';
 
 class DramaTile extends StatelessWidget {
   const DramaTile({
