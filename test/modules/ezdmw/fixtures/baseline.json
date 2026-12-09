@@ -1,0 +1,13 @@
+{
+  "module": "ezdmw",
+  "site": "https://www.ezdmw.org",
+  "capturedAt": "2026-12-09T09:43:22.049Z",
+  "catalog": {
+    "status": 0,
+    "skipped": true
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
