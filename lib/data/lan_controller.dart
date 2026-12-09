@@ -23,8 +23,6 @@ part 'lan_sync.dart';
 part 'lansync_commit.dart';
 part 'lansync_plan.dart';
 part 'lansync_receive.dart';
-part './lan_sync.dart';
-part './lan_playback.dart';
 
 
 part 'lanctl_connect.dart';
