@@ -48,7 +48,7 @@ extension PlayerScreenEpisodes on _PlayerScreenState {
     final colors = Theme.of(context).colorScheme;
     return Expanded(
       child: InkWell(
-        onTap: () => _session.patch(mobileTab: value),
+        onTap: () => _sessionOps.patch(mobileTab: value),
         child: AnimatedContainer(
           duration: WeftDimens.durationMicro,
           alignment: Alignment.center,
@@ -179,7 +179,7 @@ extension PlayerScreenEpisodes on _PlayerScreenState {
             () => widget.store.setFollowStatus(drama, status),
           );
         }
-        if (mounted && !_closed) _session.touch();
+        if (mounted && !_closed) _sessionOps.touch();
       },
       itemBuilder: (_) => [
         for (final status in FollowStatus.values)
