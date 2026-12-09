@@ -19,6 +19,7 @@ import 'dart:io';
 
 import '../domain/models.dart';
 import './danmaku_models.dart';
+import '../repository/app_repository.dart';
 
 /// 红果站源能力接口。
 ///
