@@ -1,0 +1,21 @@
+{
+  "module": "huangguo-selected",
+  "site": "https://d2teten6pcf3ig.cloudfront.net",
+  "capturedAt": "2026-12-09T09:44:43.638Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 183384,
+    "ext": "html",
+    "items": 36,
+    "hasMore": false,
+    "first": {
+      "id": "huangguo-selected:qmnsltc",
+      "title": "琼明神女录",
+      "cover": "https://webimg.rlkfus.cn/v3/image/5v/9o/1045/playlet_cover_2"
+    }
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
