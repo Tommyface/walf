@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../ui/components/search_input.dart';
 import 'package:flutter/services.dart';
 import '../theme/weft_dimens.dart';
+import './remote_1.dart';
 
 class _TelevisionSearchDialogState extends State<TelevisionSearchDialog> {
   late String _query = widget.initialValue;
