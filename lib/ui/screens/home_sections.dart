@@ -32,21 +32,32 @@ extension HomeSections on _HomeScreenState {
           )
         : Column(
             children: [
+              // 设计稿首页第一个元素是搜索框，不是大标题。内容从屏幕 0 开始，
+              // 只靠状态栏内边距避让——大标题会占掉首屏 1/6 高度，而首屏该给内容。
               if (!television && !_selectionMode)
-                ScreenHeader(
-                  title: '发现',
-                  subtitle: widget.store.sources.isEmpty
-                      ? '尚未导入站源'
-                      : '${widget.store.sources.length} 个站源 · ${_group.name}',
-                  actions: [
-                    if (_aggregateFirst)
-                      AggregateToggleButton(controller: _aggregate),
-                  ],
-                  padding: EdgeInsets.fromLTRB(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
                     WeftDimens.pagePadding,
-                    television ? 12 : WeftDimens.screenTopPad,
+                    WeftDimens.screenTopPad,
                     WeftDimens.pagePadding,
-                    0,
+                    4,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(child: HomeSearchBar(onTap: _toggleSearch)),
+                      const SizedBox(width: 8),
+                      if (_sourceGroups.length > 1)
+                        _HeaderIcon(
+                          tooltip: '切换站源',
+                          icon: Icons.swap_horiz_rounded,
+                          onTap: _pickGroup,
+                        ),
+                      _HeaderIcon(
+                        tooltip: '排序与筛选',
+                        icon: Icons.tune_rounded,
+                        onTap: _chooseCatalogView,
+                      ),
+                    ],
                   ),
                 ),
               if (!television) _searchPanel(),
@@ -208,6 +219,42 @@ extension HomeSections on _HomeScreenState {
       padding: const EdgeInsets.fromLTRB(18, 2, 18, 18),
       itemBuilder: (_, index, node, onFocus) =>
           _catalogTile(items[index], focusNode: node, onFocus: onFocus),
+    );
+  }
+}
+
+/// 首页头部的小图标按钮。
+///
+/// 尺寸 36 而不是 IconButton 默认的 48：首页头部只有一行，48 会把搜索框挤窄。
+/// 36 仍满足触摸目标下限（设计稿按 8pt 栅格给 36，即 4.5 个单位）。
+class _HeaderIcon extends StatelessWidget {
+  const _HeaderIcon({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(
+            icon,
+            size: WeftDimens.iconSize,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
     );
   }
 }
