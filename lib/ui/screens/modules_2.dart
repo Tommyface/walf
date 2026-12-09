@@ -78,11 +78,32 @@ extension Modules2 on _ModulesScreenState {
     }
     final visible = _modules.where((module) => !module.disabled).toList();
     final hidden = _modules.where((module) => module.disabled).toList();
+    final enabledCount = visible
+        .where((m) => widget.store.enabledModules?.contains(m.id) ?? true)
+        .length;
+    final brokenCount = _modules.length - visible.length;
     return ListView.separated(
-      itemCount: visible.length + (hidden.isEmpty ? 0 : 1),
+      itemCount: visible.length + 1 + (hidden.isEmpty ? 0 : 1),
       separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (context, index) {
-        if (index == visible.length) {
+        // 头部：统计 + 导入体检。设计稿把「几个在跑、几个坏了」放最上面，
+        // 因为用户进这个页面最先想知道的是插件状态，不是一长串列表。
+        if (index == 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ModuleStats(enabled: enabledCount, broken: brokenCount),
+              if (_lastHealth != null)
+                ImportHealthCard(
+                  sites: _lastHealth!.sites,
+                  usable: _lastHealth!.usable,
+                  skipped: _lastHealth!.skipped,
+                  detail: _lastHealth!.detail,
+                ),
+            ],
+          );
+        }
+        if (index == visible.length + 1) {
           return ListTile(
             leading: const Icon(Icons.visibility_off_outlined),
             title: Text('已停用 ${hidden.length} 个站源'),
@@ -95,7 +116,7 @@ extension Modules2 on _ModulesScreenState {
             ),
           );
         }
-        final module = visible[index];
+        final module = visible[index - 1];
         final enabled = widget.store.enabledModules?.contains(module.id) ?? true;
         return ListTile(
           leading: const Icon(Icons.extension_outlined),
