@@ -24,12 +24,6 @@ part 'local_store_sources.dart';
 part 'local_store_sync.dart';
 part 'lsl_favorites.dart';
 part 'lsl_history.dart';
-part './local_store_backup.dart';
-part './local_store_library.dart';
-part './local_store_profile.dart';
-part './local_store_settings.dart';
-part './local_store_sources.dart';
-part './local_store_sync.dart';
 
 class LocalStore extends ChangeNotifier {
   /// [pinHasher] 可注入，便于测试替换掉默认的 isolate 哈希实现。
