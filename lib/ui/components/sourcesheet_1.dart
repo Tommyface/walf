@@ -3,6 +3,7 @@ import '../../data/core_bridge.dart';
 import '../../ui/theme/design_tokens.dart';
 import '../../domain/models.dart';
 import '../../repository/app_repository.dart';
+import '../theme/weft_dimens.dart';
 
 part 'sourcesheet_2.dart';
 
@@ -118,7 +119,14 @@ Future<Drama?> showSourceSheet(
   /// 传进来就先铺出来，用户不用等一轮跨源搜索。
   List<Drama> preset = const [],
 }) => showModalBottomSheet<Drama>(
-
+  context: context,
+  isScrollControlled: true,
+  builder: (_) => _SourceSheet(
+    repository: repository,
+    drama: drama,
+    onManage: onManage,
+    preset: preset,
+  ),
 );
 
 class _SourceSheet extends StatefulWidget {
