@@ -234,7 +234,7 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
                           : () => _load(force: true),
                     )
                   : RefreshIndicator(
-                      onRefresh: () => _load(force: true),
+                      onRefresh: () async => _load(force: true),
                       child: ListView.builder(
                         key: ValueKey('ranking-${state.board!.id}'),
                         controller: _scroll,
