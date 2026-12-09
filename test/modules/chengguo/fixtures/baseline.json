@@ -1,0 +1,21 @@
+{
+  "module": "chengguo",
+  "site": "https://chengguodj.com",
+  "capturedAt": "2026-12-09T09:43:01.352Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 325156,
+    "ext": "html",
+    "items": 80,
+    "hasMore": false,
+    "first": {
+      "id": "chengguo:18-1955-9f8f",
+      "title": "18岁太奶驾到回到1955",
+      "cover": "https://pic.tukqxb.cn/upload_01/upload/20261128/202611280153"
+    }
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
