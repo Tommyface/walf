@@ -6,6 +6,8 @@ import '../../ui/components/app_layout.dart';
 import '../../ui/theme/design_tokens.dart';
 import '../theme/weft_dimens.dart';
 import '../theme/weft_tokens.dart';
+import '../../repository/app_repository.dart';
+import './settings_screen.dart';
 
 /// 「我的」Tab：账号档案、观看历史、站源管理、设置的入口。
 ///
