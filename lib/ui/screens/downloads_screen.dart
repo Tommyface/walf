@@ -19,6 +19,7 @@ import '../../ui/components/widgets.dart';
 import '../../state/async_action.dart';
 import '../../state/list_notifier.dart';
 import '../../repository/app_repository.dart';
+import '../../data/format_bytes.dart';
 
 
 part 'downloads_1.dart';
