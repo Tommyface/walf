@@ -1,0 +1,13 @@
+{
+  "module": "huangguo-official",
+  "site": "https://huangguoai.io",
+  "capturedAt": "2026-12-09T09:44:41.020Z",
+  "catalog": {
+    "status": 0,
+    "skipped": true
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
