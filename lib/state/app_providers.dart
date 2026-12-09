@@ -18,7 +18,6 @@ final appContainer = ProviderContainer();
 /// 仓库：全应用唯一，热重载后仍在容器里。
 final repositoryProvider = Provider<AppRepository>((ref) {
   final repo = createRepository();
-  ref.onDispose(repo.dispose);
   return repo;
 });
 
