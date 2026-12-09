@@ -10,8 +10,6 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
-part './media_merge.dart';
-part './media_exports.dart';
 
 class LocalMediaItem {
   LocalMediaItem({
