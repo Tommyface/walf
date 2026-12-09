@@ -25,6 +25,7 @@ extension DetailHero on _DetailScreenState {
       if (drama.episodes > 0) '共 ${drama.episodes} 集',
       if (drama.releaseStatus.isNotEmpty && drama.releaseStatus != 'unknown')
         drama.releaseLabel,
+      if (drama.category.isNotEmpty) drama.category,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,18 +43,27 @@ extension DetailHero on _DetailScreenState {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // 设计稿剧名 26px / 字距 -0.6：比正文大一号但不抢头图的视觉。
+                  // 用 h1 的 31px 会压过头图，用 title 的 16px 又不够当页面主标题。
                   Text(
                     drama.title,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: WeftType.h1.copyWith(
+                      fontSize: 26,
+                      height: 1.24,
+                      letterSpacing: -0.6,
+                      color: colors.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
+                  // 元信息行：站源 · 集数 · 状态 · 分类，一行读完，不换行。
                   Text(
                     meta.join(' · '),
-                    style: TextStyle(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: WeftType.small.copyWith(
                       color: colors.onSurfaceVariant,
-                      height: 1.5,
                     ),
                   ),
                   if (drama.category.isNotEmpty)
