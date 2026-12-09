@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../data/core_bridge.dart';
 import '../../ui/theme/design_tokens.dart';
 import '../../domain/models.dart';
+import '../../repository/app_repository.dart';
 
 /// 智能选源面板：设计稿的底部弹层。
 ///
