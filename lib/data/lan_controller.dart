@@ -31,6 +31,8 @@ part 'lanctl_lifecycle.dart';
 part 'lanctl_scan.dart';
 part 'lanctl_settings.dart';
 
+const serviceType = '_zgj-link._tcp';
+
 class LanController extends ChangeNotifier with WidgetsBindingObserver {
   LanController(this.repository, this.store, {required this.kind}) {
     store.addListener(_storeChanged);
@@ -39,11 +41,11 @@ class LanController extends ChangeNotifier with WidgetsBindingObserver {
     _storeChanged();
   }
 
-  static const serviceType = '_zgj-link._tcp';
   final AppRepository repository;
   final LocalStore store;
   final String kind;
   bool _disposed = false;
+  bool _leader = false;
   bool _foreground = true;
   int _run = 0;
   String _configuration = '';
