@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../data/core_bridge.dart';
 import '../../../data/danmaku_models.dart';
 import '../../../domain/models.dart';
+import '../../../repository/app_repository.dart';
 
 class DanmakuController extends ChangeNotifier {
   DanmakuController(this.repository, {DateTime Function()? now})
