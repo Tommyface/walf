@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../ui/components/remote_widgets.dart';
 import '../../data/video_enhancement.dart';
 import '../../data/video_enhancement_preferences.dart';
+import './remote_1.dart';
 
 class VideoEnhancementSettings extends StatelessWidget {
   const VideoEnhancementSettings({
