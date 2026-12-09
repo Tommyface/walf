@@ -100,8 +100,26 @@ class _SavedLibraryState extends State<SavedLibrary> {
       badge: badge,
       subtitle: watched == null
           ? SourceSite.byId(drama.source).name
-          : '第 ${watched.episode} 集 · ${formatPosition(watched.position)}',
+          : _watchLine(drama, watched),
     );
+  }
+
+  /// 追剧项副标题：「第 12 集 · 看到 14:32 · 剩 12 集」。
+  ///
+  /// 「剩 N 集」是设计稿加的：用户点进追剧页最想知道的是「还有多少没看」，
+  /// 而不是精确到秒的进度。位置保留但退到最后，剩余量前置判断。
+  /// `Drama.episodes` 为 0 表示站点没给总集数，此时不显示剩余，避免算出负数。
+  String _watchLine(Drama drama, WatchEntry watched) {
+    final parts = <String>[
+      '第 ${watched.episode} 集',
+      '看到 ${formatPosition(watched.position)}',
+    ];
+    final total = drama.episodes;
+    if (total > 0 && watched.episode <= total) {
+      final left = total - watched.episode;
+      if (left > 0) parts.add('剩 $left 集');
+    }
+    return parts.join(' · ');
   }
 
   @override
