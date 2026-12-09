@@ -16,6 +16,14 @@ import '../../data/follow_state.dart';
 import '../../data/hongguo_series.dart';
 import '../../data/lan_sync_models.dart';
 
+part 'local_store_backup.dart';
+part 'local_store_library.dart';
+part 'local_store_profile.dart';
+part 'local_store_settings.dart';
+part 'local_store_sources.dart';
+part 'local_store_sync.dart';
+part 'lsl_favorites.dart';
+part 'lsl_history.dart';
 part './local_store_backup.dart';
 part './local_store_library.dart';
 part './local_store_profile.dart';
