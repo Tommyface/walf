@@ -24,6 +24,7 @@ import '../data/core_bridge.dart';
 import '../data/hongguo_sdk.dart';
 import './models.dart';
 import '../data/danmaku_models.dart';
+import '../repository/app_repository.dart';
 
 /// 双轨仓库：红果站源可走 SDK，其余能力全部沿用原生 core。
 ///
