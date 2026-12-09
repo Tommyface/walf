@@ -19,6 +19,7 @@ import '../../ui/screens/settings_screen.dart';
 import '../../ui/screens/merge_queue_screen.dart';
 import '../../data/media_nfo.dart';
 import '../../repository/app_repository.dart';
+import '../data/format_bytes.dart';
 
 class LocalMediaScreen extends ConsumerStatefulWidget {
   const LocalMediaScreen({
