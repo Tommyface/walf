@@ -37,8 +37,6 @@ extension HomeNav on _HomeScreenState {
     if (mounted) await _load(force: true);
   }
 
-  int _updateSignature = 0;
-
 
   void _changeGroup(SourceGroup group) {
     if (_group.id != group.id) {
