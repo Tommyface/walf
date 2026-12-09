@@ -1,6 +1,30 @@
 part of 'player_screen.dart';
 
 extension PlayerScreenActions on _PlayerScreenState {
+  /// 取「接下来」的两集：当前集之后的第 1、2 集。
+  ///
+  /// 不做「跳到最后一集」之类的智能推荐——连续观看就是按顺序，
+  /// 跳集反而打断。当前集已到末尾时自然变短，不循环。
+  List<UpNextItem> _upNextItems() {
+    final episodes = widget.detail.episodes;
+    final sourceLabel = _sourceLabel;
+    final result = <UpNextItem>[];
+    for (var offset = 1; offset <= 2; offset++) {
+      final index = _index + offset;
+      if (index >= episodes.length) break;
+      final episode = episodes[index];
+      result.add(
+        UpNextItem(
+          index: index,
+          number: episode.number,
+          title: episode.title,
+          sourceLabel: sourceLabel,
+        ),
+      );
+    }
+    return result;
+  }
+
   Future<void> _play(
     int index, {
     double position = 0,
