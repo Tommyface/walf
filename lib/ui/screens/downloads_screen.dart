@@ -16,6 +16,9 @@ import '../../domain/models.dart';
 import '../../ui/screens/player_screen.dart';
 import '../../ui/screens/settings_screen.dart';
 import '../../ui/components/widgets.dart';
+import '../../state/async_action.dart';
+import '../../state/list_notifier.dart';
+import '../../repository/app_repository.dart';
 
 
 part 'downloads_1.dart';
