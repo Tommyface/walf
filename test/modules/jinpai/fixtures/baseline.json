@@ -1,0 +1,14 @@
+{
+  "module": "jinpai",
+  "site": "https://www.jiabaide.cn",
+  "capturedAt": "2026-12-09T09:51:53.102Z",
+  "catalog": {
+    "status": 0,
+    "skipped": true
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  },
+  "pages": 0
+}
