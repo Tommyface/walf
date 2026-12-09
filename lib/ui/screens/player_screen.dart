@@ -35,6 +35,7 @@ import '../../data/playback_preloader.dart';
 import '../../data/playback_recovery.dart';
 import '../../data/playback_preferences.dart';
 import '../../ui/components/player_controls.dart';
+import '../../ui/components/up_next_panel.dart';
 import '../../ui/components/player_interactions.dart';
 import '../../ui/components/player_menu.dart';
 import '../../ui/components/television_controls.dart';
