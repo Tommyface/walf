@@ -96,14 +96,14 @@ void openLanSync(BuildContext context) {
   );
 }
 
-class LanSyncScreen extends StatefulWidget {
+class LanSyncScreen extends ConsumerStatefulWidget {
   const LanSyncScreen({super.key, required this.controller});
   final LanController controller;
   @override
-  State<LanSyncScreen> createState() => _LanSyncScreenState();
+  ConsumerState<LanSyncScreen> createState() => _LanSyncScreenState();
 }
 
-class _LanSyncScreenState extends State<LanSyncScreen> {
+class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
   static const _action = 'lan';
 
   AsyncActionController get _ops => ref.read(asyncActionProvider(_action).notifier);
