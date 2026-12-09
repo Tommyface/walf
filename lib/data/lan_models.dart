@@ -2,6 +2,7 @@ import 'dart:async';
 
 import './lan_sync_models.dart';
 import '../domain/models.dart';
+import './lanmodel_1.dart';
 
 class LanPeer {
   const LanPeer({
