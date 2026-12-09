@@ -1,0 +1,8 @@
+{
+  "listKey": "rows",
+  "count": 3,
+  "hasMore": true,
+  "idField": "bookId",
+  "titleField": "title",
+  "coverField": "coverWap"
+}
