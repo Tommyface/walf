@@ -3,6 +3,7 @@ import 'dart:math';
 
 import '../../../data/core_bridge.dart';
 import '../../../domain/models.dart';
+import '../../../repository/app_repository.dart';
 
 String categoryName(String name) {
   final compact = name.trim().replaceAll(RegExp(r'\s+'), '');
