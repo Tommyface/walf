@@ -1,3 +1,4 @@
+import '../../app/page_route.dart';
 import '../../domain/app_build.dart';
 import '../../data/background_downloads.dart';
 import '../../data/core_bridge.dart';
@@ -20,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../repository/app_repository.dart';
+import '../../data/format_bytes.dart';
 
 part 'settings_body.dart';
 part 'settings_1.dart';
