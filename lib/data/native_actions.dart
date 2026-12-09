@@ -1,0 +1,425 @@
+part of 'core_bridge.dart';
+
+extension NativeActions on NativeRepository {
+  Future<void> initialize() async {
+    final directory = await getApplicationSupportDirectory();
+    final build = await bridgeCall(BridgePayload.initialize(directory.path));
+    if (build['allSources'] != true) {
+      throw AppFailure('应用与原生核心的站源版本不一致，请使用完整安装包重新安装', severity: FailureSeverity.blocking);
+    }
+    if (!background) await BackgroundDownloads.prepare();
+    if (!background) {
+      SystemProxyMonitor.start((value) async {
+        await bridgeCall(BridgePayload.updateSystemProxy(value));
+      });
+    }
+  }
+
+  Future<List<CatalogCategory>> categories(
+    String source, {
+    bool force = false,
+  }) async {
+    final result = await bridgeRead(
+      'categories-$source',
+      BridgePayload.categories(source, force: force),
+    );
+    return [
+      for (final row in result['items'] as List? ?? const [])
+        CatalogCategory.fromJson(Map<String, dynamic>.from(row as Map)),
+    ];
+  }
+
+  Future<CatalogPage> catalog(
+    String source, {
+    int page = 1,
+    String query = '',
+    String category = '',
+    bool force = false,
+  }) async => CatalogPage.fromJson(
+    await bridgeRead(
+      'catalog-$source',
+      BridgePayload.catalog(
+        source,
+        page: page,
+        query: query,
+        category: category,
+        force: force,
+      ),
+    ),
+  );
+
+  Future<CatalogPage> cached(String source, {String category = ''}) async =>
+      CatalogPage.fromJson(
+        await bridgeCall(BridgePayload.cached(source, category)),
+      );
+  /// 让 Go 侧立刻把防抖窗口里的剧库写到磁盘。
+  Future<void> flushCatalog() async {
+    await bridgeCall(BridgePayload.flushCatalog());
+  }
+
+  Future<Map<String, CatalogPage>> cachedMany(List<String> sources) async {
+    if (sources.isEmpty) return const <String, CatalogPage>{};
+    final data = await bridgeCall(BridgePayload.cachedMany(sources));
+    final out = <String, CatalogPage>{};
+    data.forEach((key, value) {
+      if (value is Map) {
+        out[key] = CatalogPage.fromJson(Map<String, dynamic>.from(value));
+      }
+    });
+    return out;
+  }
+
+  Future<String> cover(Drama drama, {bool force = false}) async {
+    final epoch = access?.profileEpoch;
+    final result = await bridgeCall(
+      BridgePayload.cover(drama.toJson(), force: force),
+    );
+    final file = result['path'] as String? ?? '';
+    if (file.isEmpty) {
+      final failure = result['failure'] as String? ?? '';
+      final message = result['message'] as String? ?? '';
+      throw AppFailure(
+        message.isNotEmpty ? message : coverFailureText(failure),
+        code: failure,
+        severity: FailureSeverity.silent,
+      );
+    }
+    if (result['heic'] != true) return file;
+    final converted = await coverDecoder.convert(
+      file,
+      () => bridgeCall(BridgePayload.prepareCover(drama.toJson())),
+      force: force,
+    );
+    authorize(drama.source);
+    if (epoch != access?.profileEpoch) throw AppFailure('用户已切换，请重新操作', severity: FailureSeverity.silent);
+    return converted;
+  }
+
+  Future<DramaDetail> detail(Drama drama) async => DramaDetail.fromJson(
+    await bridgeCall(BridgePayload.detail(drama.toJson())),
+  );
+
+  Future<Map<String, dynamic>> crossSource(
+    Drama drama, {
+    bool cachedOnly = false,
+  }) => bridgeCall(
+    BridgePayload.crossSource(
+      drama.toJson(),
+      query: drama.title,
+      cachedOnly: cachedOnly,
+    ),
+  );
+
+  @override
+  Future<void> cancelAggregate() => cancelReads('aggregate-');
+
+  Future<AggregatePage> aggregateCatalog({
+    List<String> sources = const [],
+    int page = 1,
+    String kind = '',
+    String query = '',
+    bool adultView = false,
+    String groupId = '',
+    bool refine = false,
+    bool sourcesTagged = false,
+  }) async {
+    final data = await bridgeRead(
+      'aggregate-$kind-$page',
+      BridgePayload.aggregate(
+        sources: sources,
+        page: page,
+        contentKind: kind,
+        query: query,
+        adultView: adultView,
+        groupId: groupId,
+        refine: refine,
+        sourcesTagged: sourcesTagged,
+      ),
+    );
+    return AggregatePage.fromJson(data);
+  }
+
+  Future<AggregatePage> aggregateCached({
+    List<String> sources = const [],
+    String kind = '',
+    bool adultView = false,
+    bool sourcesTagged = false,
+  }) async => AggregatePage.fromJson(
+    await bridgeCall(
+      BridgePayload.aggregate(
+        mode: 'instant',
+        sources: sources,
+        contentKind: kind,
+        adultView: adultView,
+        sourcesTagged: sourcesTagged,
+      ),
+    ),
+  );
+
+  Future<List<AggregatedDrama>> aggregateSources(
+    AggregatedDrama item, {
+    List<String> sources = const [],
+    bool adultView = false,
+  }) async {
+    final data = await bridgeRead(
+      'aggregate-sources',
+      BridgePayload.aggregate(
+        stage: 'sources',
+        sources: sources,
+        query: item.title,
+        aggregateKey: item.key,
+        adultView: adultView,
+      ),
+    );
+    return [
+      for (final row in data['items'] as List? ?? const [])
+        AggregatedDrama.fromJson(Map<String, dynamic>.from(row as Map)),
+    ];
+  }
+
+  Future<Map<String, dynamic>> catalogSnapshotInfo() async {
+    final data = await bridgeCall(BridgePayload.catalogSnapshotInfo());
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  Future<bool> syncCatalogSnapshot(List<String> sources) async {
+    final data = await bridgeCall(BridgePayload.syncCatalogSnapshot(sources));
+    return data == true;
+  }
+
+  Future<List<SourceModule>> modules() async {
+    final data = await bridgeCall(BridgePayload.modules());
+    final items = data['items'] as List? ?? const [];
+    return [
+      for (final item in items)
+        SourceModule.fromJson(Map<String, dynamic>.from(item as Map)),
+    ];
+  }
+
+  Future<SourceModule> installModule(String path) async {
+    final data = await bridgeCall(BridgePayload.installModule(path));
+    return SourceModule.fromJson(data);
+  }
+
+  /// 依次尝试候选地址：先用用户填的，失败再走镜像，返回真正连通的那个。
+
+  Future<RegistryFetch> fetchRegistry(String url) async {
+    final candidates = <String>[url, ...registryMirrors(url)];
+    final failures = <String>[];
+    for (final candidate in candidates) {
+      final parsed = Uri.tryParse(candidate);
+      if (parsed == null || parsed.scheme != 'https' || parsed.host.isEmpty) {
+        failures.add('$candidate（不是 HTTPS 地址）');
+        continue;
+      }
+      try {
+        final response = await http
+            .get(parsed)
+            .timeout(const Duration(seconds: 20));
+        if (response.statusCode != 200) {
+          failures.add('$candidate（HTTP ${response.statusCode}）');
+          continue;
+        }
+        final body = jsonDecode(response.body);
+        final plugins = (body['plugins'] ?? body['modules'] ?? <dynamic>[]) as List<dynamic>;
+        return RegistryFetch(candidate, [
+          for (final item in plugins)
+            RegistryEntry.fromJson(Map<String, dynamic>.from(item as Map)),
+        ]);
+      } catch (error) {
+        failures.add('$candidate（${shortErrorText(error)}）');
+      }
+    }
+    throw AppFailure(
+      '清单地址都连不上：${failures.join('；')}',
+      severity: FailureSeverity.retryable,
+    );
+  }
+
+
+  Future<SourceModule> installFromRegistry(
+    String url,
+    String moduleId, {
+    bool includeAdult = false,
+  }) async {
+    final data = await bridgeCall(
+      BridgePayload.installFromRegistry(
+        url,
+        moduleId,
+        includeAdult: includeAdult,
+      ),
+    );
+    return SourceModule.fromJson(data);
+  }
+
+  Future<void> removeModule(String id) async {
+    await bridgeCall(BridgePayload.removeModule(id));
+  }
+
+  Future<PlaybackPlan> resolve(
+    Drama drama,
+    Episode episode, {
+    int quality = 0,
+  }) async => PlaybackPlan.fromJson(
+    await bridgeCall(
+      BridgePayload.streamResolve(
+        drama: drama.toJson(),
+        chapter: episode.raw,
+        index: episode.number,
+        quality: quality,
+        sequence: ++playbackSequence,
+      ),
+    ),
+  );
+
+  Future<PlaybackPlan> fallback(PlaybackPlan current) async =>
+      PlaybackPlan.fromJson(
+        await bridgeCall(
+          BridgePayload.streamFallback(current.session, ++playbackSequence),
+        ),
+      );
+
+  Future<void> cancelPlayback() async {
+    await bridgeCall(BridgePayload.cancelPlayback(++playbackSequence));
+  }
+
+  bool get supportsDownloads => access?.canDownload ?? true;
+
+  Future<List<DownloadJob>> downloads() async {
+    final result = await bridgeCall(BridgePayload.downloads());
+    return (result['jobs'] as List? ?? <dynamic>[])
+        .whereType<Map<dynamic, dynamic>>()
+        .map((value) => DownloadJob.fromJson(Map<String, dynamic>.from(value)))
+        .where(
+          (job) =>
+              SourceSite.isAvailable(job.drama.source) &&
+              (access == null || access!.allowsSource(job.drama.source)),
+        )
+        .toList();
+  }
+
+  Future<int> enqueueDownloads(
+    DramaDetail detail,
+    List<Episode> episodes, {
+    int quality = 0,
+  }) async {
+    authorize(detail.drama.source, download: true);
+    final epoch = access?.profileEpoch;
+    await BackgroundDownloads.ensureStarted();
+    if (epoch != access?.profileEpoch) throw AppFailure('用户已切换，请重新操作', severity: FailureSeverity.silent);
+    final result = await bridgeCall(
+      BridgePayload.enqueueDownloads(
+        drama: detail.drama.toJson(),
+        quality: quality,
+        entries: entries(episodes),
+      ),
+    );
+    return intValue(result['added']);
+  }
+
+  Future<int> updateDownloadCollection(
+    DramaDetail detail,
+    List<Episode> episodes, {
+    int quality = 0,
+  }) async {
+    authorize(detail.drama.source, download: true);
+    final epoch = access?.profileEpoch;
+    await BackgroundDownloads.ensureStarted();
+    if (epoch != access?.profileEpoch) throw AppFailure('用户已切换，请重新操作', severity: FailureSeverity.silent);
+    final result = await bridgeCall(
+      BridgePayload.enqueueDownloads(
+        force: true,
+        drama: detail.drama.toJson(),
+        quality: quality,
+        entries: entries(episodes),
+      ),
+    );
+    return intValue(result['added']);
+  }
+
+  Future<DownloadBatchResult> controlDownloadBatch(
+    String command,
+    List<String> ids, {
+    Map<String, String> expectedVersions = const {},
+  }) async {
+    downloadPermission();
+    final epoch = access?.profileEpoch;
+    if (ids.isEmpty || ids.length > 500) throw AppFailure('每批请选择 1 至 500 个任务', severity: FailureSeverity.blocking);
+    final visible = (await downloads()).map((job) => job.id).toSet();
+    if (ids.any((id) => !visible.contains(id))) {
+      throw AppFailure('部分任务已删除或当前用户无权操作，请刷新', severity: FailureSeverity.retryable);
+    }
+    if (command == 'resume') await BackgroundDownloads.ensureStarted();
+    if (epoch != access?.profileEpoch) throw AppFailure('用户已切换，请重新操作', severity: FailureSeverity.silent);
+    return DownloadBatchResult.fromJson(
+      await bridgeCall(
+        BridgePayload.controlDownloadBatch(
+          command: command,
+          jobIds: ids,
+          expectedVersions: expectedVersions,
+        ),
+      ),
+    );
+  }
+
+  Future<void> controlDownloads(String command, {String id = ''}) async {
+    downloadPermission();
+    if (command == 'resume' || command == 'resumeAll') {
+      await BackgroundDownloads.ensureStarted();
+    }
+    if (access != null && !access!.profile.admin) {
+      final visible = await downloads();
+      if (command == 'pauseAll' || command == 'resumeAll') {
+        for (final job in visible.where(
+          (job) => command == 'pauseAll' ? job.active : job.resumable,
+        )) {
+          await bridgeCall(
+            BridgePayload.controlDownloads(
+              command: command == 'pauseAll' ? 'pause' : 'resume',
+              jobId: job.id,
+            ),
+          );
+        }
+        return;
+      }
+      if (!visible.any((job) => job.id == id)) {
+        throw AppFailure('当前用户没有此下载任务权限', severity: FailureSeverity.blocking);
+      }
+    }
+    await bridgeCall(BridgePayload.controlDownloads(command: command, jobId: id));
+  }
+
+  Future<PlaybackPlan?> localPlayback(Drama drama, Episode episode) async {
+    final result = await bridgeCall(
+      BridgePayload.localPlayback(drama: drama.toJson(), index: episode.number),
+    );
+    if ((result['url'] as String? ?? '').isEmpty) return null;
+    return PlaybackPlan.fromJson(result);
+  }
+
+  Future<PlaybackPlan> resolveOnline(
+    Drama drama,
+    Episode episode, {
+    int quality = 0,
+  }) async => PlaybackPlan.fromJson(
+    await bridgeCall(
+      BridgePayload.streamResolve(
+        drama: drama.toJson(),
+        chapter: episode.raw,
+        index: episode.number,
+        quality: quality,
+        force: true,
+        sequence: ++playbackSequence,
+      ),
+    ),
+  );
+
+  Future<void> release(String session) async {
+    if (session.isEmpty) {
+      return;
+    }
+    try {
+      await bridgeCall(BridgePayload.release(session));
+    } catch (_) {}
+  }
+}
