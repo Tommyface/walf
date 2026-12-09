@@ -29,8 +29,14 @@ part 'native_actions.dart';
 ///
 /// 默认实现全部走「当前环境不支持」的失败路径，离线仓库（本地文件、设备夹具）
 /// 只覆写真正用得上的那几面即可，不必实现 60 个方法。
+final coverDecoder = CoverDecoder();
+
+String shortErrorText(Object error) {
+  final text = error.toString();
+  return text.length > 120 ? '${text.substring(0, 120)}…' : text;
+}
+
 class NativeRepository extends AppRepository {
-  static final coverDecoder = CoverDecoder();
   NativeRepository({this.background = false});
   final bool background;
   LocalStore? access;
@@ -459,16 +465,5 @@ class NativeRepository extends AppRepository {
     } catch (_) {
       throw AppFailure('本地核心加载失败，请使用完整安装包重新安装', severity: FailureSeverity.blocking);
     }
-  }
-
-  @override
-
-  static String shortErrorText(Object error) {
-    final text = error.toString();
-    if (text.contains('Connection reset')) return '连接被重置';
-    if (text.contains('TimeoutException')) return '超时';
-    if (text.contains('Failed host lookup')) return '域名解析失败';
-    if (text.contains('Connection refused')) return '连接被拒绝';
-    return text.length > 60 ? '${text.substring(0, 60)}…' : text;
   }
 }
