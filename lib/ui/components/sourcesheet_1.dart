@@ -4,6 +4,8 @@ import '../../ui/theme/design_tokens.dart';
 import '../../domain/models.dart';
 import '../../repository/app_repository.dart';
 
+part 'sourcesheet_2.dart';
+
 /// 智能选源面板：设计稿的底部弹层。
 ///
 /// 数据来自现有 `crossSource` 接口（同名换源），但呈现方式改成"源列表 + 评分环"：
