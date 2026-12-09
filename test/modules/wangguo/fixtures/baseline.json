@@ -1,0 +1,21 @@
+{
+  "module": "wangguo",
+  "site": "https://www.duanju2.com",
+  "capturedAt": "2026-12-09T09:45:10.076Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 38025,
+    "ext": "html",
+    "items": 24,
+    "hasMore": true,
+    "first": {
+      "id": "wangguo:53959",
+      "title": "救赎!她的少年超好哄",
+      "cover": "https://p.bfp261112.com/upload/pub2-media/upload/vod/2026120"
+    }
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
