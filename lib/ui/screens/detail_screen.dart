@@ -24,6 +24,8 @@ import '../../ui/components/episode_browser.dart';
 import '../../data/follow_state.dart';
 import '../../data/hongguo_series.dart';
 import '../theme/weft_dimens.dart';
+import '../../state/detail_notifier.dart';
+import '../../repository/app_repository.dart';
 
 
 part 'detail_backdrop.dart';
