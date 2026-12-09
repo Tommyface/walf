@@ -10,6 +10,8 @@ import '../../ui/screens/detail_screen.dart';
 import '../../ui/components/dramax_card.dart';
 import '../../data/local/local_store.dart';
 import '../../domain/models.dart';
+import '../../state/aggregate_feed_notifier.dart';
+import '../../repository/app_repository.dart';
 
 
 part 'aggview_1.dart';
