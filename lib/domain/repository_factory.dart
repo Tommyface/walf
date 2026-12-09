@@ -21,6 +21,8 @@ library repository_factory;
 import 'dart:io';
 
 import '../data/core_bridge.dart';
+import '../repository/catalog_gateway.dart';
+import '../repository/detail_gateway.dart';
 import '../data/hongguo_sdk.dart';
 import './models.dart';
 import '../data/danmaku_models.dart';
@@ -30,7 +32,8 @@ import '../repository/app_repository.dart';
 ///
 /// 骨架阶段所有方法都委托 super，行为与原生 core 完全一致。
 /// 第 2 步接入 SDK 后，只需在 `_hongguo` 可用时把红果调用改为走适配层。
-class DualTrackRepository extends NativeRepository {
+class DualTrackRepository extends NativeRepository
+    implements CatalogGateway, DetailGateway {
   DualTrackRepository({super.background, HongguoSource? hongguo})
     : _hongguo = hongguo ?? const DisabledHongguoSource();
 
