@@ -12,7 +12,7 @@ class DownloadSelection {
   final int quality;
 }
 
-class DownloadPicker extends StatefulWidget {
+class DownloadPicker extends ConsumerStatefulWidget {
   const DownloadPicker({
     super.key,
     required this.detail,
@@ -26,10 +26,10 @@ class DownloadPicker extends StatefulWidget {
   final Future<void> Function(DownloadSelection selection)? onSubmit;
 
   @override
-  State<DownloadPicker> createState() => _DownloadPickerState();
+  ConsumerState<DownloadPicker> createState() => _DownloadPickerState();
 }
 
-class _DownloadPickerState extends State<DownloadPicker> {
+class _DownloadPickerState extends ConsumerState<DownloadPicker> {
   late final _selected = widget.detail.episodes
       .where((episode) => widget.preferences.includeVip || !episode.vip)
       .take(500)
