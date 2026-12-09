@@ -70,6 +70,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with AutomaticKeepAliveClientMixin {
+  int _updateSignature = 0;
   @override
   bool get wantKeepAlive => true;
 
