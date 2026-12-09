@@ -1,5 +1,6 @@
 import './core_bridge.dart';
 import '../domain/models.dart';
+import '../repository/app_repository.dart';
 
 class PlaybackLoader {
   PlaybackLoader(this.repository);
