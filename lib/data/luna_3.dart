@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:video_player/video_player.dart';
 import './diary_service.dart';
+import './luna_2.dart';
 
 /// 采用和 LunaTV-Mobile 完全相同架构的 ExoPlayer 视图组件
 class LunaExoVideoView extends StatelessWidget {
