@@ -11,6 +11,7 @@ import '../../data/local_video.dart';
 import '../../data/local_video_library.dart';
 import '../../domain/models.dart';
 import '../../ui/screens/player_screen.dart';
+import '../../repository/app_repository.dart';
 
 
 part 'localvideo_1.dart';
