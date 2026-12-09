@@ -5,6 +5,7 @@ import '../domain/models.dart';
 import '../data/ranking_models.dart';
 import '../repository/app_repository.dart';
 import 'app_providers.dart';
+import './app_providers.dart';
 
 /// 排行榜状态。
 ///
