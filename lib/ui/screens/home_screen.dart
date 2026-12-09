@@ -44,6 +44,7 @@ import '../../data/catalog_auto_updater.dart';
 import '../../ui/components/catalog_search_panel.dart';
 import '../../ui/components/drama_card_tile.dart';
 import '../../data/library_updater.dart';
+import '../../ui/components/home_search_bar.dart';
 import '../../ui/components/saved_library.dart';
 import '../components/screen_header.dart';
 import '../theme/weft_dimens.dart';
