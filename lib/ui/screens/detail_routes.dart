@@ -20,7 +20,7 @@ extension DetailRoutes on _DetailScreenState {
       return 0;
     });
     if (sorted.isEmpty) return const SizedBox.shrink();
-    final current = drama.source;
+    final current = (_detail?.drama ?? widget.drama).source;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
