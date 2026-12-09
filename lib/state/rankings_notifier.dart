@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/bridge_errors.dart';
 import '../domain/models.dart';
 import '../data/ranking_models.dart';
+import '../data/local/local_store.dart';
 import '../repository/app_repository.dart';
-import 'app_providers.dart';
 import './app_providers.dart';
 
 /// 排行榜状态。
