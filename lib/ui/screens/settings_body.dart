@@ -1,30 +1,10 @@
-import '../../domain/app_build.dart';
-import '../../data/background_downloads.dart';
-import '../../data/core_bridge.dart';
-import '../../data/diary_service.dart';
-import '../../data/local/local_store.dart';
-import '../../ui/components/widgets.dart';
-import '../../ui/theme/app_theme.dart';
-import '../../ui/theme/design_tokens.dart';
-import '../../ui/screens/lan_screen.dart';
-import '../../ui/screens/modules_screen.dart';
-import '../../ui/screens/profiles_screen.dart';
-import '../../ui/screens/resource_settings_screen.dart';
-import '../../ui/screens/sources_screen.dart';
-import 'dart:convert';
-import 'dart:io';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+part of 'settings_screen.dart';
 
-import '../../app/page_route.dart';
-import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
+
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
   String? _message;
-
-
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
