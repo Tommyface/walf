@@ -4,6 +4,7 @@ import '../../data/core_bridge.dart';
 import '../../ui/components/drama_actions.dart';
 import '../../ui/components/dramax_card.dart';
 import '../../domain/models.dart';
+import '../../repository/app_repository.dart';
 
 /// 剧集网格里的单张卡片。
 ///
