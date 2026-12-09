@@ -47,6 +47,7 @@ import '../theme/weft_dimens.dart';
 import '../../data/bridge_errors.dart';
 import '../../state/app_providers.dart';
 import '../../state/player_session_notifier.dart';
+import '../../repository/app_repository.dart';
 
 part 'player_actions.dart';
 part 'player_panel.dart';
@@ -92,7 +93,7 @@ class PlayerScreen extends ConsumerStatefulWidget {
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen>
     with WidgetsBindingObserver {
-  PlayerSessionNotifier get _session =>
+  PlayerSessionNotifier get _sessionOps =>
       ref.read(playerSessionProvider.notifier);
   PlayerSessionState get _sessionState => ref.read(playerSessionProvider);
 
@@ -209,7 +210,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _index = widget.initialIndex;
     _profileEpoch = widget.handoff?.profileEpoch ?? widget.store.profileEpoch;
     final preferences = widget.store.playbackPreferences;
-    _session.patch(
+    _sessionOps.patch(
       speed: preferences.speed,
       requestedQuality: preferences.quality,
       autoAdvance: true,
@@ -227,7 +228,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ? null
           : (player) => VideoController(
               player,
-              configuration: const VideoControllerConfiguration(
+              configuration: VideoControllerConfiguration(
                 enableHardwareAcceleration: !Platform.isIOS,
               ),
             ),
@@ -331,7 +332,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _player.stream.videoParams.listen((parameters) {
         final size = videoDisplaySize(parameters);
         if (size != null && mounted && !_closed) {
-          _session.patch(aspectRatio: size.width / size.height);
+          _sessionOps.patch(aspectRatio: size.width / size.height);
           _scheduleSystemUi();
         }
       }),
@@ -366,7 +367,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       handoff?.fail('接收用户已变更，推送已取消');
       if (handoff != null)
         unawaited(widget.repository.release(handoff.plan.session));
-      _session.fail(message: '播放接收已取消', localFailure: false);
+      _sessionOps.fail(message: '播放接收已取消', localFailure: false);
     } else {
       _play(
         _index,
@@ -406,7 +407,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     super.didChangeDependencies();
     final television = AppLayout.isTelevision(context);
     if (_television != television) {
-      _session.patch(fullscreen: false);
+      _sessionOps.patch(fullscreen: false);
       _automaticFullscreenSuppressed = false;
       _interactions.cancel();
     }
