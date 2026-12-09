@@ -1,10 +1,5 @@
-import 'dart:async';
-import 'package:flutter/material.dart';
-import '../../ui/components/search_input.dart';
-import 'package:flutter/services.dart';
-import '../theme/weft_dimens.dart';
-import './remote_1.dart';
-import './remote_2.dart';
+part of 'remote_1.dart';
+
 
 class _TelevisionSearchDialogState extends State<TelevisionSearchDialog> {
   late String _query = widget.initialValue;
