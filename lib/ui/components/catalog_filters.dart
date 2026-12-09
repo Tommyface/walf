@@ -1,0 +1,144 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import '../../ui/components/app_layout.dart';
+import '../../ui/theme/design_tokens.dart';
+import '../../domain/models.dart';
+import '../../ui/components/remote_widgets.dart';
+import '../theme/weft_dimens.dart';
+
+class CatalogFilters extends StatefulWidget {
+  const CatalogFilters({
+    super.key,
+    required this.categories,
+    required this.category,
+    required this.onCategory,
+    required this.onRetry,
+    this.error,
+    this.trailing,
+  });
+
+  final List<CatalogCategory> categories;
+  final String category;
+  final String? error;
+  final ValueChanged<String> onCategory;
+  final VoidCallback onRetry;
+  final Widget? trailing;
+
+  @override
+  State<CatalogFilters> createState() => _CatalogFiltersState();
+}
+
+class _CatalogFiltersState extends State<CatalogFilters> {
+  final _anchors = <String, GlobalKey>{};
+
+  @override
+  void didUpdateWidget(covariant CatalogFilters oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.category != widget.category) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final anchor = _anchors[widget.category]?.currentContext;
+        if (mounted && anchor != null) {
+          Scrollable.ensureVisible(
+            anchor,
+            alignment: .4,
+            duration: WeftDimens.durationSelection,
+          );
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final television = AppLayout.isTelevision(context);
+    return SizedBox(
+      height: television
+          ? 64
+          : max(52, MediaQuery.textScalerOf(context).scale(14) + 28),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              key: const ValueKey('catalog-categories'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  for (final entry in widget.categories)
+                    Padding(
+                      key: _anchors.putIfAbsent(entry.id, GlobalKey.new),
+                      padding: const EdgeInsets.only(right: 6),
+                      child: television
+                          ? RemoteButton(
+                              key: ValueKey('category-${entry.id}'),
+                              label: entry.name,
+                              selected: entry.id == widget.category,
+                              onPressed: () => widget.onCategory(entry.id),
+                            )
+                          : ChoiceChip(
+                              key: ValueKey('category-${entry.id}'),
+                              label: Text(
+                                entry.name,
+                                style: TextStyle(
+                                  fontWeight: entry.id == widget.category
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: entry.id == widget.category
+                                      ? Colors.white
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                ),
+                              ),
+                              selected: entry.id == widget.category,
+                              showCheckmark: false,
+                              selectedColor: DramaX.brand,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 15,
+                                vertical: 7,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              labelStyle: TextStyle(
+                                fontWeight: entry.id == widget.category
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: entry.id == widget.category
+                                    ? Colors.white
+                                    : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                              ),
+                              side: BorderSide(
+                                color: entry.id == widget.category
+                                    ? DramaX.brand
+                                    : Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant,
+                              ),
+                              onSelected: (_) => widget.onCategory(entry.id),
+                            ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (widget.error != null)
+            IconButton(
+              tooltip: widget.error,
+              onPressed: widget.onRetry,
+              icon: Icon(
+                Icons.refresh_rounded,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          if (widget.trailing != null) widget.trailing!,
+        ],
+      ),
+    );
+  }
+}
