@@ -1,0 +1,198 @@
+import 'dart:convert';
+
+class SourceSite {
+  const SourceSite(
+    this.id,
+    this.name,
+    this.description, {
+    this.capabilities = const [],
+  });
+  final String id;
+  final String name;
+  final String description;
+  final List<String> capabilities;
+  bool get onlineSearch =>
+      capabilities.contains('search') ||
+      id == 'hongguo' ||
+      pagedSearch ||
+      // 参考 zhenguojianTV v0.8.31 新增站源的在线搜索能力。
+      id == '51duanju' ||
+      id == 'ezdmw' ||
+      id == 'hema' ||
+      id == 'huaguo' ||
+      id == 'faguo' ||
+      id == 'wuguo' ||
+      id == 'mxdm' ||
+      id == 'jcydm' ||
+      id == 'huakui' ||
+      id == 'huangdou' ||
+      id == 'huangguo-selected' ||
+      id == 'huangguo-welfare';
+  bool get pagedSearch =>
+      id == 'huangju' ||
+      id == 'chengguo' ||
+      id == 'yeguo' ||
+      id == 'dsd' ||
+      id == 'sorani' ||
+      id == 'guipian' ||
+      id == 'hanxiaoquan' ||
+      // 参考 zhenguojianTV v0.8.31：以下新源搜索支持翻页。
+      id == '51duanju' ||
+      id == 'ezdmw' ||
+      id == 'hema' ||
+      id == 'faguo' ||
+      id == 'wuguo' ||
+      id == 'jcydm';
+  bool get searchSuggestions => id == 'hongguo';
+  String get groupId => switch (id) {
+    'huangguo-video' || 'huangguoai' || 'cloudfront' => 'huangguo',
+    _ => id,
+  };
+  String get groupName => groupId == 'huangguo' ? '黄果' : name;
+  String get entryName => switch (id) {
+    'huangguo-video' => '视频',
+    'huangguoai' => 'AI',
+    'cloudfront' => '旧版',
+    _ => name,
+  };
+
+  static const hongguo = SourceSite('hongguo', '红果', '短剧 · 漫剧 · AI 剧');
+  static const dsd = SourceSite('dsd', '帝果', '分类视频 · 在线搜索');
+  static const sorani = SourceSite('sorani', '青空', '番剧 · 剧场动画 · 特摄');
+  static const guipian = SourceSite('guipian', '鬼片', '鬼片 · 电视剧 · 动漫');
+  static const hanxiaoquan = SourceSite(
+    'hanxiaoquan',
+    '韩小圈',
+    '韩剧 · 韩国电影 · 综艺动漫',
+  );
+
+  /// 参考 zhenguojianTV v0.8.31 新增站源。
+  static const duanju51 = SourceSite('51duanju', '51', '短剧 · 首页 · 榜单');
+  static const hema = SourceSite('hema', '河马', '短剧 · 全集合集');
+  static const ezdmw = SourceSite('ezdmw', 'E站', '动漫 · 新番 · 完结');
+  static const huaguo = SourceSite('huaguo', '花果', '短剧 · 花生短剧');
+  static const wangguo = SourceSite('wangguo', '网果', '短剧 · 短剧网');
+  static const faguo = SourceSite('faguo', '发果', '短剧 · 168 影院');
+  static const wuguo = SourceSite('wuguo', '伍果', '短剧 · 五五短剧');
+  static const mxdm = SourceSite('mxdm', 'MX动漫', '日漫 · 国漫 · 剧场版');
+  static const jcydm = SourceSite('jcydm', '囧次元', '日漫 · 剧场 · 热搜榜');
+
+  /// 主程序不预置任何站源：全部站源都由用户从「站源模块」导入 zip 后出现。
+  /// 这里保留空清单，是为了让 [values]/[visibleValues] 的调用方无需判空。
+  static const primaryValues = <SourceSite>[];
+
+  /// 敏感站源同样不预置；导入的模块若带 adult 标记，由模块清单决定是否解锁。
+  static const restrictedValues = <SourceSite>[];
+
+  static const knownValues = [...primaryValues, ...restrictedValues];
+  static const allValues = [...primaryValues, ...restrictedValues];
+  static const values = knownValues;
+
+  /// 运行时注册的自定义站源（由用户在「添加自定义源」入口配置）。
+  /// 与内置源共用同一套 UI 与解析链路，仅来源不同。
+  static final Map<String, SourceSite> _custom = {};
+
+  /// 用配置注入一组自定义源；id 需以 custom_ 前缀开头。
+  static void registerCustom(Iterable<SourceSite> sites) {
+    _custom.clear();
+    for (final site in sites) {
+      if (site.id.startsWith('custom_')) _custom[site.id] = site;
+    }
+  }
+
+  static Iterable<SourceSite> get customValues => _custom.values;
+
+  /// 运行时安装的站源模块（JS 插件），由设置页在启动与安装后注入。
+  static final Map<String, SourceSite> _modules = {};
+
+  /// 用模块清单注入一组站源；id 直接用模块 id。
+  static void registerModules(Iterable<SourceSite> sites) {
+    _modules.clear();
+    for (final site in sites) {
+      if (site.id.isNotEmpty) _modules[site.id] = site;
+    }
+  }
+
+  static Iterable<SourceSite> get moduleValues => _modules.values;
+
+  static bool isAvailable(String id) =>
+      values.any((site) => site.id == id) ||
+      _custom.containsKey(id) ||
+      _modules.containsKey(id);
+  static bool isKnown(String id) =>
+      allValues.any((site) => site.id == id) ||
+      _custom.containsKey(id) ||
+      _modules.containsKey(id);
+  static bool isPrimary(String id) =>
+      primaryValues.any((site) => site.id == id);
+  static bool isRestricted(String id) =>
+      restrictedValues.any((site) => site.id == id);
+
+  /// 运行时可见站源：内置清单 + 已安装模块，按 [enabled] 过滤。
+  /// [enabled] 为 null 表示未设置过，此时全部显示。
+  static List<SourceSite> visibleValues({
+    required bool unlocked,
+    Set<String>? enabled,
+  }) {
+    final all = <String, SourceSite>{};
+    for (final site in values) {
+      all[site.id] = site;
+    }
+    for (final site in _modules.values) {
+      all[site.id] = site;
+    }
+    for (final site in _custom.values) {
+      all[site.id] = site;
+    }
+    return [
+      for (final site in all.values)
+        if (enabled == null || enabled.contains(site.id)) site,
+    ];
+  }
+  static SourceSite byId(String id) {
+    for (final site in allValues) {
+      if (site.id == id) return site;
+    }
+    final custom = _custom[id];
+    if (custom != null) return custom;
+    final module = _modules[id];
+    if (module != null) return module;
+    if (_modules.isNotEmpty) return _modules.values.first;
+    if (_custom.isNotEmpty) return _custom.values.first;
+    return hongguo;
+  }
+}
+
+class SourceGroup {
+  const SourceGroup(this.id, this.name, this.sources);
+  final String id;
+  final String name;
+  final List<SourceSite> sources;
+
+  static List<SourceGroup> fromSources(Iterable<SourceSite> sources) {
+    final groups = <String, List<SourceSite>>{};
+    for (final source in sources) {
+      (groups[source.groupId] ??= []).add(source);
+    }
+    return [
+      for (final group in groups.entries)
+        SourceGroup(group.key, group.value.first.groupName, group.value),
+    ];
+  }
+}
+
+class CatalogCategory {
+  const CatalogCategory(this.id, this.name, {this.local = false});
+  static const all = CatalogCategory('', '全部');
+  final String id;
+  final String name;
+  final bool local;
+  factory CatalogCategory.fromJson(Map<String, dynamic> json) =>
+      CatalogCategory(
+        json['id'] as String? ?? '',
+        json['name'] as String? ?? '全部',
+      );
+}
+
+int intValue(Object? value) =>
+    value is num ? value.toInt() : int.tryParse('$value') ?? 0;
