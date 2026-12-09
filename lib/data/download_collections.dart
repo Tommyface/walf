@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import './core_bridge.dart';
 import './local/local_store.dart';
 import '../domain/models.dart';
+import '../repository/app_repository.dart';
 
 class DownloadBatchResult {
   const DownloadBatchResult({
