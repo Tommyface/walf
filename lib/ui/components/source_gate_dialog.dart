@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/local/local_store.dart';
 import '../../domain/models.dart';
+import '../../state/async_action.dart';
 
 /// 站源密码锁弹窗：启用 / 关闭密码功能，以及解锁 / 重新锁定隐藏站源。
 Future<void> showSourceGateDialog(BuildContext context, LocalStore store) =>
