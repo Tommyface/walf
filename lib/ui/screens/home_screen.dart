@@ -110,6 +110,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   int get _generation => _feedState.generation;
   set _generation(int value) => _feed.patch(generation: value);
   int _tab = 0;
+  final Set<int> _tabVisited = <int>{};
   String get _submittedQuery => _feedState.submittedQuery;
   set _submittedQuery(String value) => _feed.setSubmittedQuery(value);
   final _categorySelections = <String, String>{};
