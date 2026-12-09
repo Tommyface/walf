@@ -36,7 +36,7 @@ extension PlayerScreenProgress on _PlayerScreenState {
         });
       } catch (_) {}
       if (mounted && !_closed && ticket == _generation) {
-        _session.fail(
+        _sessionOps.fail(
           message: current.local
               ? widget.allowOnlineFallback
                     ? '本地视频读取失败，请重试或重新下载；也可以手动改为在线播放。'
@@ -84,11 +84,11 @@ extension PlayerScreenProgress on _PlayerScreenState {
       }
       _savedProgressKey = progressKey;
       if (mounted && !_closed && _saveWarning != null) {
-        _session.patch(clearSaveWarning: true);
+        _sessionOps.patch(clearSaveWarning: true);
       }
     } catch (_) {
       if (mounted && !_closed && _saveWarning == null) {
-        _session.patch(saveWarning: '观看进度尚未保存，请检查存储空间后重试。');
+        _sessionOps.patch(saveWarning: '观看进度尚未保存，请检查存储空间后重试。');
       }
     }
   }
