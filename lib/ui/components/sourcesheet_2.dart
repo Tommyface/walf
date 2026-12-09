@@ -1,9 +1,5 @@
-import 'package:flutter/material.dart';
-import '../../data/core_bridge.dart';
-import '../../ui/theme/design_tokens.dart';
-import '../../domain/models.dart';
-import '../theme/weft_dimens.dart';
-import './sourcesheet_1.dart';
+part of 'sourcesheet_1.dart';
+
 
 class _SourceSheetState extends State<_SourceSheet> {
   List<SourceCandidate> _candidates = const [];
