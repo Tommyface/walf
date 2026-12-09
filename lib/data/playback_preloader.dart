@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import './core_bridge.dart';
 import '../domain/models.dart';
+import '../repository/app_repository.dart';
 
 class PlaybackPreloader extends ChangeNotifier {
   PlaybackPreloader(this.repository, {DateTime Function()? now})
