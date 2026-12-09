@@ -181,12 +181,35 @@ extension PlayerScreenVideo on _PlayerScreenState {
                 ? () => _play(_index + 1)
                 : null,
           );
+    // 「接下来」预告：只在竖屏、非电视、非画中画、控件可见时出现。
+    // 全屏横屏时画面占满，再压一块底部面板会挡住字幕区。
+    final upNext = _upNextItems();
+    final showUpNext =
+        !_television &&
+        !hideOverlayForPictureInPicture &&
+        !_showFullscreen &&
+        !_panelOpen &&
+        _error == null &&
+        !_loading &&
+        upNext.isNotEmpty;
     final layeredControls = Stack(
       fit: StackFit.expand,
       children: [
         if (!hideOverlayForPictureInPicture)
           DanmakuOverlay(controller: _danmaku, aspectRatio: _aspectRatio),
         controls,
+        if (showUpNext)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: UpNextPanel(
+              items: upNext,
+              totalEpisodes: widget.detail.episodes.length,
+              onSelect: _play,
+              onOpenAll: () => _openPanel(PlayerMenuSection.episodes),
+            ),
+          ),
       ],
     );
     return Theme(
@@ -344,3 +367,4 @@ extension PlayerScreenVideo on _PlayerScreenState {
     );
   }
 }
+
