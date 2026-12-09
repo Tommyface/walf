@@ -38,6 +38,45 @@ extension HomeNav on _HomeScreenState {
   }
 
 
+  /// 弹出站源组选择菜单（首页头部图标用）。
+  ///
+  /// 复用 `_changeGroup` 的切换逻辑，只多一层选择弹层——首页去掉 AppBar 后，
+  /// 站源切换从标题栏的 PopupMenu 变成了一个图标。
+  Future<void> _pickGroup() async {
+    final groups = _sourceGroups;
+    if (groups.length < 2) return;
+    final picked = await showModalBottomSheet<SourceGroup>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(WeftDimens.cardRadius),
+        ),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            for (final group in groups)
+              ListTile(
+                title: Text(group.name),
+                trailing: group.id == _group.id
+                    ? Icon(
+                        Icons.check_rounded,
+                        color: Theme.of(sheetContext).colorScheme.primary,
+                      )
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop(group),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) _changeGroup(picked);
+  }
+
   void _changeGroup(SourceGroup group) {
     if (_group.id != group.id) {
       _changeSource(group.sources.first, allSources: group.id == 'all');
