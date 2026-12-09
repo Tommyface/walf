@@ -10,6 +10,8 @@ import '../../domain/models.dart';
 import '../../ui/screens/playback_launch_screen.dart';
 import '../../ui/components/dramax_card.dart';
 import '../../ui/components/widgets.dart';
+import '../../state/paged_feed_notifier.dart';
+import '../../repository/app_repository.dart';
 
 class RecommendationsScreen extends ConsumerStatefulWidget {
   const RecommendationsScreen({
