@@ -57,6 +57,84 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## 设计符合度
+
+**设计基线**：`design-ref/prototype-v3.html`（10 屏原型）+ `design-ref/compose/`（Kotlin 实现）。
+这是唯一基线。`/sdcard/Download/DSH-Go/UI设计方案.md`（红色版）已作废，不要再用它对照。
+
+评估报告：[DESIGN-AUDIT.md](DESIGN-AUDIT.md)。
+
+一句话结论：**令牌层逐值一致，布局层大面积不符。**
+
+- 对的部分：颜色 `#0B0E13`/`#3DDC97`、边距 18、胶囊 44-60-30-20、药丸 52×38、
+  字号 31/16/13.5/12.5/11/9.5、海报 2:3、转场 340ms、按压 130ms、玻璃只上导航层且转场降级
+- 不对的部分：首页结构（设计要「搜索框+三榜+继续观看+最近更新」，我做成了「AppBar+大标题+分类条+网格」）、
+  详情页线路胶囊（设计是三颗胶囊，我做的是列表）、播放页「接下来」预告、插件中心导入体检
+
+## 旧评估（已作废）
+
+对照 `项目架构重构设计方案-v2.md` 的实测评估见 [DESIGN-AUDIT.md](DESIGN-AUDIT.md)。
+
+一句话结论：**架构方向对，落地不足一半。** 四条结构改造（站源 zip 化、代码分层、
+视觉重做、首次可编译）是真的；但让体验质变的四项（api2 异步、IPC 收敛 4 动作、
+`mode=instant` 零网络首屏、health 数据驱动下架）**一项都没落**。
+
+原因是我按「先易后难」排了顺序——把视觉和站源迁移当主线，把 S1/S4/S6 这三个
+改面最大、最影响体感的留到最后。设计文档明确写过「S1 → S3 是主干」，我把长尾当主线做了。
+
+## 装机验证
+
+验证清单在 [VERIFY.md](VERIFY.md)（也放了一份到 `/sdcard/Download/DSH-Go/澜影-装机验证清单.md`）。
+
+按「装前 → 站源 → 发现 → 搜索 → 详情 → 播放 → 追剧本地 → 我的 → 稳定性」九段走，
+共 34 项。每项只记三样：界面原文、状态、判定（通过 / 失败 / 未验证）。
+失败项重试两次即停，记原文后跳过。
+
+判定口径区分**应用侧**与**站点侧**：界面文案是应用自己的话（「站源未返回播放地址」）
+且其它源同样现象 → 应用侧；有 HTTP 状态码或只有单个源失败 → 站点侧。
+判定不了写「未验证」，不猜。
+
+重点看三项本轮改动：
+- **4.3** 详情页滚到底不留 74px 空白（`ClipRect + OverflowBox` 是否真生效）
+- **2.3** 顶部渐隐（`TopScrim` 72px）
+- **0.3** 底部胶囊选中态药丸（52×38）
+
+## 首次编译通过
+
+`flutter build apk --release --split-per-abi` 首次成功。产物三个 ABI：
+
+| APK | 大小 | sha256 前 12 位 |
+|---|---:|---|
+| `weft-1.2.4+36-arm64-v8a.apk` | 34.2 MB | `59cd4784ff63` |
+| `weft-1.2.4+36-armeabi-v7a.apk` | 42.4 MB | `8177c585ff34` |
+| `weft-1.2.4+36-x86_64.apk` | 36.0 MB | `ddf35ea64a2d` |
+
+错误收敛过程（CI 每轮取 `android (weft)` 的编译日志计数）：
+
+| 轮次 | 错误数 | 主要类别 |
+|---|---:|---|
+| 1 | 200+ | part 拆分后符号不可见 |
+| 2 | 172 | 重复 part 声明 |
+| 3 | 58 | extension 内字段 / 缺失 getter |
+| 4 | 10 | import 路径错、extension 内 super、ConsumerState 未生效 |
+| 5 | **0** | — |
+
+最后 10 个里有 3 类是真问题，不是「语法错误」：
+
+1. **`extension` 内 `super.initState()`** —— `home_lifecycle.dart` 是
+   `extension HomeLifecycle on _HomeScreenState`，里面的 `initState` / `dispose`
+   调 `super` 在 extension 里非法。这类错误 `check_parts.py` 抓不到，因为方法没标
+   `@override`（标了才命中「@override 在 extension 内」规则）。已把三个生命周期
+   方法搬回宿主类。
+2. **`ConsumerState` 转换未生效** —— `download_picker` 的替换目标写成了
+   `_DownloadPicker`，实际类名是 `DownloadPicker`，字符串没匹配上，转换静默失败。
+3. **import 路径层级错** —— `lib/ui/screens/x.dart` 里写 `../data/` 指向
+   `lib/ui/data/`（不存在），应为 `../../data/`。`check_imports.py` 现在会抓断链。
+
+**教训**：`dart format --output=none` 只验语法，`check_parts.py` 只验三种已知形态。
+两者都过不等于能编译。真正的编译验证只能在 CI 上跑——这也是为什么前 20 多轮
+「语法 0 失败」全是假象。
+
 ## 分层收尾（待办 1 完成）
 
 `lib/` 顶层曾有 112 个文件，其中 111 个是单行转发壳（`export './domain/models.dart';`）——
