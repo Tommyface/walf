@@ -17,7 +17,6 @@ export 'media_nfo.dart';
 part 'media_exports.dart';
 part 'media_merge.dart';
 part 'media_merge_queue.dart';
-part './media_merge_queue.dart';
 
 
 class MediaLibrary extends ChangeNotifier {
