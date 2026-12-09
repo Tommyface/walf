@@ -12,10 +12,17 @@ import './lan_models.dart';
 import './lan_sync_models.dart';
 import './local/local_store.dart';
 import '../domain/models.dart';
+import '../repository/app_repository.dart';
+import './lanmodel_1.dart';
 
 export './lan_models.dart';
 export './lan_sync_models.dart';
 
+part 'lan_playback.dart';
+part 'lan_sync.dart';
+part 'lansync_commit.dart';
+part 'lansync_plan.dart';
+part 'lansync_receive.dart';
 part './lan_sync.dart';
 part './lan_playback.dart';
 
