@@ -4,6 +4,7 @@ import '../../data/core_bridge.dart';
 import '../../ui/theme/design_tokens.dart';
 import '../../domain/models.dart';
 import '../../ui/components/widgets.dart';
+import '../../repository/app_repository.dart';
 
 /// DramaX 风格剧集卡片：3:4 封面 + 左上集数角标 + 右上热度 + 居中播放键。
 ///
