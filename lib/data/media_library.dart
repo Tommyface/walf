@@ -19,6 +19,15 @@ part 'media_merge.dart';
 part 'media_merge_queue.dart';
 
 
+String _safeName(String name) {
+  var result = name
+      .replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_')
+      .trim()
+      .replaceAll(RegExp(r'[. ]+$'), '');
+  if (result.isEmpty) result = '短剧';
+  return String.fromCharCodes(result.runes.take(60));
+}
+
 class MediaLibrary extends ChangeNotifier {
   MediaLibrary(
     this.repository,
