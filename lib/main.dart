@@ -25,10 +25,11 @@ import './ui/screens/profiles_screen.dart';
 import './data/media_library.dart';
 import './data/package_smoke.dart';
 import './data/lan_controller.dart';
-import 'state/app_providers.dart';
 import './ui/screens/player_screen.dart';
 import './data/video_enhancement_assets.dart';
 import './data/diary_service.dart';
+import './state/app_providers.dart';
+import './repository/app_repository.dart';
 
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
