@@ -10,6 +10,7 @@ import '../../ui/screens/downloads_screen.dart';
 import '../../data/local/local_store.dart';
 import '../../domain/models.dart';
 import '../../ui/components/widgets.dart';
+import '../../repository/app_repository.dart';
 
 class BatchDownloadScreen extends StatefulWidget {
   const BatchDownloadScreen({
