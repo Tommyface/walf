@@ -1,14 +1,19 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 
-import '../../ui/components/app_layout.dart';
-import '../../ui/theme/design_tokens.dart';
-import '../../domain/models.dart';
-import '../../ui/components/remote_widgets.dart';
 import '../theme/weft_dimens.dart';
-import './remote_1.dart';
+import '../theme/weft_tokens.dart';
+import 'app_layout.dart';
+import 'rank_bar.dart';
+import 'remote_1.dart';
 
+/// 分类条。
+///
+/// 设计稿里首页顶部是「三榜横排」（热播 / 新剧 / 口碑），每项是纯文字 + 选中下划线，
+/// 不是胶囊 chip。原来这里用 `ChoiceChip` + 圆角 16 + 品牌色底 + 白字，
+/// 视觉重量比设计稿重一档——三榜是「排序切换」，不该像按钮那样抢注意力。
+///
+/// 所以渲染交给 [RankBar]：间距 22、字号 15.5、下划线 2.5，与设计一致。
+/// 电视端仍用 [RemoteButton]——遥控需要明确的焦点框，纯文字下划线在电视上不可见。
 class CatalogFilters extends StatefulWidget {
   const CatalogFilters({
     super.key,
@@ -53,93 +58,72 @@ class _CatalogFiltersState extends State<CatalogFilters> {
 
   @override
   Widget build(BuildContext context) {
-    final television = AppLayout.isTelevision(context);
-    return SizedBox(
-      height: television
-          ? 64
-          : max(52, MediaQuery.textScalerOf(context).scale(14) + 28),
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              key: const ValueKey('catalog-categories'),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  for (final entry in widget.categories)
-                    Padding(
-                      key: _anchors.putIfAbsent(entry.id, GlobalKey.new),
-                      padding: const EdgeInsets.only(right: 6),
-                      child: television
-                          ? RemoteButton(
-                              key: ValueKey('category-${entry.id}'),
-                              label: entry.name,
-                              selected: entry.id == widget.category,
-                              onPressed: () => widget.onCategory(entry.id),
-                            )
-                          : ChoiceChip(
-                              key: ValueKey('category-${entry.id}'),
-                              label: Text(
-                                entry.name,
-                                style: TextStyle(
-                                  fontWeight: entry.id == widget.category
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
-                                  color: entry.id == widget.category
-                                      ? Colors.white
-                                      : Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                ),
-                              ),
-                              selected: entry.id == widget.category,
-                              showCheckmark: false,
-                              selectedColor: DramaX.brand,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 15,
-                                vertical: 7,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              labelStyle: TextStyle(
-                                fontWeight: entry.id == widget.category
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: entry.id == widget.category
-                                    ? Colors.white
-                                    : Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                              ),
-                              side: BorderSide(
-                                color: entry.id == widget.category
-                                    ? DramaX.brand
-                                    : Theme.of(context)
-                                        .colorScheme
-                                        .outlineVariant,
-                              ),
-                              onSelected: (_) => widget.onCategory(entry.id),
-                            ),
-                    ),
-                ],
+    final theme = Theme.of(context);
+    if (widget.error != null && widget.categories.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          WeftDimens.pagePadding,
+          8,
+          WeftDimens.pagePadding,
+          8,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                widget.error!,
+                style: WeftType.small.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          if (widget.error != null)
-            IconButton(
-              tooltip: widget.error,
+            TextButton(
               onPressed: widget.onRetry,
-              icon: Icon(
-                Icons.refresh_rounded,
-                color: Theme.of(context).colorScheme.error,
-              ),
+              child: const Text('重试'),
             ),
-          if (widget.trailing != null) widget.trailing!,
-        ],
-      ),
+          ],
+        ),
+      );
+    }
+    if (widget.categories.isEmpty) return const SizedBox.shrink();
+
+    final television = AppLayout.isTelevision(context);
+    final selected = widget.categories.indexWhere(
+      (entry) => entry.id == widget.category,
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: television
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      for (final entry in widget.categories)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: RemoteButton(
+                            key: ValueKey('category-${entry.id}'),
+                            label: entry.name,
+                            selected: entry.id == widget.category,
+                            onPressed: () => widget.onCategory(entry.id),
+                          ),
+                        ),
+                    ],
+                  ),
+                )
+              : RankBar(
+                  labels: [
+                    for (final entry in widget.categories) entry.name,
+                  ],
+                  selected: selected < 0 ? 0 : selected,
+                  onSelected: (index) =>
+                      widget.onCategory(widget.categories[index].id),
+                ),
+        ),
+        if (widget.trailing != null) widget.trailing!,
+      ],
     );
   }
 }
