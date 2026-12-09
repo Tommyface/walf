@@ -1,0 +1,13 @@
+{
+  "module": "xingya",
+  "site": "https://app.whjzjx.cn",
+  "capturedAt": "2026-12-09T09:45:13.736Z",
+  "catalog": {
+    "status": 0,
+    "skipped": true
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
