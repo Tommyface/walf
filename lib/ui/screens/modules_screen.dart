@@ -33,8 +33,30 @@ class ModulesScreen extends ConsumerStatefulWidget {
   ConsumerState<ModulesScreen> createState() => _ModulesScreenState();
 }
 
+/// 一次导入的体检结果。
+///
+/// 站点总数 / 可用 / 跳过，加一行原因说明。设计稿要求把「14 个跳过」的原因
+/// 也写出来（「跳过项均为脚本型插件」），否则用户会以为是自己包的问题。
+class _ImportHealth {
+  const _ImportHealth({
+    required this.sites,
+    required this.usable,
+    required this.skipped,
+    required this.detail,
+  });
+
+  final int sites;
+  final int usable;
+  final int skipped;
+  final String detail;
+}
+
 class _ModulesScreenState extends ConsumerState<ModulesScreen> {
   Future<List<SourceModule>?>? _pending;
+
+  /// 最近一次导入的体检结果。为空时插件中心不显示体检卡片——
+  /// 没导入过就没有可报的，凭空显示「0 站点」反而让人困惑。
+  _ImportHealth? _lastHealth;
 
   static const _action = 'modules';
 
@@ -107,6 +129,19 @@ class _ModulesScreenState extends ConsumerState<ModulesScreen> {
       try {
         final module = await widget.repository.installModule(path);
         DiaryService.add('[站源模块] 安装成功: ${module.id} ${module.name}');
+        if (mounted) {
+          setState(() {
+            // 单包导入的体检只有一行：1 个站点、装上了、没跳过。
+            // 设计稿的「42 站点 / 28 可用 / 14 跳过」是**清单批量导入**的形态，
+            // 单包没有这个量级，硬凑数字反而误导。
+            _lastHealth = _ImportHealth(
+              sites: 1,
+              usable: 1,
+              skipped: 0,
+              detail: '${module.name} 安装成功 · 版本 ${module.version}',
+            );
+          });
+        }
         await _adoptInstalled(module);
       } catch (error) {
         DiaryService.add('[站源模块] 安装失败: $error');
