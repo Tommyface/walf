@@ -7,6 +7,7 @@ import '../../ui/theme/design_tokens.dart';
 import '../../domain/models.dart';
 import '../../ui/components/remote_widgets.dart';
 import '../theme/weft_dimens.dart';
+import './remote_1.dart';
 
 class CatalogFilters extends StatefulWidget {
   const CatalogFilters({
