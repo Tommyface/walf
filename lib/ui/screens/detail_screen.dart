@@ -108,7 +108,6 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   void dispose() {
     _detailScroll.dispose();
     widget.store.removeListener(_onStoreChanged);
-    _generation++;
     super.dispose();
   }
 
