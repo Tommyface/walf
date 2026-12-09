@@ -286,7 +286,7 @@ class ProfileEditor extends ConsumerStatefulWidget {
   ConsumerState<ProfileEditor> createState() => _ProfileEditorState();
 }
 
-class _ProfileEditorState extends State<ProfileEditor> {
+class _ProfileEditorState extends ConsumerState<ProfileEditor> {
   late final _name = TextEditingController(text: widget.profile?.name ?? '');
   final _pin = TextEditingController(), _confirm = TextEditingController();
   late final _sources =
