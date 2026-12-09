@@ -9,6 +9,7 @@ import '../../data/media_library.dart';
 import '../../domain/models.dart';
 import '../../ui/components/widgets.dart';
 import '../../state/async_action.dart';
+import '../../repository/app_repository.dart';
 
 class MergeQueueScreen extends ConsumerStatefulWidget {
   const MergeQueueScreen({
