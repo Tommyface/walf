@@ -48,6 +48,9 @@ import '../../ui/components/saved_library.dart';
 import '../components/screen_header.dart';
 import '../theme/weft_dimens.dart';
 import '../theme/weft_tokens.dart';
+import '../../state/home_feed_notifier.dart';
+import '../../repository/app_repository.dart';
+import '../components/remote_1.dart';
 
 
 part 'home_catalog.dart';
