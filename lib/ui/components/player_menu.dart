@@ -12,7 +12,7 @@ import '../../data/diary_service.dart';
 
 enum PlayerMenuSection { episodes, speed, quality, settings }
 
-class PlayerMenu extends StatefulWidget {
+class PlayerMenu extends ConsumerStatefulWidget {
   const PlayerMenu({
     super.key,
     required this.section,
@@ -55,23 +55,24 @@ class PlayerMenu extends StatefulWidget {
   final Future<void> Function() onFavorite;
 
   @override
-  State<PlayerMenu> createState() => _PlayerMenuState();
+  ConsumerState<PlayerMenu> createState() => _PlayerMenuState();
 }
 
-class _PlayerMenuState extends State<PlayerMenu> {
+class _PlayerMenuState extends ConsumerState<PlayerMenu> {
+  static const _action = 'player-menu';
+
+  AsyncActionController get _ops =>
+      ref.read(asyncActionProvider(_action).notifier);
+  AsyncActionStatus get _status => ref.watch(asyncActionProvider(_action));
+  bool get _busy => _status.busy;
+  String? get _error => _status.error;
+
 
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
-    await _ops.run(() async {
-    try {
-      await action();
-    } catch (_) {
-      rethrow;
-    } catch (_) {
-      _ops.fail('未能保存设置，请检查存储空间后重试。');
-    }
-    });
+    final ok = await _ops.run(action);
+    if (!ok) _ops.fail('未能保存设置，请检查存储空间后重试。');
   }
 
   @override
