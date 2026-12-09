@@ -21,6 +21,7 @@ import '../../data/diary_service.dart';
 import '../../data/player/weft_player.dart';
 import '../../data/player/exo_weft_player.dart';
 import '../../data/player/weft_player_factory.dart';
+import '../../data/luna_exo_player.dart';
 import '../../feature/player/domain/danmaku_controller.dart';
 import '../../ui/components/danmaku_overlay.dart';
 import '../../ui/components/player_hud.dart';
