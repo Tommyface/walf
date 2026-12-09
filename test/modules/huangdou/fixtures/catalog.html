@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  
+  <base href="/">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="黄豆短剧">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer"/>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src * data: blob:; media-src * data: blob:; connect-src * blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src *; manifest-src 'self' blob:">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta content="黄豆短剧" name="application-name">
+  <meta content="黄豆短剧，短剧，追剧，魔改短剧，视频" name="keywords">
+  <meta content="黄豆短剧" name="description">
+
+  <meta content="yes" name="mobile-web-app-capable">
+  <meta content="black" name="apple-mobile-web-app-status-bar-style">
+  <meta content="黄豆短剧" name="apple-mobile-web-app-title">
+  <link href="icons/Icon-192.png" rel="apple-touch-icon">
+  
+  <meta content="#090A0F" name="theme-color">
+  
+  <link href="favicon.png" rel="icon" type="image/png"/>
+
+  <title>黄豆短剧</title>
+  <link href="manifest.json" rel="manifest">
+  <script>
+  // PWA 推广归属修复：iOS Safari「添加到主屏幕」会把 start_url 冻结成 manifest 里的静态 "."，
+  // 丢掉 URL 上的 _c（渠道码）/_did（设备号）→ 桌面冷启动变成无归因访问。这里把当前完整地址
+  // 烤进动态 manifest 的 start_url。**严格限定作用域，绝不影响任何现有归因逻辑**：
+  //   · 非 iOS / 非浏览器态(Android、桌面、已安装的 standalone PWA) → 直接返回，保持原 manifest；
+  //   · URL 没带 _c/_did（普通访问）→ 直接返回，不动；
+  //   · fetch / blob 任意失败 → 还原成原 manifest，绝不留坏清单；
+  //   · 不触碰任何 _c 读取逻辑(BootQuery/getInitChannel)，只改 manifest 的 start_url。
+  (function(){
+    try{
+      var ua = navigator.userAgent || "";
+      var isIOS = /iPad|iPhone|iPod/.test(ua);
+      var standalone = (window.navigator && window.navigator.standalone === true)
+        || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+      if(!isIOS || standalone) return;            // 只处理 iOS Safari 浏览器态
+      var p = new URLSearchParams(location.search);
+      if(!p.get("_c") && !p.get("_did")) return;  // 没带归因参数不动
+      var link = document.querySelector('link[rel="manifest"]');
+      if(!link) return;
+      var orig = link.getAttribute("href");
+      fetch("manifest.json").then(function(r){return r.json();}).then(function(m){
+        m.start_url = location.pathname + location.search; // 带 _c/_did 的当前地址
+        var blob = new Blob([JSON.stringify(m)], {type:"application/manifest+json"});
+        link.setAttribute("href", URL.createObjectURL(blob));
+      }).catch(function(){ if(orig) link.setAttribute("href", orig); });
+    }catch(e){}
+  })();
+  </script>
+
+  <style>
+    @font-face { font-family: "MaterialIcons"; src: url("assets/fonts/MaterialIcons-Regular.d9865b671a09d683.otf"); font-display: block; }
+    @font-face { font-family: "packages/cupertino_icons/CupertinoIcons"; src: url("assets/packages/cupertino_icons/assets/CupertinoIcons.67c44fe9183b002e.ttf"); font-display: block; }
+  </style>
+  <script>
+    (function () {
+      try {
+        if (!document.fonts || !document.fonts.load) return;
+        // 单个字体失败不让整体 reject（否则浏览器报未处理异常）；到位一个算一个。
+        var load = function (f, t) { return document.fonts.load(f, t).catch(function () { return null; }); };
+        // 等 Flutter 第一帧画出来再开始下字体（2026-11-08）：页面刚打开时带宽全部留给主程序
+        // main.<hash>.js（2.4MB），字体（约 670KB）不再和它抢。30s 兜底：万一没等到首帧事件也照样下（弱网主程序可能要十几秒，15s 会提前抢带宽）。
+        // 另：字体是 CSS @font-face 声明的，页面上一出现图标浏览器也会自己去下，这里只是保证一定触发。
+        window.__dfaIconFontsReady = new Promise(function (resolve) {
+          var started = false;
+          var go = function () {
+            if (started) return;
+            started = true;
+            Promise.all([
+              load('24px "MaterialIcons"', '\ue000'),
+              load('24px "packages/cupertino_icons/CupertinoIcons"', '\uf4d6')
+            ]).then(resolve, resolve);
+          };
+          window.addEventListener('flutter-first-frame', go, { once: true });
+          setTimeout(go, 30000);
+        });
+      } catch (e) {}
+    })();
+  </script>
+  <script src="js/image.js?v=20261204-media"></script>
+  <script src="js/index.js?v=37166c7a5a77"  type="application/javascript"></script>
+  <style type="text/css">
+    *, *::before, *::after {
+      -webkit-tap-highlight-color: transparent;
+    }
+    html {
+      background-color: #090A0F;
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
+      background-color: #090A0F;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overscroll-behavior: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    /* HTML 渲染模式下 Flutter 的 DOM 容器元素 */
+    flutter-view,
+    flt-glass-pane,
+    flt-scene-host,
+    flt-scene {
+      background-color: #090A0F !important;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    img {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
+      user-select: none;
+    }
+    /* In short-drama playback, mouse/touch events must reach Flutter's
+       current render tree rather than stale Web semantics hit rectangles.
+       DOM semantics remain available for assistive/keyboard actions. */
+    flt-semantics:has([flt-semantics-identifier="drama-playback-surface"]),
+    [flt-semantics-identifier="drama-playback-surface"],
+    [flt-semantics-identifier="drama-playback-surface"] * {
+      pointer-events: none !important;
+    }
+  </style>
+</head>
+<body>
+
+<div id="boot-splash">
+  
+  <img src="splash_poster.webp" alt="黄豆短剧" class="bs-poster">
+  <div class="bs-spinner"></div>
+</div>
+<style>
+  #boot-splash {
+    position: fixed; inset: 0; z-index: 2147483647;
+    background: #090A0F;
+    transition: opacity .35s ease;
+  }
+  #boot-splash.bs-hide { opacity: 0; pointer-events: none; }
+  /* PC 端与 App 内启动页一致：海报固定 450 居中、两侧留深底，不全屏拉宽。
+     手机(窗宽<450)时 width:100% 仍满宽，不受影响。 */
+  #boot-splash .bs-poster {
+    position: absolute; top: 0; bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%; max-width: 450px; height: 100%; object-fit: cover;
+  }
+  #boot-splash .bs-spinner {
+    position: absolute; left: 50%; bottom: 42px; transform: translateX(-50%);
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2.5px solid rgba(231,193,91,.28); border-top-color: #E7C15B;
+    animation: bsSpin .8s linear infinite;
+  }
+  @keyframes bsSpin { to { transform: translateX(-50%) rotate(360deg); } }
+</style>
+<script>
+  // Flutter 首帧就绪即移除占位（衔接 App 内启动页，不闪黑）。
+  //
+  // 2026-11-13 改：原来 8 秒后无条件撤掉占位 —— 首次访问弱网下主包没下完、或下到一半本站被墙，
+  // 撤掉后就是一片纯黑、没有任何出路。现在 20 秒还没首帧，就在占位上用纯 HTML 显示兜底错误块：
+  // 官网地址（构建时写入，与 App 错误页同源）+ 刷新按钮。App 后来画出来了照样移除。
+  // 进站参数先存一份：App 启动后会把地址栏里的设备号等抹掉（防外泄），兜底块要用的是进站时那份。
+  window.__dfaBootSearch = location.search;
+  (function () {
+    var firstFrame = false;
+    function hideSplash() {
+      firstFrame = true;
+      var el = document.getElementById('boot-splash');
+      if (!el) return;
+      el.classList.add('bs-hide');
+      setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 400);
+    }
+    function showFallback() {
+      if (firstFrame) return;
+      var el = document.getElementById('boot-splash');
+      if (!el || document.getElementById('bs-fallback')) return;
+      var raw = 'https://hdaisp.com;https://aihuangdou.pages.dev';
+      var sites = (raw.indexOf('__') === 0 ? 'https://aihuangdou.pages.dev' : raw)
+        .split(/[;,\s]+/).filter(function (u) { return /^https?:\/\//i.test(u); });
+      // 带上进站时的设备号和渠道码（桌面图标地址里就有）：到了新官网重装桌面图标还是原账号。
+      var keep = '';
+      try {
+        var q = new URLSearchParams(window.__dfaBootSearch || location.search), kp = new URLSearchParams();
+        ['_did', '_c'].forEach(function (k) { if (q.get(k)) kp.set(k, q.get(k)); });
+        keep = kp.toString();
+      } catch (e) {}
+      var box = document.createElement('div');
+      box.id = 'bs-fallback';
+      box.style.cssText = 'position:absolute;left:16px;right:16px;top:22%;max-width:420px;margin:0 auto;' +
+        'padding:20px 16px;border-radius:14px;background:rgba(9,10,15,.9);text-align:center;' +
+        'color:#fff;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;z-index:2;';
+      var html = '<div style="font-weight:600;margin-bottom:6px;">加载太慢或暂时无法访问</div>' +
+        '<div style="color:#9aa3ad;font-size:13px;margin-bottom:16px;">请检查网络后刷新，或打开下面的最新官网</div>';
+      sites.forEach(function (u) {
+        var href = u + (keep ? (u.indexOf('?') < 0 ? '?' : '&') + keep : '');
+        html += '<a href="' + href.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" style="display:block;' +
+          'margin:8px auto;max-width:320px;padding:10px;border:1px solid #333;border-radius:10px;color:#FEC928;' +
+          'text-decoration:none;word-break:break-all;">' + u.replace(/</g, '&lt;') + '</a>';
+      });
+      html += '<button onclick="location.reload()" style="margin-top:14px;padding:10px 36px;border:0;' +
+        'border-radius:22px;background:#FEC928;color:#3a2a00;font-size:15px;">刷新</button>';
+      box.innerHTML = html;
+      el.appendChild(box);
+      var sp = el.querySelector('.bs-spinner');
+      if (sp) sp.style.display = 'none';
+    }
+    window.addEventListener('flutter-first-frame', hideSplash, { once: true });
+    setTimeout(showFallback, 20000);
+  })();
+</script>
+<script>
+  // 注册自定义 Service Worker（sw.js）——PWA 重复打开秒开(缓存 main.<hash>.js /
+  // canvaskit.wasm / 字体),同时 HTML/清单走网络永不吃旧包。取代旧的「删 SW」方案:
+  // 删 SW 虽治了 stale,但 PWA 零缓存 → 每次打开重下 ~4.7MB → 慢网几十秒。
+  // register('sw.js') 会替换掉旧的 flutter_service_worker.js 注册(同 scope),自动迁移。
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+  // 问一下 Service Worker：这个页面是不是因为本站不通、从缓存里拿出来的？
+  // 是 → 启动页不再等接口探测超时，直接亮错误页（后台继续探测，通了自动进入）。
+  // 只是个加速信号：问不到 / 没有 SW / 出错都当「不知道」，走原来的正常探测。
+  // __dfaOriginState：'down' = 本站报错 / 4xx5xx（确定不通，立刻亮错误页）；'slow' = 等了 3 秒没回才用的缓存
+  //（大概率被墙挂住，3 秒后亮错误页）；'' = 不知道。
+  window.__dfaOriginDown = false;
+  window.__dfaOriginState = '';
+  try {
+    var swc = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (swc && window.MessageChannel) {
+      var ch = new MessageChannel();
+      ch.port1.onmessage = function (e) {
+        window.__dfaOriginDown = !!(e.data && e.data.down);
+        window.__dfaOriginState = window.__dfaOriginDown ? String((e.data && e.data.reason) || 'down') : '';
+      };
+      swc.postMessage({ type: 'dfa-origin-status' }, [ch.port2]);
+    }
+  } catch (e) {}
+</script>
+<script>
+  // 自定义 Flutter web 引导脚本（存在此文件时，index.html 里的 {{flutter_bootstrap_js}}
+// 会内联这份内容，而不是 Flutter 自动生成的默认版本）。
+//
+// 为什么需要它：canvasKitBaseUrl 必须指向本地打包的 canvaskit/（配合
+// `flutter build web --no-web-resources-cdn`），不依赖 Google gstatic CDN
+// —— 国内更稳、HTTP 环境也能加载，避免被 CSP 外链拦导致白屏。
+//
+// ⚠️ 这个配置原先写在 index.html 里的 `window.flutterConfiguration = {...}`（旧式 API）。
+// Flutter 3.29 起，旧式 window.flutterConfiguration 与新式 initializeEngine(config)
+// **同时存在会直接抛断言** `_usedLegacyConfigStyle`：
+//     "Use engineInitializer.initializeEngine(config) only. Using the (deprecated)
+//      window.flutterConfiguration and initializeEngine configuration simultaneously
+//      is not supported."
+// 表现为浏览器控制台一片红、应用起不来。改用本文件的 _flutter.loader.load({config})
+// 是官方支持的新写法，index.html 里那行旧配置已删除。
+//
+// Service Worker 说明：本项目用**自定义 sw.js**（见 index.html 里的 register('sw.js')，
+// PWA 秒开 + HTML 走网络不吃旧包），因此这里**不传 serviceWorkerSettings**，
+// 避免 Flutter 默认的 flutter_service_worker.js 与自定义 SW 抢同一 scope。
+
+(()=>{var L=()=>navigator.vendor==="Google Inc."||navigator.agent==="Edg/",E=()=>typeof ImageDecoder>"u"?!1:L(),P=()=>typeof Intl.v8BreakIterator<"u"&&typeof Intl.Segmenter<"u",W=()=>{let a=[0,97,115,109,1,0,0,0,1,5,1,95,1,120,0];return WebAssembly.validate(new Uint8Array(a))},w={hasImageCodecs:E(),hasChromiumBreakIterators:P(),supportsWasmGC:W(),crossOriginIsolated:window.crossOriginIsolated};function d(...a){return new URL(_(...a),document.baseURI).toString()}function _(...a){return a.filter(t=>!!t).map((t,i)=>i===0?S(t):j(S(t))).filter(t=>t.length).join("/")}function j(a){let t=0;for(;t<a.length&&a.charAt(t)==="/";)t++;return a.substring(t)}function S(a){let t=a.length;for(;t>0&&a.charAt(t-1)==="/";)t--;return a.substring(0,t)}function T(a,t){return a.canvasKitBaseUrl?a.canvasKitBaseUrl:t.engineRevision&&!t.useLocalCanvasKit?_("https://www.gstatic.com/flutter-canvaskit",t.engineRevision):"canvaskit"}var v=class{constructor(){this._scriptLoaded=!1}setTrustedTypesPolicy(t){this._ttPolicy=t}async loadEntrypoint(t){let{entrypointUrl:i=d("main.dart.js"),onEntrypointLoaded:r,nonce:e}=t||{};return this._loadJSEntrypoint(i,r,e)}async load(t,i,r,e,n){n??=o=>{o.initializeEngine(r).then(l=>l.runApp())};let{entryPointBaseUrl:s}=r;if(t.compileTarget==="dart2wasm")return this._loadWasmEntrypoint(t,i,s,n);{let o=t.mainJsPath??"main.dart.js",l=d(s,o);return this._loadJSEntrypoint(l,n,e)}}didCreateEngineInitializer(t){typeof this._didCreateEngineInitializerResolve=="function"&&(this._didCreateEngineInitializerResolve(t),this._didCreateEngineInitializerResolve=null,delete _flutter.loader.didCreateEngineInitializer),typeof this._onEntrypointLoaded=="function"&&this._onEntrypointLoaded(t)}_loadJSEntrypoint(t,i,r){let e=typeof i=="function";if(!this._scriptLoaded){this._scriptLoaded=!0;let n=this._createScriptTag(t,r);if(e)console.debug("Injecting <script> tag. Using callback."),this._onEntrypointLoaded=i,document.head.append(n);else return new Promise((s,o)=>{console.debug("Injecting <script> tag. Using Promises. Use the callback approach instead!"),this._didCreateEngineInitializerResolve=s,n.addEventListener("error",o),document.head.append(n)})}}async _loadWasmEntrypoint(t,i,r,e){if(!this._scriptLoaded){this._scriptLoaded=!0,this._onEntrypointLoaded=e;let{mainWasmPath:n,jsSupportRuntimePath:s}=t,o=d(r,n),l=d(r,s);this._ttPolicy!=null&&(l=this._ttPolicy.createScriptURL(l));let c=(await import(l)).compileStreaming(fetch(o)),f;t.renderer==="skwasm"?f=(async()=>{let m=await i.skwasm;return window._flutter_skwasmInstance=m,{skwasm:m.wasmExports,skwasmWrapper:m,ffi:{memory:m.wasmMemory}}})():f=Promise.resolve({}),await(await(await c).instantiate(await f)).invokeMain()}}_createScriptTag(t,i){let r=document.createElement("script");r.type="application/javascript",i&&(r.nonce=i);let e=t;return this._ttPolicy!=null&&(e=this._ttPolicy.createScriptURL(t)),r.src=e,r}};async function b(a,t,i){if(t<0)return a;let r,e=new Promise((n,s)=>{r=setTimeout(()=>{s(new Error(`${i} took more than ${t}ms to resolve. Moving on.`,{cause:b}))},t)});return Promise.race([a,e]).finally(()=>{clearTimeout(r)})}var y=class{setTrustedTypesPolicy(t){this._ttPolicy=t}loadServiceWorker(t){if(!t)return console.debug("Null serviceWorker configuration. Skipping."),Promise.resolve();if(!("serviceWorker"in navigator)){let o="Service Worker API unavailable.";return window.isSecureContext||(o+=`
+The current context is NOT secure.`,o+=`
+Read more: https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts`),Promise.reject(new Error(o))}let{serviceWorkerVersion:i,serviceWorkerUrl:r=d(`flutter_service_worker.js?v=${i}`),timeoutMillis:e=4e3}=t,n=r;this._ttPolicy!=null&&(n=this._ttPolicy.createScriptURL(n));let s=navigator.serviceWorker.register(n).then(o=>this._getNewServiceWorker(o,i)).then(this._waitForServiceWorkerActivation);return b(s,e,"prepareServiceWorker")}async _getNewServiceWorker(t,i){if(!t.active&&(t.installing||t.waiting))return console.debug("Installing/Activating first service worker."),t.installing||t.waiting;if(t.active.scriptURL.endsWith(i))return console.debug("Loading from existing service worker."),t.active;{let r=await t.update();return console.debug("Updating service worker."),r.installing||r.waiting||r.active}}async _waitForServiceWorkerActivation(t){if(!t||t.state==="activated")if(t){console.debug("Service worker already active.");return}else throw new Error("Cannot activate a null service worker!");return new Promise((i,r)=>{t.addEventListener("statechange",()=>{t.state==="activated"&&(console.debug("Activated new service worker."),i())})})}};var g=class{constructor(t,i="flutter-js"){let r=t||[/\.js$/,/\.mjs$/];window.trustedTypes&&(this.policy=trustedTypes.createPolicy(i,{createScriptURL:function(e){if(e.startsWith("blob:"))return e;let n=new URL(e,window.location),s=n.pathname.split("/").pop();if(r.some(l=>l.test(s)))return n.toString();console.error("URL rejected by TrustedTypes policy",i,":",e,"(download prevented)")}}))}};var k=a=>{let t=WebAssembly.compileStreaming(fetch(a));return(i,r)=>((async()=>{let e=await t,n=await WebAssembly.instantiate(e,i);r(n,e)})(),{})};var I=(a,t,i,r)=>(window.flutterCanvasKitLoaded=(async()=>{if(window.flutterCanvasKit)return window.flutterCanvasKit;let e=i.hasChromiumBreakIterators&&i.hasImageCodecs;if(!e&&t.canvasKitVariant=="chromium")throw"Chromium CanvasKit variant specifically requested, but unsupported in this browser";let n=e&&t.canvasKitVariant!=="full",s=r;n&&(s=d(s,"chromium"));let o=d(s,"canvaskit.js");a.flutterTT.policy&&(o=a.flutterTT.policy.createScriptURL(o));let l=k(d(s,"canvaskit.wasm")),p=await import(o);return window.flutterCanvasKit=await p.default({instantiateWasm:l}),window.flutterCanvasKit})(),window.flutterCanvasKitLoaded);var U=async(a,t,i,r)=>{let e=d(r,"skwasm.js"),n=e;a.flutterTT.policy&&(n=a.flutterTT.policy.createScriptURL(n));let s=k(d(r,"skwasm.wasm"));return await(await import(n)).default({instantiateWasm:s,locateFile:(l,p)=>{let c=p+l;return c.endsWith(".worker.js")?URL.createObjectURL(new Blob([`importScripts('${c}');`],{type:"application/javascript"})):c},mainScriptUrlOrBlob:e})};var C=class{async loadEntrypoint(t){let{serviceWorker:i,...r}=t||{},e=new g,n=new y;n.setTrustedTypesPolicy(e.policy),await n.loadServiceWorker(i).catch(o=>{console.warn("Exception while loading service worker:",o)});let s=new v;return s.setTrustedTypesPolicy(e.policy),this.didCreateEngineInitializer=s.didCreateEngineInitializer.bind(s),s.loadEntrypoint(r)}async load({serviceWorkerSettings:t,onEntrypointLoaded:i,nonce:r,config:e}={}){e??={};let n=_flutter.buildConfig;if(!n)throw"FlutterLoader.load requires _flutter.buildConfig to be set";let s=u=>{switch(u){case"skwasm":return w.crossOriginIsolated&&w.hasChromiumBreakIterators&&w.hasImageCodecs&&w.supportsWasmGC;default:return!0}},o=(u,m)=>{switch(u.renderer){case"auto":return m=="canvaskit"||m=="html";default:return u.renderer==m}},l=u=>u.compileTarget==="dart2wasm"&&!w.supportsWasmGC||e.renderer&&!o(u,e.renderer)?!1:s(u.renderer),p=n.builds.find(l);if(!p)throw"FlutterLoader could not find a build compatible with configuration and environment.";let c={};c.flutterTT=new g,t&&(c.serviceWorkerLoader=new y,c.serviceWorkerLoader.setTrustedTypesPolicy(c.flutterTT.policy),await c.serviceWorkerLoader.loadServiceWorker(t).catch(u=>{console.warn("Exception while loading service worker:",u)}));let f=T(e,n);p.renderer==="canvaskit"?c.canvasKit=I(c,e,w,f):p.renderer==="skwasm"&&(c.skwasm=U(c,e,w,f));let h=new v;return h.setTrustedTypesPolicy(c.flutterTT.policy),this.didCreateEngineInitializer=h.didCreateEngineInitializer.bind(h),h.load(p,c,e,r,i)}};window._flutter||(window._flutter={});window._flutter.loader||(window._flutter.loader=new C);})();
+//# sourceMappingURL=flutter.js.map
+
+if (!window._flutter) {
+  window._flutter = {};
+}
+_flutter.buildConfig = {"engineRevision":"82bd5b7209295a5b7ff8cae0df96e7870171e3a5","builds":[{"compileTarget":"dart2js","renderer":"html","mainJsPath":"main.6bc50e755994.js"}],"useLocalCanvasKit":true};
+
+_flutter.loader.load({
+  config: {
+    canvasKitBaseUrl: "canvaskit/",
+  },
+});
+
+  // HTML 渲染模式下，flt-glass-pane 在 shadow DOM 内部，
+  // 外部 CSS 无法穿透，需要通过 JS 注入样式
+  new MutationObserver(function(mutations, obs) {
+    var view = document.querySelector('flutter-view');
+    if (!view) return;
+    var shadow = view.shadowRoot;
+    if (!shadow) return;
+    var style = document.createElement('style');
+    style.textContent = ':host, flt-glass-pane, flt-scene-host, flt-scene { background-color: #090A0F !important; position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; }';
+    shadow.appendChild(style);
+    obs.disconnect();
+  }).observe(document.body, { childList: true, subtree: true });
+</script>
+</body>
+
+<script>
+  (function () {
+    fetch('js/hls.min.js')
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)); })
+      .then(function (src) {
+        // define/exports/module 作为形参被遮蔽成 undefined → UMD 落到全局分支
+        new Function('define', 'exports', 'module', src)(undefined, undefined, undefined);
+      })
+      .catch(function (e) {
+        // 加载失败只影响 HLS 播放（index.js 里有 typeof Hls !== 'undefined' 守卫，
+        // 会自动回退到原生 <video> 播放），不阻断应用启动。
+        console.warn('hls.min.js 加载失败，HLS 将回退原生播放：', e);
+      });
+  })();
+</script>
+
+</html>
