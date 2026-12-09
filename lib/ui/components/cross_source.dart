@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/core_bridge.dart';
 import '../../domain/models.dart';
 import '../../state/async_action.dart';
+import '../../repository/app_repository.dart';
 
 /// 同名换源：某站源把正片锁在服务端时，用其他站源的同名条目拿到全集。
 class CrossSourceCandidate {
