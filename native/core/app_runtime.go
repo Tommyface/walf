@@ -539,6 +539,32 @@ func nativeDispatch(input nativeInput) (any, error) {
 	case "downloads":
 		jobs, err := engine.downloads.snapshot()
 		return map[string]any{"jobs": jobs}, err
+	// ---- 下载门面（S6）----
+	// 六个下载动作合进一个入口。旧 case 保留兼容已发布前端。
+	case "download":
+		switch strings.ToLower(strings.TrimSpace(input.Stage)) {
+		case "list", "":
+			jobs, err := engine.downloads.snapshot()
+			return map[string]any{"jobs": jobs}, err
+		case "enqueue":
+			added, err := engine.downloads.enqueueContext(ctx, input)
+			return map[string]int{"added": added}, err
+		case "control":
+			return true, engine.downloads.control(input.JobID, input.Command)
+		case "batch":
+			return engine.downloads.controlBatchExpected(
+				ctx, input.JobIDs, input.Command, input.ExpectedVersions,
+			)
+		case "move":
+			return true, engine.moveDownloads(ctx, input.Directory)
+		case "directory":
+			engine.downloads.mu.Lock()
+			root := engine.downloads.root
+			engine.downloads.mu.Unlock()
+			return map[string]any{"directory": root}, nil
+		default:
+			return nil, errors.New("下载操作无效")
+		}
 	case "enqueueDownloads":
 		added, err := engine.downloads.enqueueContext(ctx, input)
 		return map[string]int{"added": added}, err
