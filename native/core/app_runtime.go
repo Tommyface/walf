@@ -575,6 +575,31 @@ func nativeDispatch(input nativeInput) (any, error) {
 		return plan, err
 	case "catalog":
 		return engine.nativeCatalog(ctx, input)
+	// ---- 目录缓存门面（S6）----
+	// 五个缓存/快照动作合进一个入口。旧 case 保留兼容已发布前端。
+	case "catalogCache":
+		switch strings.ToLower(strings.TrimSpace(input.Stage)) {
+		case "get":
+			if !validNativeCategory(canonicalProviderSource(input.Source), input.Category) {
+				return nil, errors.New("内容分类无效")
+			}
+			return engine.nativeCached(nativeCatalogKey(input.Source, input.Category)), nil
+		case "many":
+			return engine.cachedMany(input.Sources), nil
+		case "info":
+			return engine.nativeCatalogSnapshotInfo(ctx)
+		case "flush":
+			// flushCatalogSave 内部已持有 engine.mu，这里不能再加一次锁：
+			// 普通 Mutex 同 goroutine 重入会自锁死，整个核心从此无法响应。
+			if err := engine.flushCatalogSave(); err != nil {
+				return nil, err
+			}
+			return map[string]any{"ok": true}, nil
+		case "sync":
+			return engine.nativeSyncCatalogSnapshot(ctx, input.Sources)
+		default:
+			return nil, errors.New("目录缓存操作无效")
+		}
 	case "cachedMany":
 		return engine.cachedMany(input.Sources), nil
 	case "cached":
