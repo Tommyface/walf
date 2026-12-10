@@ -57,6 +57,78 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S1 收口批 · 播放协议表与「无源 switch」门禁
+
+版本 `1.6.9+78`。这批把 S1 从「逐处改表」变成「有门禁守着」：新增一条测试，
+非测试代码里再出现按源 `switch` 就直接失败。
+
+### 做了什么
+
+| 改动 | 之前 | 之后 |
+|---|---|---|
+| 播放占位地址 | `resolveProviderMedia` 里两段 `strings.HasPrefix(chapter.VideoURL, …)` | `mediaSchemeTable`（苹果CMS / AES 两行） |
+| 榜单取页 | `fetchRankingPage` 里 5 分支 `switch board.Source` | `rankingPageTable` |
+| 死代码 | `builtin_media_dispatch.go` 6 张空表 / 空实现（`builtinMediaTable`、`huangguoWorkerSources`、`refreshStaleChapterSources`、`parseMediaFromPage`、`placeholderMedia`、`huangguoPortalMedia`） | 整文件删除 |
+
+那 6 张表在 S7 删内置源之后就没有任何调用点了，只有测试还在断言「表是空的」。
+留着它们等于留着一个假的扩展点：看起来能加源，实际调用链早就不经过它。
+
+### 门禁测试
+
+`TestNoSourceSwitchInDispatchCode` 直接读源码目录，逐行匹配三种写法：
+
+```
+switch source {
+switch canonicalProviderSource(
+switch board.Source {
+```
+
+扫描文件数少于 100 即判定门禁失效（防止目录变了却静默通过）。
+另加 `TestMediaSchemeTableShape`：协议前缀必须含 `://`、必须有解析实现、
+至少要有一条带源判定的条目——防止把苹果CMS 那条的源判定删掉后协议退化成无条件解析。
+
+### 一个删除判断的依据
+
+删之前逐个 grep 调用点，结果除自身文件外全部为 0：
+
+| 符号 | 自身文件外调用 |
+|---|---:|
+| `huangguoWorkerSources` | 0 |
+| `refreshStaleChapterSources` | 0 |
+| `parseMediaFromPage` | 0 |
+| `placeholderMedia` / `huangguoPortalMedia` | 0 |
+| `builtinMediaKnown` | 仅 2 处测试 |
+
+`builtinMediaKnown` 只被测试调用，所以连「空表守卫」一起删——守卫的语义已经由
+`source_registry_test.go` 的 `len(builtinSourceSpecs)==0` 覆盖。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 删除的死代码文件 | 2（实现 + 测试） |
+| 删除的无调用表 / 函数 | 6 |
+| 新增表 | 2（播放协议、榜单取页） |
+| 门禁规则 | 3 条 |
+| 非测试代码里的按源 `switch` | **0** |
+
+### 验证
+
+```
+go build ./...                         通过
+go vet ./core/                         通过
+go test -run 'ZZZ_NO_MATCH'            测试包整体可编译
+TestNoSourceSwitchInDispatchCode       扫描全量非测试文件，通过
+TestMediaSchemeTableShape              ok
+TestRankingPageTableShape              ok
+TestResolveProviderMediaHasNoSourceBranches  ok
+回归集（20 组 -run 前缀）               ok 1.574s
+```
+
+`TestResolveProviderMediaHasNoSourceBranches` 里新增一条反向断言：如果
+`resolveProviderMedia` 里又出现 `strings.HasPrefix(chapter.VideoURL`，同样失败——
+这类写法就是过去按协议写分支的地方，绕回去等于把协议表架空。
+
 ## S1 第三批 · 搜索 / 榜单 / 主机反查 / 缓存策略
 
 版本 `1.6.8+77`。这批清掉的是最后几处「按源名分支」，其中 `parseMediaFromPage`
@@ -109,6 +181,17 @@ Provider/Ranking/Cross）        ok 1.518s
 
 主机规则表用「地址 → 源 id」的用例锁住，不是只断言表非空：16 条覆盖 14 条规则，
 包括 `thu.agdkczeyx.cc` 这种后缀命中、`hgdhy11.com` 这种发布页域名。
+
+### 出包
+
+CI run `48548105949`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.6.8+77-arm64-v8a.apk` |
+| sha256 | `be4427b15b6e01bbdba3656ba4db827b2a69e4ac86f640544db5662e89edbfc4` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S1 第二批 · 分类 / 基地址 / 封面 / 元数据四类分发表
 
