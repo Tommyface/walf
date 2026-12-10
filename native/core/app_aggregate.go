@@ -45,6 +45,10 @@ type nativeAggregateResult struct {
 	Partial       bool                  `json:"partial,omitempty"`
 	Cached        bool                  `json:"cached,omitempty"`
 	GroupID       string                `json:"groupId,omitempty"`
+	// SucceededSources 是「这次真的返回了内容」的源数量。
+	// 前端用它拼「4/5 个源已返回」——只说失败数不够：没失败但也可能是空目录，
+	// 用户看到「5/5 已返回」却发现列表短，会以为是应用吞了结果。
+	SucceededSources int `json:"succeededSources"`
 }
 
 const (
@@ -367,6 +371,7 @@ func (engine *nativeEngine) nativeAggregateCatalog(ctx context.Context, input na
 		result = nativeAggregateResult{
 			Items: items, Page: 1, TotalSources: len(sources), FailedSources: failed,
 			HasMore: true, Partial: true, GroupID: input.GroupID,
+			SucceededSources: len(first) - len(failed),
 		}
 		if result.Items == nil {
 			result.Items = []nativeAggregateItem{}
@@ -395,6 +400,7 @@ func (engine *nativeEngine) nativeAggregateCatalog(ctx context.Context, input na
 	result = nativeAggregateResult{
 		Items: items, Page: max(1, input.Page), TotalSources: len(sourceSet), FailedSources: failed,
 		HasMore: len(items) >= 30,
+		SucceededSources: len(sources) - len(failed),
 	}
 	if result.Items == nil {
 		result.Items = []nativeAggregateItem{}
@@ -415,7 +421,10 @@ func (engine *nativeEngine) nativeAggregateSources(ctx context.Context, input na
 			matched = append(matched, item)
 		}
 	}
-	return nativeAggregateResult{Items: matched, FailedSources: failed, TotalSources: len(perSource)}, nil
+	return nativeAggregateResult{
+		Items: matched, FailedSources: failed, TotalSources: len(perSource),
+		SucceededSources: len(perSource) - len(failed),
+	}, nil
 }
 
 // nativeAggregateCached 用各源已有目录缓存拼聚合页，不发起任何网络请求。
@@ -448,6 +457,7 @@ func (engine *nativeEngine) nativeAggregateCached(input nativeInput) nativeAggre
 	result := nativeAggregateResult{
 		Items: items, Page: 1, TotalSources: len(sources),
 		HasMore: len(items) >= 30, Cached: true,
+		SucceededSources: len(perSource),
 	}
 	if result.Items == nil {
 		result.Items = []nativeAggregateItem{}
