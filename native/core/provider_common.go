@@ -121,56 +121,23 @@ func isHuangguoProviderSource(source string) bool {
 	if isCustomSource(source) {
 		return true
 	}
-	switch canonicalProviderSource(source) {
-	case sourceHuangguoAI, sourceHuangguoVideo, sourceYeguo, sourceDSD,
-		sourceCloudFront, sourceHuangguoMain:
+	canonical := canonicalProviderSource(source)
+	if builtinParseSources[canonical] {
 		return true
-	default:
-		return moduleSource(canonicalProviderSource(source)) != nil
 	}
+	return moduleSource(canonical) != nil
 }
 
 func canonicalProviderSource(source string) string {
 	normalized := strings.ToLower(strings.TrimSpace(source))
+	if normalized == "" {
+		return ""
+	}
 	// 已安装的 JS 站源模块优先：允许用模块替换内置实现，模块 id 与内置同名时以模块为准。
 	if moduleSource(normalized) != nil {
 		return normalized
 	}
-	switch normalized {
-	case "huangguo", "huangguoai", "huangguoai.com":
-		return sourceHuangguoAI
-	case "huangguo-video", "huangguo.video":
-		return sourceHuangguoVideo
-	case "huangdou", "tideember.cc", "xqjurgek.top", "iwgsqufx.cc", "roufquunbu.cc", "ahievheved.cc", "momodrift.top", "eyeonneb.cc", "lzlukvca.cc", "glowcanvas.cc", "zuzuspot.top", "zuzucast.top":
-		return sourceHuangdou
-	case "hongguo", "hongguoduanju.com":
-		return sourceHongguo
-	case "huangju", "huangju.net", "api.huangju.net":
-		return sourceHuangju
-	case "yeguo", "ygdj7.com", "www.ygdj7.com", "analyze.buxefaex.cc", "delta.ygrwdsgt.cc", "yeguodj.com", "www.yeguodj.com":
-		return sourceYeguo
-	case "dsd", "dsd.com.se", "www.dsd.com.se":
-		return sourceDSD
-	case "cloudfront":
-		return sourceCloudFront
-	case "hanxiaoquan", "jennyhow.com", "www.jennyhow.com":
-		return sourceHanxiaoquan
-	// 以下为参考 zhenguojianTV v0.8.31 新增站源的别名映射。
-	case "51duanju", "51短剧", "51dj", "blue.xdrgcewe.cc", "51duanju.com", "www.51duanju.com", "51duanju.app":
-		return sourceDuanju51
-	case "hema", "河马", "河马剧场", "河马短剧", "www.kuaikaw.cn", "kuaikaw.cn":
-		return sourceHema
-	case "huangguo-official", "黄果官网", "officialWebsite", "dqsibjrdsxx5r.cloudfront.net":
-		return sourceHuangguoOfficial
-	case "huangguo-main", "黄果主站", "falpius.com", "whmxun.com":
-		return sourceHuangguoMain
-	case "huangguo-selected", "黄果精选", "d2teten6pcf3ig.cloudfront.net":
-		return sourceHuangguoSelected
-	case "huangguo-welfare", "黄果福利", "d24dalcptr65cw.cloudfront.net":
-		return sourceHuangguoWelfare
-			default:
-		return strings.TrimSpace(source)
-	}
+	return canonicalSource(normalized)
 }
 
 func mergeDramaMetadata(base, extra Drama) Drama {
@@ -2378,30 +2345,15 @@ func (d *Downloader) huangguoWorkerGet(ctx context.Context, target string) ([]by
 }
 
 func (d *Downloader) GetHuangguoChapters(ctx context.Context, source, sourceID string) (string, []Chapter, error) {
-	switch canonicalProviderSource(source) {
-	case sourceHuangdou:
-		return d.fetchHuangdouChapters(ctx, sourceID)
-	case sourceYeguo:
-		drama, chapters, err := d.fetchYeguoDetail(ctx, sourceID)
-		return drama.DisplayTitle(), chapters, err
-	case sourceDSD:
-		drama, chapters, err := d.fetchDSDDetail(ctx, sourceID)
-		return drama.DisplayTitle(), chapters, err
-	case sourceHuangguoMain:
-		drama, chapters, err := d.fetchHuangguoWebDetail(ctx, sourceID)
-		return drama.DisplayTitle(), chapters, err
-	case sourceHuangguoSelected, sourceHuangguoWelfare:
-		drama, chapters, err := d.fetchHuangguoPortalDetail(ctx, source, sourceID)
-		return drama.DisplayTitle(), chapters, err
-	case sourceCloudFront:
-		return d.fetchLegacyChapters(ctx, sourceID)
-	default:
-		if moduleSource(source) != nil {
-			drama, chapters, err := d.moduleDetail(ctx, source, sourceID)
-			return drama.DisplayTitle(), chapters, err
-		}
-		return "", nil, fmt.Errorf("unsupported provider source: %s", source)
+	canonical := canonicalProviderSource(source)
+	if fetch, ok := sourceChapterTable[canonical]; ok {
+		return fetch(d, ctx, canonical, sourceID)
 	}
+	if moduleSource(canonical) != nil {
+		drama, chapters, err := d.moduleDetail(ctx, canonical, sourceID)
+		return drama.DisplayTitle(), chapters, err
+	}
+	return "", nil, fmt.Errorf("unsupported provider source: %s", source)
 }
 
 // 51短剧镜像主机判定：媒体代理用它决定 Referer（源已迁移为 zip 模块，此处只保留主机表）。
