@@ -57,6 +57,49 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S6 收敛第五批 · cover 门面
+
+APK：`weft-1.5.8+67-arm64-v8a.apk`（34.2 MB，sha256 `fe1a4636e9115561…`，签名一致）
+
+### 做了什么
+
+第 9 个门面 `cover`，把 `prepareCover` 合进已有的 cover：
+
+```
+cover（stage 空）        → loadCover
+cover stage=prepare      → prepareCover
+```
+
+和 sourceJob 同一手法：不新增 case，把原 `case "cover"` 改成分发器。空 stage 保持旧行为。
+
+### 一个测试细节
+
+`TestIPCFacadeActionsAreDispatched` 要求门面清单里每个 action 都有 case。
+`prepareCover` 的 case 删掉后，它不能留在兼容表（那也要求有 case），
+也不能留在内部清单（它已被 cover 门面覆盖）。最终从两张表都移除，只由 cover stage 承接。
+
+这个约束挺好——它逼着「合并」和「登记」保持一致，不会出现「表里写着有、实际没有」的假象。
+
+### 数字
+
+| 指标 | 上批后 | 本批后 |
+|---|---:|---:|
+| 门面动作 | 8 | **9**（+cover，原已存在升为门面） |
+| 内部 action | 34 | **32**（-2：cover + prepareCover） |
+| 兼容 action | 19 | 19 |
+
+测试上限 34 → 32。
+
+### 验证
+
+```
+五项静态门：全过
+go vet ./core/：OK
+go test 目标集：ok 1.325s
+CI assembleRelease：success
+签名：一致
+```
+
 ## S6 收敛第四批 · sourceJob 门面
 
 APK：`weft-1.5.6+65-arm64-v8a.apk`（34.2 MB，sha256 `c710e79efd3c5ead…`，签名一致）
