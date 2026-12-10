@@ -2,6 +2,9 @@ package core
 
 import "testing"
 
+// 200 组合并用例在 native/aggregate/corpus_test.go，那边直接测算法本身，
+// 不经过下载器与缓存。这里只验适配层的名字与行为没接错。
+
 func TestAggregateTitleNormalization(t *testing.T) {
 	cases := []struct{ input, want string }{
 		{"总裁夫人第二季 全集高清", "总裁夫人"},
@@ -54,73 +57,6 @@ func TestJaroWinklerKnownValues(t *testing.T) {
 	}
 	if got := jaroWinkler("", ""); got != 1 {
 		t.Fatalf("空串 = %f，期望 1", got)
-	}
-}
-
-func TestAggregateTitleCorpusAccuracy(t *testing.T) {
-	// 200 组：100 组应合并、100 组不应合并。
-	// 正例覆盖副标题/画质词/繁简/季数写法；负例覆盖近似但不同的剧名。
-	suffixes := []string{"", " 全集高清", "（2026）", " 国语", " HD", " 抢先", " 蓝光"}
-	seasons := []string{"", "第二季", "第2季", " 第2部"}
-	positives := [][2]string{}
-	negatives := [][2]string{}
-	positiveNames := []string{
-		"隐婚老公太宠我",
-		"总裁夫人", "闪婚总裁大人", "我的美女老板", "重生之都市修仙", "离婚后总裁追妻",
-		"替身甜妻", "医妃权倾天下", "穿越古代种田", "豪门千金归来", "隐婚老公太宠我",
-	}
-	negativeNames := [][2]string{
-		{"总裁夫人", "总裁的女儿"}, {"重生之都市修仙", "重生之都市修神"},
-		{"闪婚总裁大人", "闪婚总裁少爷"}, {"我的美女老板", "我的帅气老板"},
-		{"离婚后总裁追妻", "离婚后总裁娶妻"}, {"替身甜妻", "替身娇妻"},
-		{"医妃权倾天下", "医妃权倾后宫"}, {"穿越古代种田", "穿越现代种田"},
-		{"豪门千金归来", "豪门千金回乡"}, {"隐婚老公太宠我", "隐婚老公太宠她"},
-		{"总裁夫人", "总裁夫人的秘密"}, {"重生之都市修仙", "重生之都市修真"},
-		{"闪婚总裁大人", "闪婚总裁千金"}, {"我的美女老板", "我的美女上司"},
-		{"替身甜妻", "替身甜女"}, {"医妃权倾天下", "医妃权倾朝野"},
-	}
-	for _, name := range positiveNames {
-		for _, variant := range suffixes {
-			positives = append(positives, [2]string{name, name + variant})
-		}
-	}
-	for _, name := range positiveNames {
-		for _, season := range seasons {
-			positives = append(positives, [2]string{name + season, name})
-		}
-	}
-	for _, pair := range negativeNames {
-		for _, variant := range suffixes {
-			negatives = append(negatives, [2]string{pair[0], pair[1] + variant})
-		}
-	}
-	if len(positives) < 100 || len(negatives) < 100 {
-		t.Fatalf("用例不足：正例 %d，负例 %d", len(positives), len(negatives))
-	}
-	positives, negatives = positives[:100], negatives[:100]
-
-	ok, wrong := 0, 0
-	for _, pair := range positives {
-		if titlesMatch(aggregateTitleKey(pair[0]), aggregateTitleKey(pair[1])) {
-			ok++
-		} else {
-			wrong++
-			t.Logf("漏合并：%q / %q", pair[0], pair[1])
-		}
-	}
-	for _, pair := range negatives {
-		if !titlesMatch(aggregateTitleKey(pair[0]), aggregateTitleKey(pair[1])) {
-			ok++
-		} else {
-			wrong++
-			t.Logf("误合并：%q / %q", pair[0], pair[1])
-		}
-	}
-	total := len(positives) + len(negatives)
-	accuracy := float64(ok) / float64(total)
-	t.Logf("合并用例准确率 %.1f%%（%d/%d）", accuracy*100, ok, total)
-	if accuracy < 0.95 || wrong > 2 {
-		t.Fatalf("准确率 %.1f%%、误合并 %d 组，未达 95%%/≤2 验收线", accuracy*100, wrong)
 	}
 }
 
