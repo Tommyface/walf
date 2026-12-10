@@ -45,6 +45,7 @@ abstract final class BridgeAction {
   static const module = 'module';
   static const download = 'download';
   static const catalogCache = 'catalogCache';
+  static const sourceBatch = 'sourceBatch';
   static const catalogSnapshotInfo = 'catalogSnapshotInfo';
   static const syncCatalogSnapshot = 'syncCatalogSnapshot';
   static const modules = 'modules';
@@ -203,7 +204,7 @@ abstract final class BridgePayload {
   };
 
   static Map<String, dynamic> warmCatalogs(List<String> sources) =>
-      {'action': BridgeAction.warmCatalogs, 'sources': sources};
+      {'action': BridgeAction.sourceBatch, 'stage': 'warm', 'sources': sources};
 
   static Map<String, dynamic> recommendations(
     String category, {
