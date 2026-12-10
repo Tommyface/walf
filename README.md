@@ -57,6 +57,56 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S5 第一批 · 内存 LRU + instant 零网络验收
+
+版本 `1.7.6+85`。S5 要三层缓存（内存 / 磁盘分源 / CDN）。这批先把最上面那层做对：
+**淘汰策略**，以及**首屏真的不联网**这件事的证明。
+
+### 做了什么
+
+| 改动 | 之前 | 之后 |
+|---|---|---|
+| 淘汰策略 | 聚合结果缓存是 map，满了先删过期、再随便删一个 | `native/cache` 的 LRU：按最近使用淘汰 |
+| 容器位置 | 逻辑混在 `app_aggregate_cache.go` 里 | 独立 `native/cache` 包，只依赖标准库 |
+| instant 首屏 | 没有用例证明它不联网 | 3 项用例，用计数 Transport 断言请求数 = 0 |
+
+原来的 map 版本有个说不清的行为：容量满了会**随机**丢一个键。表现是「切回上一个
+分类有时还在、有时白屏」，因为丢哪个取决于 Go 的 map 迭代顺序。换成 LRU 之后，
+最近看过的视图一定还在。
+
+### instant 怎么证明「零网络」
+
+`Downloader` 的 HTTP 客户端换成一个 `countingTransport`，`RoundTrip` 里计数并直接返回错误。
+instant 路径只要碰一次网络就会被记到，用例断言计数必须为 0：
+
+```
+TestInstantAggregateServesMemoryOnly       聚合 2 张卡、同名合并 2 源、请求 0 次
+TestInstantModeGoesThroughCatalogEntry     Mode=instant 走 nativeAggregateCatalog，请求 0 次
+TestInstantModeWithEmptyCacheReturnsEmpty  空缓存返回空数组而不是 nil，请求 0 次
+```
+
+第三条容易被忽略：空缓存返回 `nil` 时 Dart 侧解出来是 null，界面会当成「加载中」而不是
+「没有内容」，首屏就卡在转圈上。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 新增包 | `native/cache`（1 文件 168 行） |
+| 缓存测试 | 8 项（LRU 顺序 / TTL / 容量下限 / 并发 / 键序） |
+| instant 测试 | 3 项 |
+| 依赖 | 只用 `container/list` / `sync` / `time` |
+
+### 验证
+
+```
+go build ./...                       通过
+go vet ./core/ ./cache/ ./aggregate/  通过
+go test ./cache/                      ok 8 项
+go test ./core/ -run 'TestInstant'    ok 3 项
+go test ./core/ -run 'TestAggregate|…' ok 1.611s
+```
+
 ## S4 收口批 · 红果模块升到 api 2（迁移样板）
 
 版本 `1.7.5+84`。前两批把契约和 host 能力铺好，这批拿一个真模块走完整链路，
@@ -104,6 +154,19 @@ go test ./core/ -run 'TestModule|TestParseModule|…'       ok
 
 真实 fixture 的三条断言分别是：解析条数不低于基线 60%、每条 id 带 `<source>:` 前缀、
 封面是 http(s) 或站内绝对路径——异步改造没有改变解析结果。
+
+### 出包
+
+第一次 dispatch（run `48664340171`）在 `android (weft)` 失败：Gradle 下载
+`media-kit/libmpv-android-video-build` 的 arm64 jar 时 GitHub 返回 **504**，
+不是本批代码问题。原样重试 run `48665310794`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.7.5+84-arm64-v8a.apk` |
+| sha256 | `208b659e26c1df6344f67e063e42a0cdf6d31075d202a86f76a3b8c998f1850c` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S4 第二批 · host.parse / host.crypto 命名空间
 
