@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"weft/native/aggregate"
 )
 
 // 站源整合：把各站源各自的 Category 归一成统一的内容类型 contentKind。
@@ -142,6 +144,13 @@ func moduleManifestByID(id string) *moduleManifest {
 // 首屏只等这批源即可出卡片，剩余源在后台继续补，避免被慢源拖住。
 const aggregatePriorityCount = 4
 
+// 聚合取数的并发与超时：并发 6 路是实测平衡点（再多会抢满模块 JS 运行时），
+// 单源 30 秒保证一个卡死的源最多让整页等一轮。
+const (
+	aggregateSourceWorkers = 6
+	aggregateSourceTimeout = 30 * time.Second
+)
+
 // aggregateSourceIDs 返回聚合要跑的源集合：注册表里有目录能力的源优先，
 // 再并上调用方给的固定顺序。源清单不再从模块清单或内置分发表推导。
 func aggregateSourceIDs() []string {
@@ -186,12 +195,11 @@ func (engine *nativeEngine) aggregateCatalogOnce(ctx context.Context, src string
 }
 
 // aggregateSourceItems 并发拉取每个源的目录页；单源失败不影响整体。
+// 并发上限、单源超时与失败归因都在 native/aggregate 的 Fanout 里，这里只提供取数闭包。
 func (engine *nativeEngine) aggregateSourceItems(ctx context.Context, sources []string, page int, category, query string) (map[string][]nativeDrama, map[string]string) {
 	out := make(map[string][]nativeDrama, len(sources))
-	failed := map[string]string{}
 	var mu sync.Mutex
-	var wg sync.WaitGroup
-	sem := make(chan struct{}, 6)
+	tasks := make([]aggregate.Task, 0, len(sources))
 	for _, raw := range sources {
 		source := canonicalProviderSource(raw)
 		if source == "" {
@@ -202,31 +210,26 @@ func (engine *nativeEngine) aggregateSourceItems(ctx context.Context, sources []
 		if moduleSource(bare) == nil && isRetiredSource(source) {
 			continue
 		}
-		wg.Add(1)
-		go func(src string) {
-			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			child, cancel := context.WithTimeout(ctx, 30*time.Second)
-			defer cancel()
+		src := source
+		tasks = append(tasks, aggregate.Task{Name: src, Run: func(callCtx context.Context) error {
 			input := nativeInput{Source: src, Page: page, Category: category, Query: query}
-			result, err := engine.aggregateCatalogOnce(child, src, input)
-			mu.Lock()
-			defer mu.Unlock()
+			result, err := engine.aggregateCatalogOnce(callCtx, src, input)
 			if err != nil {
 				// 没实现搜索的模块在这里会报「模块未导出函数 search」。
 				// 那不是故障，是它不参与搜索，不该算进「本轮未响应」。
 				if query != "" && isMissingSearchError(err) {
-					return
+					return nil
 				}
-				failed[src] = err.Error()
-				return
+				return err
 			}
+			mu.Lock()
+			defer mu.Unlock()
 			out[src] = append(out[src], result.Items...)
-		}(source)
+			return nil
+		}})
 	}
-	wg.Wait()
-	return out, failed
+	failures := aggregate.Fanout(ctx, tasks, aggregateSourceWorkers, aggregateSourceTimeout)
+	return out, aggregate.FailureMap(failures)
 }
 
 // isMissingSearchError 判断错误是否只是「这个模块没有 search 导出」。
@@ -244,44 +247,39 @@ func aggregateByTitle(perSource map[string][]nativeDrama, adultView bool) []nati
 }
 
 // aggregateByTitleTagged 在 sourcesTagged 时不再按模块清单判断成人源，改用调用方给的源集合。
+//
+// 归组本身在 native/aggregate：这里只做「按成人视图筛源 → 摊平条目 → 拿回分组 → 组装卡片」。
+// 源名先排序再摊平，否则 map 迭代顺序会让同一批数据产生不同分组顺序。
 func aggregateByTitleTagged(perSource map[string][]nativeDrama, adultView, sourcesTagged bool) []nativeAggregateItem {
-	buckets := map[string][]nativeDrama{}
-	// 同一源里可能有多个同名条目（分季/重复上架），只保留一条参与跨源合并，
-	// 否则 sourceCount 会把同一个源算成多个来源。
-	seenInSource := map[string]map[string]bool{}
-	for source, items := range perSource {
+	sources := make([]string, 0, len(perSource))
+	for source := range perSource {
+		sources = append(sources, source)
+	}
+	sort.Strings(sources)
+	entries := make([]aggregate.Entry, 0, len(sources))
+	located := make([]nativeDrama, 0, len(sources))
+	for _, source := range sources {
 		if !sourcesTagged && sourceIsAdult(source) != adultView {
 			continue
 		}
-		if seenInSource[source] == nil {
-			seenInSource[source] = map[string]bool{}
-		}
-		for _, item := range items {
-			if isGenericAggregateTitle(item.Title) {
-				continue
-			}
-			key := normalizeAggregateTitle(item.Title)
-			if key == "" || seenInSource[source][key] {
-				continue
-			}
-			seenInSource[source][key] = true
-			buckets[key] = append(buckets[key], item)
+		for _, item := range perSource[source] {
+			entries = append(entries, aggregate.Entry{Source: source, Title: item.Title})
+			located = append(located, item)
 		}
 	}
-	keys := make([]string, 0, len(buckets))
-	for key := range buckets {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	out := make([]nativeAggregateItem, 0, len(keys))
-	for _, key := range keys {
-		items := buckets[key]
+	groups := aggregate.Cluster(entries)
+	out := make([]nativeAggregateItem, 0, len(groups))
+	for _, group := range groups {
+		members := make([]nativeDrama, 0, len(group.Entries))
+		for _, index := range group.Entries {
+			members = append(members, located[index])
+		}
 		entry := nativeAggregateItem{
-			Key: key, Title: strings.TrimSpace(items[0].Title),
-			ContentKind: aggregateKindByVote(items),
-			Sources:     make([]nativeAggregateSource, 0, len(items)),
+			Key: group.Key, Title: strings.TrimSpace(members[0].Title),
+			ContentKind: aggregateKindByVote(members),
+			Sources:     make([]nativeAggregateSource, 0, len(members)),
 		}
-		for _, item := range items {
+		for _, item := range members {
 			source := canonicalProviderSource(item.Source)
 			src := nativeAggregateSource{
 				Source: source, SourceID: item.SourceID, DramaID: item.ID,
@@ -399,7 +397,7 @@ func (engine *nativeEngine) nativeAggregateCatalog(ctx context.Context, input na
 	}
 	result = nativeAggregateResult{
 		Items: items, Page: max(1, input.Page), TotalSources: len(sourceSet), FailedSources: failed,
-		HasMore: len(items) >= 30,
+		HasMore:          len(items) >= 30,
 		SucceededSources: len(sources) - len(failed),
 	}
 	if result.Items == nil {
