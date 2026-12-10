@@ -105,15 +105,30 @@ class DramaXCard extends StatelessWidget {
                         background: DramaX.brand.withValues(alpha: .85),
                       ),
                     ),
+                  // 状态角标（更新至 N 集 / 已看完）走左下角，
+                  // 线路角标走右下角：两个信息不该抢同一块位置。
                   if (badge != null && badge!.isNotEmpty)
                     Positioned(
                       left: 8,
-                      right: 8,
+                      right: sourceCount > 1 ? 84 : 8,
                       bottom: 8,
                       child: _Pill(
                         text: badge!,
                         background: const Color(0xB8000000),
-                        maxLines: 2,
+                        maxLines: 1,
+                      ),
+                    ),
+                  // 线路角标：海报右下角「4 条线路」。
+                  // 设计稿把它放在封面上而不是下方文字区——多源是这部剧的
+                  // 关键卖点，应该在海报上就能看见，不用读标题行。
+                  if (sourceCount > 1)
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: _Pill(
+                        text: '$sourceCount 条线路',
+                        background: const Color(0x8C000000),
+                        border: const Color(0x33FFFFFF),
                       ),
                     ),
                   if (actions != null && selected == null)
@@ -169,25 +184,7 @@ class DramaXCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (sourceCount > 1)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: DramaX.ok.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            '$sourceCount源可选',
-                            style: const TextStyle(
-                              fontSize: 9,
-                              color: DramaX.ok,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
+
                     ],
                   ),
                 ],
