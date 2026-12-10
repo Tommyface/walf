@@ -1,9 +1,9 @@
 package core
 
 import (
-	"context"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
@@ -14,10 +14,13 @@ import (
 	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
+	"html"
 	"io"
 	"net"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -196,7 +199,7 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 		"resolveDNS": func(name string) ([]string, error) {
 			return resolveModuleDNS(instance.ctx, name)
 		},
-		"utf8": func(data goja.Value) string { return string(bytesOf(data)) },
+		"utf8":  func(data goja.Value) string { return string(bytesOf(data)) },
 		"bytes": func(text string) goja.Value { return bytesValue([]byte(text)) },
 		// 模块私有存储：跨调用保留，按模块隔离，带 TTL 与配额。
 		"storageGet": func(key string) string {
@@ -216,6 +219,48 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 			members[name] = value
 		}
 	}
+	// 命名空间：同类能力聚成一个对象，模块可以写 host.crypto.md5 / host.parse.json。
+	// 扁平写法（host.md5）继续保留——已导入的模块在用，删掉等于让它们全部失效。
+	members["crypto"] = map[string]any{
+		"md5":             members["md5"],
+		"sha1":            members["sha1"],
+		"sha256":          members["sha256"],
+		"hmacSha256":      members["hmacSha256"],
+		"hkdfSha256":      members["hkdfSha256"],
+		"randomBytes":     members["randomBytes"],
+		"aesCbcEncrypt":   members["aesCbcEncrypt"],
+		"aesCbcDecrypt":   members["aesCbcDecrypt"],
+		"aesGcmSeal":      members["aesGcmSeal"],
+		"aesGcmOpen":      members["aesGcmOpen"],
+		"ecdhP256KeyPair": members["ecdhP256KeyPair"],
+		"ecdhP256":        members["ecdhP256"],
+	}
+	members["parse"] = map[string]any{
+		"json": func(text string) (any, error) {
+			var value any
+			if err := json.Unmarshal([]byte(text), &value); err != nil {
+				return nil, errors.New("JSON 内容无效")
+			}
+			return value, nil
+		},
+		"match": func(input, pattern string) (string, error) {
+			compiled, err := regexp.Compile(pattern)
+			if err != nil {
+				return "", errors.New("正则表达式无效")
+			}
+			return compiled.FindString(input), nil
+		},
+		"all": func(input, pattern string) ([]string, error) {
+			compiled, err := regexp.Compile(pattern)
+			if err != nil {
+				return nil, errors.New("正则表达式无效")
+			}
+			return compiled.FindAllString(input, -1), nil
+		},
+		"text": func(input string) string {
+			return strings.TrimSpace(html.UnescapeString(tagPattern.ReplaceAllString(input, " ")))
+		},
+	}
 	for name, value := range members {
 		if err := host.Set(name, value); err != nil {
 			panic(err)
@@ -223,6 +268,9 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 	}
 	return host
 }
+
+// tagPattern 剥离 HTML 标签，供 host.parse.text 使用。
+var tagPattern = regexp.MustCompile(`(?is)<[^>]*>`)
 
 func moduleCBC(key, iv, data []byte) (cipher.Block, []byte, []byte, error) {
 	block, err := aes.NewCipher(key)
