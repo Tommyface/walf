@@ -57,6 +57,50 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S6 收敛第二批 · download 门面
+
+APK：`weft-1.5.2+61-arm64-v8a.apk`（34.2 MB，sha256 `e8b132f12316d1ae…`，签名一致）
+
+### 做了什么
+
+第 6 个门面 `download`，把六个下载 action 合成一个：
+
+```
+download stage=list      → downloads
+download stage=enqueue   → enqueueDownloads
+download stage=control   → controlDownloads
+download stage=batch     → controlDownloadBatch
+download stage=move      → moveDownloads
+download stage=directory → downloadDirectory
+```
+
+**这次迁移技巧**：Flutter 侧九个调用点一个都没改。做法是保留六个 `BridgePayload`
+构造器的参数和名字，只把里面的 `'action'` 值换成 `BridgeAction.download` 并加 `stage`。
+调用方看到的是同一个 `BridgePayload.enqueueDownloads(...)`，实际发的 action 变了。
+
+这样风险最低：调用点分散在 `core_bridge.dart` 和 `native_actions.dart` 两处，
+逐个改容易漏；改构造器等于在出口处统一拦截。
+
+### 数字
+
+| 指标 | 第一批后 | 本批后 |
+|---|---:|---:|
+| 门面动作 | 5 | **6**（+download） |
+| 内部 action | 49 | **43**（-6） |
+| 兼容 action | 4 | **10**（+6） |
+
+测试上限 49 → 43。`TestIPCFacadeActionsAreDispatched` 自动覆盖新门面（它遍历清单逐个验 case）。
+
+### 验证
+
+```
+五项静态门：全过
+go vet ./core/：OK
+go test 目标集：ok 1.290s
+CI assembleRelease：success
+签名：一致
+```
+
 ## S6 收敛第一批 · module 门面
 
 APK：`weft-1.5.0+59-arm64-v8a.apk`（34.2 MB，sha256 `bde36a568eea9856…`，签名一致）
