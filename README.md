@@ -57,6 +57,104 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S1 第一批 · 别名表与剧集分发表
+
+版本 `1.6.6+75`。设计文档 S1 的验收标准是「分发层无 switch」，这批先把两个最硬的
+switch 收成表，`source.Source` 接口与 Registry 在前几批已经就位。
+
+### 做了什么
+
+| 改动 | 之前 | 之后 |
+|---|---|---|
+| 别名解析 | `canonicalProviderSource` 里 24 分支 `switch` | `source_alias.go` 的 `sourceAliasTable`（68 条），查表一次 |
+| 内置链路判定 | `isHuangguoProviderSource` 里 6 个 case 的 `switch` | `builtinParseSources` 表 |
+| 剧集抓取分发 | `GetHuangguoChapters` 里 7 分支 `switch` | `source_chapters.go` 的 `sourceChapterTable` |
+| 空目录豁免 | 五个 `source != X` 连乘，加源要改判断 | `sourceEmptyCatalogOK` 表 |
+
+别名表的值全部是 `provider_common.go` 里已有的 `source*` 常量，没有新增字符串字面量，
+因此 `providerSourceForURL`、榜单、封面、媒体管线的既有行为不变。
+
+三个新表都登记了「内部 id 指向自身」，保证 `canonicalSource` 幂等——这是替换旧
+switch 的硬前提（旧 switch 的 `default` 分支原样返回，等价幂等）。
+
+### 一个实现坑
+
+`GetHuangguoChapters` 的两个黄果门户分支（`huangguo-selected` / `huangguo-welfare`）
+要**原始 source 参数**传给 `fetchHuangguoPortalDetail`，不是规范化之后的。第一版表项
+签名吃 `source` 时想当然传了 canonical，会因为门户位区分丢失而取错详情页；
+表项保留 `source` 形参、由 `GetHuangguoChapters` 传 canonical 进去是对的，
+因为这两个 id 本身就是 canonical 形态。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 别名表条目 | 68 |
+| 覆盖稳定 id | 20 |
+| 剧集分发表条目 | 7 |
+| 内置解析链路源 | 6 |
+| 消除的 `switch` | 2 个（24 分支 + 7 分支） |
+| 新增文件 | 3（`source_alias.go`、`source_chapters.go`、`source_alias_test.go`） |
+
+### 验证
+
+```
+go build ./...                                 通过
+go vet ./core/                                 通过
+go test ./core/ -run 'TestSourceAlias|TestSourceCanonical|TestSourceTables|TestSourceChapter|TestBuiltinParseSource|TestAliasKeysFor'
+                                               ok 6 项
+go test ./core/ -run 'TestShadow|TestIPC|TestSourceRegistry|TestBuiltin|TestModule|TestCatalog|TestMerge|TestNormalize|TestJaro|TestAggregate|TestProvider'
+                                               ok 1.230s
+```
+
+新增 6 项测试守的是表的形状，不是行为：键必须小写去空白、id 必须登记自身、
+三个表只能引用别名表里出现过的 id、表项不为 nil、`canonicalSource` 幂等。
+
+## S6 收敛第八批 · ranking 门面
+
+APK：`weft-1.6.4+73-arm64-v8a.apk`（34.2 MB，签名一致）
+
+### 做了什么
+
+第 11 个门面 `ranking`，五个「发现内容」的动作合并：
+
+```
+ranking stage=recommend       → recommendations
+ranking stage=recommendCached → cachedRecommendations
+ranking stage=boards          → rankingBoards
+ranking stage=page（空）      → rankings
+ranking stage=suggest         → suggestions
+```
+
+这五个语义成组（推荐 / 榜单 / 搜索建议都是「帮用户发现内容」），
+合进一个门面不会让 stage 变成杂物抽屉。
+
+### 一个实现坑
+
+`rankingBoards` 原逻辑有四层过滤（退役源 / 源可用 / 榜单能力 / 模块缓存），
+我第一版写了个不存在的 `engine.rankingBoardAvailable(board)`，Go 编译直接报错。
+改成照抄原判断才对——**门面合并时最容易漏掉的就是原 case 里的过滤条件**。
+
+### 数字
+
+| 指标 | 上批后 | 本批后 |
+|---|---:|---:|
+| 门面动作 | 10 | **11**（+ranking） |
+| 内部 action | 22 | **17**（-5） |
+| 兼容 action | 29 | 34 |
+
+测试上限 22 → 17。
+
+### 验证
+
+```
+五项静态门：全过
+go vet ./core/：OK
+go test 目标集：ok 1.256s
+CI assembleRelease：success
+签名：一致
+```
+
 ## S6 收敛第七批 · sourceBatch 门面
 
 APK：`weft-1.6.2+71-arm64-v8a.apk`（34.2 MB，签名一致）
