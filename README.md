@@ -57,6 +57,52 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S6 起步 · 设计清单 12/12
+
+APK：`weft-1.4.5+57-arm64-v8a.apk`（34.2 MB，sha256 `8386d8abcc9836a8…`，签名一致）
+
+### 搜索进度「N/M 个源已返回」
+
+这是设计清单最后一项，之前一直标「留 S6」——因为数据在 Go 聚合层，Flutter 拿不到。
+S6 第一刀就补它。
+
+**Go 侧**（`native/core/app_aggregate.go`）：`nativeAggregateResult` 加 `succeededSources`，
+四个返回点全填：
+
+| 分支 | 算法 |
+|---|---|
+| instant（只缓存） | `len(perSource)` |
+| partial（首屏优先源） | `len(first) - len(failed)` |
+| 完整聚合 | `len(sources) - len(failed)` |
+| sources 阶段 | `len(perSource) - len(failed)` |
+
+**为什么不让前端算**：`TotalSources - len(FailedSources)` 看起来等价，其实不对——
+失败数不等于「没返回」（有些源返回空目录但没失败），而且 partial 阶段只请求了前几路源。
+计数必须在发请求的那一层记。
+
+**贯通**：Go struct → Dart `AggregatePage.succeededSources` → `AggregateFeedState`
+两个字段 → `aggview_2.dart` 有搜索词时显示 `4/5 个源已返回`。
+
+浏览目录时不显示——那个数字对用户没意义。
+
+### S6 全景
+
+设计目标：IPC 从 53 个 action 收敛到 4 个门面（catalog / detail / stream / aggregate）。
+当前状态：**4 个门面已存在**（`app_runtime.go` 里 `case "catalog"/"detail"/"stream"/"aggregate"`），
+53 个内部 action 仍暴露，`ipc_surface.go` 登记了「只减不增」的测试锁。
+
+这轮做了 aggregate 门面内部的一个真缺口，还没开始收敛 action 数量。
+53 → 4 是逐批迁移 Flutter 调用点的工作，不是一次能完成的。
+
+### 验证
+
+```
+语法 0 失败 / part 合法 / import 规范 / 无裸常量 / B9 收口：全过
+go build ./...：OK
+go test -run 'TestAggregate|TestMerge|TestNormalize'：ok 0.819s
+CI assembleRelease：success
+```
+
 ## UI 修复第六批（设计清单收口）
 
 APK：`weft-1.4.3+55-arm64-v8a.apk`（34.2 MB，sha256 `00495c4c0707d4cf…`，证书与前三版一致）
