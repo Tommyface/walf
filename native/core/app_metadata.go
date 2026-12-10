@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"errors"
-	"strings"
 	"time"
 )
 
@@ -22,28 +21,12 @@ func (engine *nativeEngine) nativeExtraMetadata(ctx context.Context, drama nativ
 	ctx, cancel := context.WithTimeout(context.WithValue(ctx, backgroundCatalogKey{}, true), 15*time.Second)
 	defer cancel()
 	var raw Drama
-	switch source {
-	case sourceHuangdou:
-		row, err := engine.downloader.huangdouDetail(ctx, id)
+	if fill, ok := extraMetadataTable[source]; ok {
+		filled, err := fill(engine, ctx, drama, source, id)
 		if err != nil {
 			return drama, err
 		}
-		raw = huangdouDramaFromMap(row)
-		if raw.Heat == "" && drama.Heat == "" {
-			var decoded any
-			err = newHuangdouAPIClient(engine.downloader).call(ctx, "/drama/list", map[string]any{
-				"keywords": firstNonEmpty(raw.Title, drama.Title), "page": "1", "page_size": "50",
-			}, &decoded)
-			if err != nil {
-				return drama, err
-			}
-			for _, candidate := range huangdouList(decoded) {
-				if strings.TrimPrefix(mapString(candidate, "id", "drama_id"), "rp_") == id {
-					raw = mergeDramaMetadata(huangdouDramaFromMap(candidate), raw)
-					break
-				}
-			}
-		}
+		raw = filled
 	}
 	if raw.ID == drama.ID {
 		drama = mergeNativeDrama(drama, nativeNormalize(raw))
