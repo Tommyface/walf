@@ -18,7 +18,7 @@ import "strings"
 
 // ipcFacadeActions 是 Flutter 唯一应该调用的动作。
 var ipcFacadeActions = []string{
-	"catalog", "detail", "stream", "aggregate", "module", "download", "catalogCache",
+	"catalog", "detail", "stream", "aggregate", "module", "download", "catalogCache", "sourceJob",
 }
 
 // ipcInternalActions 是仍然暴露、但视为内部实现的动作。
@@ -30,7 +30,7 @@ var ipcInternalActions = []string{
 	"prepareHandoff", "danmaku", "cancelRead", "recommendations",
 	"cachedRecommendations", "rankingBoards", "rankings", "suggestions",
 	"storage", "workLease", "localPlayback",
-	"categories", "sourceStatus", "sourceStatuses", "sourceJob", "cancelSourceJob",
+	"categories",
 	"cover", "prepareCover", "probeSources", "warmCatalogs",
 	"crossSource",
 	"aggregateCatalog", "aggregateCached", "aggregateSources",
@@ -48,6 +48,7 @@ var ipcLegacyActions = []string{
 	"downloads", "enqueueDownloads", "controlDownloads",
 	"controlDownloadBatch", "moveDownloads", "downloadDirectory",
 	"cached", "cachedMany", "catalogSnapshotInfo", "flushCatalog", "syncCatalogSnapshot",
+	"sourceStatus", "sourceStatuses", "cancelSourceJob",
 }
 
 // IPCLegacyActions 返回已迁完但仍保留兼容的动作清单。
