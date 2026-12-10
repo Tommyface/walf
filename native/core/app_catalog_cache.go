@@ -91,7 +91,7 @@ func (engine *nativeEngine) loadCatalogCache() {
 }
 
 func migrateNativeDrama(drama nativeDrama) nativeDrama {
-	if drama.MetadataSchema == 0 && drama.Source == sourceHuangdou && drama.VIP != nil && !*drama.VIP {
+	if drama.MetadataSchema == 0 && legacyVipDropSources[canonicalProviderSource(drama.Source)] && drama.VIP != nil && !*drama.VIP {
 		drama.VIP = nil
 	}
 	drama.MetadataSchema = 1
@@ -476,8 +476,10 @@ func (engine *nativeEngine) saveCatalogShards(force bool) error {
 		if categories, ok := engine.categoryOptions[source]; ok {
 			shard.Categories = categories
 		}
-		if source == sourceHongguo && engine.hongguoCatalog != nil {
-			shard.HongguoApp = engine.hongguoCatalog
+		if supplement, ok := shardAppSupplements[source]; ok {
+			if value := supplement(engine); value != nil {
+				shard.HongguoApp = value
+			}
 		}
 		written, err := writeCatalogShard(directory, shard)
 		if err != nil {
