@@ -49,6 +49,83 @@ func TestDispatchTablesUseKnownSourceIDs(t *testing.T) {
 		metaIDs = append(metaIDs, key)
 	}
 	check("附加元数据表", metaIDs)
+
+	searchIDs := make([]string, 0, len(crossSourceSearchTable))
+	for key := range crossSourceSearchTable {
+		searchIDs = append(searchIDs, key)
+	}
+	check("跨源搜索表", searchIDs)
+
+	rankingIDs := make([]string, 0, len(rankingCatalogTable))
+	for key := range rankingCatalogTable {
+		rankingIDs = append(rankingIDs, key)
+	}
+	check("榜单抓取表", rankingIDs)
+
+	for _, name := range []string{"单页榜单表", "榜单分类修正表", "榜单单页标记表", "旧快照 VIP 表", "分片应用态表"} {
+		var keys []string
+		switch name {
+		case "单页榜单表":
+			for key := range singlePageRankingBoards {
+				keys = append(keys, key)
+			}
+		case "榜单分类修正表":
+			for key := range rankingCategoryFixers {
+				keys = append(keys, key)
+			}
+		case "榜单单页标记表":
+			for key := range rankingSinglePageOnly {
+				keys = append(keys, key)
+			}
+		case "旧快照 VIP 表":
+			for key := range legacyVipDropSources {
+				keys = append(keys, key)
+			}
+		case "分片应用态表":
+			for key := range shardAppSupplements {
+				keys = append(keys, key)
+			}
+		}
+		check(name, keys)
+	}
+
+	for _, rule := range providerHostRules {
+		if rule.source == "" || rule.match == nil {
+			t.Fatalf("主机判定表存在空规则")
+		}
+		if !known[rule.source] {
+			t.Fatalf("主机判定表里的 %q 不在别名表里", rule.source)
+		}
+	}
+}
+
+func TestProviderHostRulesResolveURLs(t *testing.T) {
+	cases := map[string]string{
+		"https://huangguoai.com/videos":           sourceHuangguoAI,
+		"https://thu.agdkczeyx.cc/x":              sourceHuangguoAI,
+		"https://huangguo.video/series/1":         sourceHuangguoVideo,
+		"https://tideember.cc/a":                  sourceHuangdou,
+		"https://api.huangju.net/v":               sourceHuangju,
+		"https://analyze.buxefaex.cc/api":         sourceYeguo,
+		"https://www.ygdj7.com/x":                 sourceYeguo,
+		"https://dsd.com.se/a":                    sourceDSD,
+		"https://www.jennyhow.com/a":              sourceHanxiaoquan,
+		"https://www.kuaikaw.cn/a":                sourceHema,
+		"https://huakui2.com/a":                   sourceHuakui,
+		"https://falpius.com/a":                   sourceHuangguoMain,
+		"https://hgdhy11.com/way-home":            sourceHuangguoMain,
+		"https://d2teten6pcf3ig.cloudfront.net/a": sourceHuangguoSelected,
+		"https://d24dalcptr65cw.cloudfront.net/a": sourceHuangguoWelfare,
+		"https://blue.xdrgcewe.cc/x":              sourceDuanju51,
+	}
+	for raw, want := range cases {
+		if got := providerSourceForURL(raw); got != want {
+			t.Fatalf("%s 反查为 %q，期望 %q", raw, got, want)
+		}
+	}
+	if got := providerSourceForURL("not-a-url"); got != "" {
+		t.Fatalf("非法地址应返回空串，得到 %q", got)
+	}
 }
 
 func TestDispatchTablesHaveImplementations(t *testing.T) {
