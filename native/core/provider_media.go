@@ -77,23 +77,9 @@ func (d *Downloader) resolveProviderMedia(ctx context.Context, task Task) (provi
 		return d.moduleResolveMedia(ctx, chapter.Source, task)
 	}
 	media := providerMedia{URL: chapter.VideoURL, Referer: firstNonEmpty(chapter.Referer, d.providerBaseURL(chapter.Source)+"/")}
-	// 以下为参考 zhenguojianTV v0.8.31 新增站源的按需播放解析：
-	// 这些源详情里只存占位地址，播放时需再抓一次页面换新地址。
-	if strings.HasPrefix(chapter.VideoURL, "maccms-play://") {
-		if _, found := d.maccmsProfileForDynamic(chapter.Source); found {
-			var err error
-			media, err = d.resolveMaccmsPlayback(ctx, task)
-			if err != nil {
-				return providerMedia{}, err
-			}
-		}
-	}
-	if strings.HasPrefix(chapter.VideoURL, customAESPlayScheme) {
-		var err error
-		media, err = d.resolveCustomAESPlayback(ctx, task)
-		if err != nil {
-			return providerMedia{}, err
-		}
+	// 占位地址协议（苹果CMS、AES）由协议表决定怎么换真实地址。
+	if _, err := d.resolvePlaceholderMedia(ctx, task, chapter.Source, &media); err != nil {
+		return providerMedia{}, err
 	}
 	if !isProviderHTTPMediaURL(media.URL) {
 		return providerMedia{}, fmt.Errorf("%s 未返回有效播放地址，请刷新章节或确认站点访问权限", chapter.Source)
