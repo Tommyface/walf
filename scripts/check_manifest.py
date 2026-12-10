@@ -48,13 +48,13 @@ def validate(directory: pathlib.Path, strict: bool):
         errors.append(f"{module_id}: 缺少名称")
     if manifest.get("runtime") != "js":
         errors.append(f"{module_id}: runtime 必须是 js")
-    if manifest.get("api") != 1:
-        errors.append(f"{module_id}: api 必须为 1")
+    if manifest.get("api") not in (1, 2):
+        errors.append(f"{module_id}: api 必须是 1 或 2")
     if not isinstance(manifest.get("adult"), bool):
         errors.append(f"{module_id}: adult 必须是布尔值")
     min_api = manifest.get("minApi", 0)
-    if not isinstance(min_api, int) or min_api < 0 or min_api > 1:
-        errors.append(f"{module_id}: minApi 必须是 0 或 1")
+    if not isinstance(min_api, int) or min_api < 0 or min_api > 2:
+        errors.append(f"{module_id}: minApi 必须是 0~2 的整数")
     capabilities = manifest.get("capabilities") or []
     if not isinstance(capabilities, list) or any(not isinstance(item, str) for item in capabilities):
         errors.append(f"{module_id}: capabilities 必须是字符串数组")
