@@ -2,7 +2,6 @@ package core
 
 import (
 	"testing"
-	"time"
 )
 
 func TestAggregateCacheKeyStable(t *testing.T) {
@@ -17,17 +16,15 @@ func TestAggregateCacheKeyStable(t *testing.T) {
 	}
 }
 
-func TestAggregateCacheHitExpiry(t *testing.T) {
+func TestAggregateCacheHitAndForget(t *testing.T) {
 	key := "test-key-cache-hit"
 	aggregateResultRemember(key, nativeAggregateResult{Items: []nativeAggregateItem{{Key: "x"}}})
 	if got, ok := aggregateResultCached(key); !ok || len(got.Items) != 1 {
 		t.Fatalf("期望命中缓存，got=%v ok=%v", got, ok)
 	}
-	aggregateResultCacheMu.Lock()
-	aggregateResultCache[key] = aggregateResultCacheEntry{expires: time.Now().Add(-time.Second)}
-	aggregateResultCacheMu.Unlock()
+	aggregateResultStore.Delete(key)
 	if _, ok := aggregateResultCached(key); ok {
-		t.Fatal("过期条目必须失效")
+		t.Fatal("删除后必须失效")
 	}
 }
 
