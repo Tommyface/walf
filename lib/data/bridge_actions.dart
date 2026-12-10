@@ -46,6 +46,7 @@ abstract final class BridgeAction {
   static const download = 'download';
   static const catalogCache = 'catalogCache';
   static const sourceBatch = 'sourceBatch';
+  static const ranking = 'ranking';
   static const catalogSnapshotInfo = 'catalogSnapshotInfo';
   static const syncCatalogSnapshot = 'syncCatalogSnapshot';
   static const modules = 'modules';
@@ -211,7 +212,8 @@ abstract final class BridgePayload {
     required String command,
     required bool force,
   }) => {
-    'action': BridgeAction.recommendations,
+    'action': BridgeAction.ranking,
+    'stage': 'recommend',
     'category': category,
     'command': command,
     'force': force,
@@ -221,14 +223,15 @@ abstract final class BridgePayload {
       {'action': BridgeAction.detail, 'stage': 'metadata', 'drama': drama};
 
   static Map<String, dynamic> rankingBoards() =>
-      {'action': BridgeAction.rankingBoards};
+      {'action': BridgeAction.ranking, 'stage': 'boards'};
 
   static Map<String, dynamic> rankings(
     String board, {
     required int page,
     required bool force,
   }) => {
-    'action': BridgeAction.rankings,
+    'action': BridgeAction.ranking,
+    'stage': 'page',
     'board': board,
     'page': page,
     'force': force,
@@ -263,7 +266,7 @@ abstract final class BridgePayload {
       {'action': BridgeAction.sourceJob, 'stage': 'cancel', 'source': source};
 
   static Map<String, dynamic> suggestions(String query) =>
-      {'action': BridgeAction.suggestions, 'query': query};
+      {'action': BridgeAction.ranking, 'stage': 'suggest', 'query': query};
 
   static Map<String, dynamic> storage() => {'action': BridgeAction.storage};
 
