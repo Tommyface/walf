@@ -9,6 +9,7 @@ import '../../data/diary_service.dart';
 import '../../data/local/local_store.dart';
 import '../../domain/models.dart';
 import '../../data/source_module.dart';
+import '../../ui/components/module_stats.dart';
 import '../../ui/components/widgets.dart';
 import '../../data/bridge_errors.dart';
 import '../../state/async_action.dart';
