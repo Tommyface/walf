@@ -7,7 +7,6 @@ import (
 	"html"
 	"net/url"
 	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 )
@@ -40,28 +39,13 @@ func validNativeCategory(source, category string) bool {
 		return false
 	}
 	// 模块自己声明的分类由模块负责解释，宿主只做通用字符校验。
-	if moduleTakesOver(canonicalProviderSource(source)) {
+	canonical := canonicalProviderSource(source)
+	if moduleTakesOver(canonical) {
 		return true
 	}
-	switch source {
-	case sourceHuangguoAI:
-		for _, entry := range nativeAICategories {
-			if category == entry.ID {
-				return true
-			}
-		}
-	case sourceHuangguoVideo:
-		id, err := strconv.Atoi(category)
-		return err == nil && id > 0
-	case sourceCloudFront:
-		return strings.TrimSpace(category) == category
-	case sourceYeguo:
-		return validYeguoCategory(category)
-	case sourceDSD:
-		return webProviderNumericID.MatchString(category)
-	case sourceHuangguoMain, sourceHuangguoSelected, sourceHuangguoWelfare:
-		return category == ""
-		}
+	if validate, ok := categoryValidators[canonical]; ok {
+		return validate(category)
+	}
 	return false
 }
 
@@ -90,49 +74,18 @@ func (engine *nativeEngine) nativeCategories(ctx context.Context, source string,
 		engine.scheduleCatalogSaveLocked()
 		return all, nil
 	}
-	switch source {
-	case sourceHuangguoAI:
-		return append(all, nativeAICategories...), nil
-	case sourceHuangdou:
-		return all, nil
-	// 参考 zhenguojianTV v0.8.31 新增站源：51短剧用固定分类表。
+	if set, ok := fixedCategorySets[source]; ok {
+		return append(all, set...), nil
 	}
-	d := engine.downloader
-	var err error
-	switch source {
-	case sourceCloudFront:
-		var tabs legacyTabList
-		err = d.fetchAPI(ctx, "/api/app/playlet-tab/all", nil, &tabs)
-		for _, tab := range tabs {
-			if validNativeCategory(source, tab.ID) && tab.ID != "" && tab.Name != "" {
-				all = append(all, nativeCategory{ID: tab.ID, Name: tab.Name})
-			}
-		}
-	case sourceHuangguoVideo:
-		address := d.providerBaseURL(source) + "/videos"
-		var body string
-		body, err = d.fetchProviderText(ctx, address, d.providerBaseURL(source)+"/")
-		if err == nil {
-			all = append(all, parseHuangguoVideoCategories(body)...)
-		}
-	case sourceYeguo:
-		var categories []nativeCategory
-		categories, err = d.fetchYeguoCategories(ctx)
-		if err == nil {
-			all = append(all, categories...)
-		}
-	case sourceDSD:
-		var categories []nativeCategory
-		categories, err = d.fetchDSDCategories(ctx, force)
-		if err == nil {
-			all = append(all, categories...)
-		}
-	default:
+	fetch, ok := categoryFetchers[source]
+	if !ok {
 		return nil, errors.New("请选择有效站源")
 	}
+	categories, err := fetch(engine, engine.downloader, ctx, source, force)
 	if err != nil {
 		return nil, err
 	}
+	all = append(all, categories...)
 	if len(all) == 1 {
 		return nil, errors.New("站源暂未返回内容分类，请稍后重试")
 	}
