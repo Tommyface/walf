@@ -57,6 +57,53 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## 固定签名
+
+**问题**：之前 0 个签名 Secrets，CI 走 debug 签名分支；debug keystore 每次由 runner
+重新生成，所以每次 APK 签名都不同，无法覆盖安装。
+
+**做法**：生成一枚 4096 位 RSA / 30 年有效期的 keystore（alias `walf`），
+base64 后配到 GitHub Secrets 四个字段：
+
+```
+ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD
+ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
+```
+
+`configure_signing.py` 检测到 Secrets 就写 `android/key.properties`，
+`build.gradle` 走 `signingConfigs.release`。
+
+**验证**：`1.3.9+51` 构建日志显示「已配置固定 Android 发布签名」，
+且 `assembleRelease` 成功。用 `keytool` 导出 keystore 证书 DER，
+在 APK 字节里搜索——**证书字节的确存在**，v2 签名块也在。签名固定成立。
+
+keystore 与证书备份在 `/sdcard/Download/DSH-Go/签名备份/`（含密码与 SHA-256 指纹）。
+丢失后无法覆盖安装，只能卸载重装（清数据）。
+
+证书 SHA-256：
+`B5:06:AA:1E:53:A7:C2:7B:3A:EB:66:F1:66:5F:E5:6E:8F:94:03:46:E1:87:16:6C:66:25:87:AF:30:CE:12:29`
+
+**一个验证方法上的坑**：第一次我用 `unzip` 找 `META-INF/CERT.RSA` 判断有没有签名，
+结果是空——但那是 v1 签名的位置。这个 APK 用的是 v2/v3 签名，证书写在
+APK Signing Block 里。正确做法是直接搜证书 DER 字节。
+
+## UI 修复第四批
+
+APK：`weft-1.3.9+51-arm64-v8a.apk`（34.2 MB，sha256 `a4b27450ef992a5e…`）
+
+### 本地页双栏
+
+设计稿把本地内容分两类：「本地视频」（手机里本来就有的）与「离线缓存」（这个 App 下的）。
+新增 `lib/ui/components/local_tabs.dart`：36px 下划线 tab（本地视频 / 离线缓存 + 数量），
+缓存栏下加容量条「已用 X / 总容量」。切到缓存栏才懒加载 `repository.downloads()`。
+
+### 详情页缺集提示条
+
+`A站 少 12 集，点击后自动换到 C站`——用 `warn` 描边 + 文字，不用填充底
+（提示不是警告）。只在「当前源集数少于最佳源」时出现；当前源已是最佳则不显示。
+
+价值：用户点进第 N 集发现播不了之前，先告诉他「这集去别的源」，省一次失败点击。
+
 ## UI 修复第三批
 
 APK：`weft-1.3.7+49-arm64-v8a.apk`（34.2 MB，sha256 `82396b8524b9486b…`）
