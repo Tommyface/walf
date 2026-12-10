@@ -53,6 +53,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
+              SectionHeader(title: '播放与站源', topGap: 4),
               // v5②：播放源插件入口首屏前置（核心差异化），保留原「站源模块」项作为详配。
               Card(
                 key: const ValueKey('settings-plugin-entry'),
@@ -169,6 +170,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
+              SectionHeader(title: '外观', topGap: 8),
               ListTile(
                 key: const ValueKey('theme-setting'),
                 leading: const Icon(Icons.palette_outlined),
@@ -177,6 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: _chooseTheme,
               ),
+              SectionHeader(title: '其他', topGap: 8),
               ListTile(
                 leading: const Icon(Icons.people_outline),
                 title: const Text('用户管理'),
@@ -196,6 +199,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => DiaryService.showDiaryDialog(context),
               ),
+              SectionHeader(title: '缓存与存储', topGap: 8),
               if (widget.store.canDownload)
                 ListTile(
                   leading: const Icon(Icons.download_outlined),
