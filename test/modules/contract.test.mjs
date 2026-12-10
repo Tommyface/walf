@@ -101,7 +101,19 @@ for (const id of moduleIds) {
     assert.ok(manifest.name?.length > 0, 'name 不能为空');
     assert.match(manifest.version, /^\d+\.\d+\.\d+$/, 'version 必须是 x.y.z');
     assert.equal(manifest.runtime, 'js');
-    assert.equal(manifest.api, 1);
+    assert.ok([1, 2].includes(manifest.api), 'api 必须是 1 或 2');
+    if (manifest.api === 2) {
+      // api 2 的唯一差别是导出可以是 async：声明了就要真的能 await，
+      // 否则宿主会按同步结果解析 Promise 对象，拿到一堆空字段。
+      for (const name of ['categories', 'catalogPage', 'detail', 'resolveMedia']) {
+        const source = readFileSync(join(modulesRoot, id, 'main.js'), 'utf8');
+        assert.match(
+          source,
+          new RegExp(`(async\\s+${name}\\s*\\(|${name}\\s*[:=]\\s*async)`),
+          `api 2 模块的 ${name} 应声明为 async`,
+        );
+      }
+    }
     assert.equal(typeof manifest.adult, 'boolean', 'adult 必须显式声明');
     assert.ok(
       Array.isArray(manifest.hosts) && manifest.hosts.length > 0,
