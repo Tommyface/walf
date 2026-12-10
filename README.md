@@ -57,6 +57,42 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S6 收敛第七批 · sourceBatch 门面
+
+APK：`weft-1.6.2+71-arm64-v8a.apk`（34.2 MB，签名一致）
+
+### 做了什么
+
+第 10 个门面 `sourceBatch`，把两个「对一组源执行某操作」的动作合并：
+
+```
+sourceBatch stage=probe → probeSources
+sourceBatch stage=warm  → warmCatalogs
+```
+
+这两个语义完全平行（输入都是 `sources` + `force`，输出都是 `{items: [...]}`），
+合并没有任何语义损失。`probeSources` 零调用，`warmCatalogs` 两处调用，改构造器即可。
+
+### 数字
+
+| 指标 | 上批后 | 本批后 |
+|---|---:|---:|
+| 门面动作 | 9 | **10**（+sourceBatch） |
+| 内部 action | 24 | **22**（-2） |
+| 兼容 action | 27 | 29 |
+
+测试上限 24 → 22。
+
+### 验证
+
+```
+五项静态门：全过
+go vet ./core/：OK
+go test 目标集：ok 1.125s
+CI assembleRelease：success
+签名：一致
+```
+
 ## S6 收敛第六批 · 冗余别名清理
 
 APK：`weft-1.6.0+69-arm64-v8a.apk`（34.2 MB，sha256 已记录，签名一致）
