@@ -42,6 +42,7 @@ abstract final class BridgeAction {
   static const detail = 'detail';
   static const crossSource = 'crossSource';
   static const aggregate = 'aggregate';
+  static const module = 'module';
   static const catalogSnapshotInfo = 'catalogSnapshotInfo';
   static const syncCatalogSnapshot = 'syncCatalogSnapshot';
   static const modules = 'modules';
@@ -64,6 +65,7 @@ const Set<String> unrestrictedActions = {
   BridgeAction.cancelPlayback,
   BridgeAction.cancelRead,
   BridgeAction.updateSystemProxy,
+  BridgeAction.module,
   BridgeAction.modules,
   BridgeAction.installModule,
   BridgeAction.installFromRegistry,
@@ -107,6 +109,7 @@ const Set<String> downloadScopedActions = {
 
 /// 固定走管理 worker 池的动作，避免被慢源数据拉取堵住。
 const Set<String> dedicatedActions = {
+  BridgeAction.module,
   BridgeAction.modules,
   BridgeAction.installModule,
   BridgeAction.installFromRegistry,
@@ -360,6 +363,38 @@ abstract final class BridgePayload {
   static Map<String, dynamic> syncCatalogSnapshot(List<String> sources) => {
     'action': BridgeAction.syncCatalogSnapshot,
     'sources': sources,
+  };
+
+  // ---- 模块门面（S6）----
+  // 四个模块动作合进 `module` + `stage`。旧构造器保留一版兼容，
+  // 等 Flutter 调用点全部迁完再删。
+  static Map<String, dynamic> moduleList() => {
+    'action': BridgeAction.module,
+    'stage': 'list',
+  };
+
+  static Map<String, dynamic> moduleInstall(String modulePath) => {
+    'action': BridgeAction.module,
+    'stage': 'install',
+    'modulePath': modulePath,
+  };
+
+  static Map<String, dynamic> moduleInstallRegistry(
+    String registryUrl,
+    String source, {
+    required bool includeAdult,
+  }) => {
+    'action': BridgeAction.module,
+    'stage': 'installRegistry',
+    'registryUrl': registryUrl,
+    'source': source,
+    'includeAdult': includeAdult,
+  };
+
+  static Map<String, dynamic> moduleRemove(String source) => {
+    'action': BridgeAction.module,
+    'stage': 'remove',
+    'source': source,
   };
 
   static Map<String, dynamic> modules() => {'action': BridgeAction.modules};
