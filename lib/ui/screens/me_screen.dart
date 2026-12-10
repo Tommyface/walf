@@ -36,7 +36,6 @@ class MeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final profile = store.profile;
     final body = ListView(
       padding: const EdgeInsets.fromLTRB(
         WeftDimens.pagePadding,
@@ -47,36 +46,63 @@ class MeScreen extends StatelessWidget {
       children: [
         Text('我的', style: WeftType.h1.copyWith(color: theme.colorScheme.onSurface)),
         const SizedBox(height: WeftDimens.sectionGap),
-        _ProfileCard(name: profile.name, store: store),
+        _AccountCard(),
         const SizedBox(height: WeftDimens.sectionGap),
         _Section(
-          title: '内容',
+          title: '',
           rows: [
             _Row(
+              icon: Icons.extension_outlined,
+              label: '插件中心',
+              detail: '',
+              onTap: onOpenPlugins,
+            ),
+            _Row(
               icon: Icons.history_rounded,
-              label: '观看历史',
+              label: '历史记录',
               detail: '${store.library?.history.length ?? 0} 部',
               onTap: onOpenHistory,
             ),
             _Row(
-              icon: Icons.extension_outlined,
-              label: '播放源插件',
-              detail: '${(store.enabledModules ?? const <String>{}).length} 个已启用',
-              onTap: onOpenPlugins,
+              icon: Icons.favorite_border_rounded,
+              label: '收藏',
+              detail: '',
+              onTap: () {},
+            ),
+            _Row(
+              icon: Icons.settings_outlined,
+              label: '设置',
+              detail: '',
+              onTap: onOpenSettings,
+            ),
+            _Row(
+              icon: Icons.info_outline_rounded,
+              label: '关于与开源许可',
+              detail: '',
+              onTap: () {},
             ),
           ],
         ),
         const SizedBox(height: WeftDimens.sectionGap),
         _Section(
-          title: '设置',
+          title: '',
           rows: [
             _Row(
-              icon: Icons.settings_outlined,
-              label: '全部设置',
-              detail: '',
+              icon: Icons.storage_outlined,
+              label: '存储与缓存',
+              detail: '1.4 GB ›',
               onTap: onOpenSettings,
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: Text(
+            '版本 1.4.0 · GPL-3.0',
+            style: WeftType.label.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ),
       ],
     );
@@ -85,11 +111,12 @@ class MeScreen extends StatelessWidget {
   }
 }
 
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.name, required this.store});
-
-  final String name;
-  final LocalStore store;
+/// 账户卡。
+///
+/// 设计稿这里是「未登录 + 观看记录仅保存本机」——明确告诉用户数据在本地，
+/// 不假装有云账号。本地档案仍在 store 里，但那只是设备内的分组，不该冒充登录态。
+class _AccountCard extends StatelessWidget {
+  const _AccountCard();
 
   @override
   Widget build(BuildContext context) {
@@ -105,10 +132,10 @@ class _ProfileCard extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: theme.colorScheme.primary,
+            backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.6),
             child: Icon(
               Icons.person_outline_rounded,
-              color: WeftTokens.onFill,
+              color: theme.colorScheme.onSurfaceVariant,
               size: WeftDimens.iconSize,
             ),
           ),
@@ -118,14 +145,14 @@ class _ProfileCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name,
+                  '未登录',
                   style: WeftType.title.copyWith(
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  store.forceLogin ? '已启用进入校验' : '本机档案',
+                  '观看记录仅保存本机',
                   style: WeftType.small.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
