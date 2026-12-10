@@ -57,6 +57,49 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S6 收敛第四批 · sourceJob 门面
+
+APK：`weft-1.5.6+65-arm64-v8a.apk`（34.2 MB，sha256 `c710e79efd3c5ead…`，签名一致）
+
+### 做了什么
+
+第 8 个门面 `sourceJob`，四个站源状态/任务动作合成一个：
+
+```
+sourceJob stage=status   → sourceStatus
+sourceJob stage=statuses → sourceStatuses
+sourceJob stage=start    → sourceJob（原义）
+sourceJob stage=cancel   → cancelSourceJob
+```
+
+**一个 case 兼容新旧**：原来就有个 `case "sourceJob"`（语义是 start）。
+我没有另加门面 case（会重复），而是把原 case 改成分发器：
+`Stage` 为空时走原来的 start，有 Stage 时按新门面分发。
+这样旧前端发的不带 stage 的 sourceJob 照常工作，新前端发 stage 走新语义。
+
+我一开始确实加了重复 case，Go 编译会报重复——`grep -c 'case "sourceJob"'` 抓到两个，
+删掉新增的那个、改造原 case 才对。
+
+### 数字
+
+| 指标 | 上批后 | 本批后 |
+|---|---:|---:|
+| 门面动作 | 7 | **8**（+sourceJob） |
+| 内部 action | 38 | **34**（-4） |
+| 兼容 action | 15 | **19**（+4） |
+
+测试上限 38 → 34。
+
+### 验证
+
+```
+五项静态门：全过
+go vet ./core/：OK
+go test 目标集：ok 1.280s
+CI assembleRelease：success
+签名：一致
+```
+
 ## S6 收敛第三批 · catalogCache 门面
 
 APK：`weft-1.5.4+63-arm64-v8a.apk`（34.2 MB，sha256 `7c3add2e19f4b1de…`，签名一致）
