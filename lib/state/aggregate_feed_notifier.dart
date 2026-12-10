@@ -21,6 +21,8 @@ class AggregateFeedState {
     this.error = '',
     this.warning = '',
     this.groupId = '',
+    this.totalSources = 0,
+    this.succeededSources = 0,
   });
 
   final List<AggregatedDrama> items;
@@ -31,6 +33,10 @@ class AggregateFeedState {
   final String error;
   final String warning;
   final String groupId;
+
+  /// 「4/5 个源已返回」的两个数。Go 侧统计，不经前端推算。
+  final int totalSources;
+  final int succeededSources;
 
   bool get isEmpty => items.isEmpty;
 
@@ -43,6 +49,8 @@ class AggregateFeedState {
     String? error,
     String? warning,
     String? groupId,
+    int? totalSources,
+    int? succeededSources,
   }) => AggregateFeedState(
     items: items ?? this.items,
     loading: loading ?? this.loading,
@@ -52,6 +60,8 @@ class AggregateFeedState {
     error: error ?? this.error,
     warning: warning ?? this.warning,
     groupId: groupId ?? this.groupId,
+    totalSources: totalSources ?? this.totalSources,
+    succeededSources: succeededSources ?? this.succeededSources,
   );
 }
 
@@ -116,6 +126,8 @@ class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
         loading: false,
         loadingMore: false,
         warning: warningText(result.failedSources),
+        totalSources: result.totalSources,
+        succeededSources: result.succeededSources,
       );
       if (result.partial && !more) {
         unawaited(_refine(groupId, seq, sources, kind, query, adultView, warningText));
@@ -157,6 +169,8 @@ class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
         items: result.items,
         hasMore: result.hasMore,
         warning: warningText(result.failedSources),
+        totalSources: result.totalSources,
+        succeededSources: result.succeededSources,
       );
     } catch (_) {}
   }
