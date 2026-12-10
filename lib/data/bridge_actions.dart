@@ -217,7 +217,7 @@ abstract final class BridgePayload {
   };
 
   static Map<String, dynamic> metadata(Map<String, dynamic> drama) =>
-      {'action': BridgeAction.metadata, 'drama': drama};
+      {'action': BridgeAction.detail, 'stage': 'metadata', 'drama': drama};
 
   static Map<String, dynamic> rankingBoards() =>
       {'action': BridgeAction.rankingBoards};
@@ -457,10 +457,10 @@ abstract final class BridgePayload {
   };
 
   static Map<String, dynamic> cancelPlayback(int sequence) =>
-      {'action': BridgeAction.cancelPlayback, 'sequence': sequence};
+      {'action': BridgeAction.stream, 'stage': 'cancel', 'sequence': sequence};
 
   static Map<String, dynamic> release(String session) =>
-      {'action': BridgeAction.release, 'session': session};
+      {'action': BridgeAction.stream, 'stage': 'release', 'session': session};
 
   static Map<String, dynamic> downloads() => {
     'action': BridgeAction.download,
