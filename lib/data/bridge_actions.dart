@@ -44,6 +44,7 @@ abstract final class BridgeAction {
   static const aggregate = 'aggregate';
   static const module = 'module';
   static const download = 'download';
+  static const catalogCache = 'catalogCache';
   static const catalogSnapshotInfo = 'catalogSnapshotInfo';
   static const syncCatalogSnapshot = 'syncCatalogSnapshot';
   static const modules = 'modules';
@@ -68,6 +69,7 @@ const Set<String> unrestrictedActions = {
   BridgeAction.updateSystemProxy,
   BridgeAction.module,
   BridgeAction.download,
+  BridgeAction.catalogCache,
   BridgeAction.modules,
   BridgeAction.installModule,
   BridgeAction.installFromRegistry,
@@ -113,6 +115,7 @@ const Set<String> downloadScopedActions = {
 const Set<String> dedicatedActions = {
   BridgeAction.module,
   BridgeAction.download,
+  BridgeAction.catalogCache,
   BridgeAction.modules,
   BridgeAction.installModule,
   BridgeAction.installFromRegistry,
@@ -304,16 +307,17 @@ abstract final class BridgePayload {
   };
 
   static Map<String, dynamic> cached(String source, String category) => {
-    'action': BridgeAction.cached,
+    'action': BridgeAction.catalogCache,
+    'stage': 'get',
     'source': source,
     'category': category,
   };
 
   static Map<String, dynamic> flushCatalog() =>
-      {'action': BridgeAction.flushCatalog};
+      {'action': BridgeAction.catalogCache, 'stage': 'flush'};
 
   static Map<String, dynamic> cachedMany(List<String> sources) =>
-      {'action': BridgeAction.cachedMany, 'sources': sources};
+      {'action': BridgeAction.catalogCache, 'stage': 'many', 'sources': sources};
 
   static Map<String, dynamic> cover(
     Map<String, dynamic> drama, {
@@ -365,10 +369,11 @@ abstract final class BridgePayload {
   };
 
   static Map<String, dynamic> catalogSnapshotInfo() =>
-      {'action': BridgeAction.catalogSnapshotInfo};
+      {'action': BridgeAction.catalogCache, 'stage': 'info'};
 
   static Map<String, dynamic> syncCatalogSnapshot(List<String> sources) => {
-    'action': BridgeAction.syncCatalogSnapshot,
+    'action': BridgeAction.catalogCache,
+    'stage': 'sync',
     'sources': sources,
   };
 
