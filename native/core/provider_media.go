@@ -37,53 +37,6 @@ func (d *Downloader) providerBaseURL(source string) string {
 	return strings.TrimRight(firstNonEmpty(configured, fallback), "/")
 }
 
-func providerSourceForURL(raw string) string {
-	parsed, err := url.Parse(raw)
-	if err != nil {
-		return ""
-	}
-	host := strings.ToLower(parsed.Hostname())
-	switch {
-	case host == "huangguoai.com" || host == "huangguoai.io" || strings.HasSuffix(host, ".ediayikma.cc") || strings.HasSuffix(host, ".agdkczeyx.cc"):
-		return sourceHuangguoAI
-	case host == "huangguo.video":
-		return sourceHuangguoVideo
-	case host == "tideember.cc" || host == "xqjurgek.top":
-		return sourceHuangdou
-	case host == "hongguoduanju.com" || host == "www.hongguoduanju.com":
-		return sourceHongguo
-	case host == "huangju.net" || host == "www.huangju.net" || host == "api.huangju.net":
-		return sourceHuangju
-	case host == "ygdj7.com" || host == "www.ygdj7.com" ||
-		host == "analyze.buxefaex.cc" || strings.HasSuffix(host, ".buxefaex.cc") ||
-		strings.HasSuffix(host, ".fzchosdi.cc") ||
-		host == "delta.ygrwdsgt.cc" || host == "yeguodj.com" || host == "www.yeguodj.com":
-		return sourceYeguo
-	case host == "dsd.com.se" || host == "www.dsd.com.se":
-		return sourceDSD
-	case host == "jennyhow.com" || host == "www.jennyhow.com":
-		return sourceHanxiaoquan
-	// 参考 zhenguojianTV v0.8.31 新增站源。
-	case duanju51MirrorHost(host):
-		return sourceDuanju51
-	case host == "kuaikaw.cn" || host == "www.kuaikaw.cn":
-		return sourceHema
-	case host == "huakui.net" || host == "www.huakui.net" || host == "huakui1.com" || host == "huakui2.com" || host == "huakui3.com":
-		return sourceHuakui
-	case host == "falpius.com" || host == "whmxun.com" || host == "hgdhy11.com":
-		return sourceHuangguoMain
-	case host == "d2teten6pcf3ig.cloudfront.net":
-		return sourceHuangguoSelected
-	case host == "d24dalcptr65cw.cloudfront.net":
-		return sourceHuangguoWelfare
-	case maccmsMirrorHost(host):
-		return maccmsSourceForHost(host)
-	default:
-		// 远程镜像配置里登记的备用域名。
-		return providerSourceForHost(host)
-	}
-}
-
 func (d *Downloader) providerURLCandidates(raw string) []string {
 	source := providerSourceForURL(raw)
 	if noMirrorFailover[source] {
