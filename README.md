@@ -57,6 +57,58 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S5 第二批 · 磁盘分片总量预算 + 冷启动验收
+
+版本 `1.7.7+86`。上一批做的是内存层，这批给磁盘层补上**总量控制**，
+并证明冷启动首屏能只靠磁盘分片起服务。
+
+### 做了什么
+
+| 改动 | 之前 | 之后 |
+|---|---|---|
+| 分片总量 | 只有「按保留期 30 天清理」，没有上限 | `catalogShardBudgetBytes = 64 MiB`，超了按最近写入淘汰 |
+| 淘汰优先级 | 无 | 先淘汰「内存里已经没有」的分片，再淘汰 keep 里最旧的 |
+| 索引写入时机 | 先写索引、后清理，索引里会留下已删除的键 | 先淘汰、再写索引、最后按保留期清理 |
+
+原来没有总量上限：22 个源每个都能长到几十 MB，长期使用后缓存目录无限膨胀，
+低端机写盘越来越慢。而且索引先于清理写入，被删掉的分片名还留在索引里，
+下次启动按索引判断「这个源有缓存」，实际文件已经没了。
+
+### 一个取舍要写清楚
+
+预算超了不先删「内存里还有的源」：那些是用户刚看过的剧库，删了下次打开就要全量联网。
+所以顺序是——先扔孤儿分片（源被移除、或长期没再更新），实在不够才动 keep 里最旧的。
+用例 `TestEnforceCatalogShardBudgetPrefersDroppingNonKept` 专门锁这个顺序：
+keep 里的分片更旧、孤儿分片更新，预算只够留一个时，必须删孤儿。
+
+### 冷启动验收
+
+`TestColdStartServesFromDiskWithoutNetwork` 走完整链路：
+
+1. 一个引擎写入两个源的分片（同名的「总裁夫人」分属两个源）
+2. 换一个**全新引擎**（内存空），挂上计数 Transport
+3. `loadCatalogShards()` 从磁盘恢复 → `nativeAggregateCatalog(Mode=instant)`
+4. 断言：聚成 1 张卡、`sourceCount == 2`、**HTTP 请求数 0**
+
+这条用例同时覆盖了「磁盘层能恢复」「聚合能合并」「首屏不联网」三件事。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 分片总预算 | 64 MiB |
+| 新增测试 | 5 项（超预算淘汰 / 未超预算 / 优先级 / 冷启动 / 索引一致） |
+| 改动文件 | 2（`catalog_shard.go`、`app_catalog_cache.go`） |
+
+### 验证
+
+```
+go build ./...                                 通过
+go vet ./core/ ./cache/ ./aggregate/           通过
+go test ./core/ -run 'TestEnforceCatalogShard|TestColdStart|TestSaveCatalogShardsIndex'  ok 5 项
+go test ./core/ -run 'TestCatalog|TestInstant|TestAggregate|…'  ok 1.428s
+```
+
 ## S5 第一批 · 内存 LRU + instant 零网络验收
 
 版本 `1.7.6+85`。S5 要三层缓存（内存 / 磁盘分源 / CDN）。这批先把最上面那层做对：
@@ -106,6 +158,17 @@ go test ./cache/                      ok 8 项
 go test ./core/ -run 'TestInstant'    ok 3 项
 go test ./core/ -run 'TestAggregate|…' ok 1.611s
 ```
+
+### 出包
+
+CI run `48668828516`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.7.6+85-arm64-v8a.apk` |
+| sha256 | `7a144ecae98504eebb28d2b5de3c2f70d138e8c1770151037726176acaa0d86b` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S4 收口批 · 红果模块升到 api 2（迁移样板）
 
