@@ -614,8 +614,21 @@ func nativeDispatch(input nativeInput) (any, error) {
 		return engine.sourceStatus(input.Source), nil
 	case "sourceStatuses":
 		return engine.sourceStatuses(input.Sources), nil
+	// 站源任务门面（S6）：Stage 为空时保持旧行为（start），
+	// 有 Stage 时按状态/任务分发。一个 case 同时兼容新旧前端。
 	case "sourceJob":
-		return engine.startSourceTask(input.Source, input.Command, input.Drama)
+		switch strings.ToLower(strings.TrimSpace(input.Stage)) {
+		case "", "start":
+			return engine.startSourceTask(input.Source, input.Command, input.Drama)
+		case "status":
+			return engine.sourceStatus(input.Source), nil
+		case "statuses":
+			return engine.sourceStatuses(input.Sources), nil
+		case "cancel":
+			return engine.cancelSourceTask(input.Source), nil
+		default:
+			return nil, errors.New("站源任务操作无效")
+		}
 	case "cancelSourceJob":
 		return engine.cancelSourceTask(input.Source), nil
 	case "cover":
