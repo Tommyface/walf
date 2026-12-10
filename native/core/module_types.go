@@ -9,7 +9,14 @@ import (
 // 契约：manifest.json 声明元信息，main.js 通过 module.exports 暴露函数。
 
 const (
-	moduleAPIVersion  = 1
+	// moduleAPIVersion 是当前应用支持的最高模块接口版本。
+	//
+	// api 2 的差别只在导出可以是 async：模块内部用 await 等待 host.fetch，
+	// Go 侧在 goja eventloop 上驱动，同一模块的多次请求能真正并发。
+	// api 1 的同步导出继续支持——已导入的模块不该因为应用升级而失效。
+	moduleAPIVersion = 2
+	// moduleAPIVersionMin 是仍然接受的最低接口版本。
+	moduleAPIVersionMin = 1
 	moduleRuntimeJS      = "js"
 	moduleRuntimeBuiltin = "builtin"
 	moduleManifestFile = "manifest.json"
