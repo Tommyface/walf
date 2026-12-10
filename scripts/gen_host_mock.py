@@ -21,8 +21,60 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCES = [ROOT / 'native/core/module_host.go', ROOT / 'native/core/module_compat.go']
-PATTERN = re.compile(r'^\s+"([a-zA-Z][a-zA-Z0-9]*)":\s*func', re.MULTILINE)
+SOURCES = {
+    ROOT / 'native/core/module_host.go': 'members := map[string]any{',
+    ROOT / 'native/core/module_compat.go': 'return map[string]any{',
+}
+PATTERN = re.compile(r'^\s*"([a-zA-Z][a-zA-Z0-9]*)":\s*')
+
+
+def top_level_keys(path: pathlib.Path, marker: str) -> list[str]:
+    """只取注册表顶层的键。
+
+    之前用全文正则扫 `"name": func`，命名空间里的子键（parse.json / parse.all）
+    会被误当成顶层能力，生成的 mock 里就多出几个 Go 侧根本不存在的 host.json。
+    这里按大括号配对只收 depth==1 的行，并且跳过字符串与反引号内容。
+    """
+    text = path.read_text(encoding='utf-8')
+    start = text.index(marker) + len(marker)
+    depth = 1
+    quote = ''
+    keys: list[str] = []
+    line: list[str] = []
+    # 行首深度：一行里的 `{` 会把深度推到 2，但那仍是顶层条目，
+    # 所以判定用的是行首深度而不是行尾深度。
+    line_depth = depth
+
+    def flush(line_depth: int) -> None:
+        if line_depth == 1 and line:
+            match = PATTERN.match(''.join(line))
+            if match:
+                keys.append(match.group(1))
+
+    for char in text[start:]:
+        if quote:
+            line.append(char)
+            if char == quote:
+                quote = ''
+            continue
+        if char in '"\'`':
+            quote = char
+            line.append(char)
+            continue
+        if char == '\n':
+            flush(line_depth)
+            line = []
+            line_depth = depth
+            continue
+        if char in '{[(':
+            depth += 1
+        elif char in '}])':
+            depth -= 1
+            if depth == 0:
+                flush(line_depth)
+                break
+        line.append(char)
+    return keys
 
 # 有真实实现的：名字 → JS 表达式（参数名固定为 args）
 REAL: dict[str, str] = {
@@ -79,12 +131,55 @@ REAL: dict[str, str] = {
 # 由模块 id 决定的：dramaId / chapterId / source
 DERIVED = {'dramaId', 'chapterId', 'source'}
 
+# 命名空间：Go 侧把同类能力聚成一个对象（host.parse / host.crypto）。
+# 注册名是对象本身而不是 func，正则扫不到，所以在这里单独声明。
+# 实现口径与扁平版本保持一致（哈希返回十六进制串，加解密原样返回）。
+NAMESPACES: dict[str, str] = {
+    'parse': """{
+      json: (text) => JSON.parse(String(text)),
+      match: (input, pattern) => {
+        const found = new RegExp(pattern).exec(String(input));
+        return found ? found[0] : '';
+      },
+      all: (input, pattern) => String(input).match(new RegExp(pattern, 'g')) ?? [],
+      text: (input) =>
+        String(input)
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .trim(),
+    }""",
+    'crypto': """{
+      md5: (data) => crypto.createHash('md5').update(String(data), 'utf8').digest('hex'),
+      sha1: (data) => crypto.createHash('sha1').update(String(data), 'utf8').digest('hex'),
+      sha256: (data) => crypto.createHash('sha256').update(String(data), 'utf8').digest('hex'),
+      hmacSha256: (key, data) =>
+        crypto.createHmac('sha256', String(key)).update(String(data)).digest('hex'),
+      hkdfSha256: () => Buffer.alloc(32, 2).toString('hex'),
+      randomBytes: (size) => Array.from(Buffer.alloc(size ?? 16, 1)),
+      aesCbcEncrypt: (key, iv, data) => data,
+      aesCbcDecrypt: (key, iv, data) => data,
+      aesGcmSeal: (key, iv, data) => data,
+      aesGcmOpen: (key, iv, data) => data,
+      ecdhP256KeyPair: () => ({ privateKey: '', publicKey: '' }),
+      ecdhP256: () => '',
+    }""",
+    'console': """{
+      log: () => {},
+    }""",
+}
+
+# 值是命名空间对象而不是 func 的顶层键：不算「扁平能力」，只作为命名空间注入。
+NAMESPACE_ONLY = {'console'}
+
 
 def main() -> int:
     names: set[str] = set()
-    for path in SOURCES:
-        names.update(PATTERN.findall(path.read_text(encoding='utf-8')))
+    for path, marker in SOURCES.items():
+        names.update(top_level_keys(path, marker))
     names -= DERIVED
+    names -= NAMESPACE_ONLY
 
     missing = sorted(names - set(REAL))
     lines = [
@@ -108,13 +203,15 @@ def main() -> int:
     ]
     for name in sorted(names):
         lines.append(f'    {name}: {REAL[name]},')
+    for name in sorted(NAMESPACES):
+        lines.append(f'    {name}: {NAMESPACES[name]},')
     lines += [
         '  };',
         '}',
         '',
         'export const hostCapabilityNames = [',
     ]
-    for name in sorted(names):
+    for name in sorted(names | set(NAMESPACES)):
         lines.append(f"  '{name}',")
     lines += ['];', '']
     sys.stdout.write('\n'.join(lines))
