@@ -188,7 +188,7 @@ extension NativeActions on NativeRepository {
   }
 
   Future<List<SourceModule>> modules() async {
-    final data = await bridgeCall(BridgePayload.modules());
+    final data = await bridgeCall(BridgePayload.moduleList());
     final items = data['items'] as List? ?? const [];
     return [
       for (final item in items)
@@ -197,7 +197,7 @@ extension NativeActions on NativeRepository {
   }
 
   Future<SourceModule> installModule(String path) async {
-    final data = await bridgeCall(BridgePayload.installModule(path));
+    final data = await bridgeCall(BridgePayload.moduleInstall(path));
     return SourceModule.fromJson(data);
   }
 
@@ -243,7 +243,7 @@ extension NativeActions on NativeRepository {
     bool includeAdult = false,
   }) async {
     final data = await bridgeCall(
-      BridgePayload.installFromRegistry(
+      BridgePayload.moduleInstallRegistry(
         url,
         moduleId,
         includeAdult: includeAdult,
@@ -253,7 +253,7 @@ extension NativeActions on NativeRepository {
   }
 
   Future<void> removeModule(String id) async {
-    await bridgeCall(BridgePayload.removeModule(id));
+    await bridgeCall(BridgePayload.moduleRemove(id));
   }
 
   Future<PlaybackPlan> resolve(
