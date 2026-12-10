@@ -326,7 +326,7 @@ abstract final class BridgePayload {
   }) => {'action': BridgeAction.cover, 'drama': drama, 'force': force};
 
   static Map<String, dynamic> prepareCover(Map<String, dynamic> drama) =>
-      {'action': BridgeAction.prepareCover, 'drama': drama};
+      {'action': BridgeAction.cover, 'stage': 'prepare', 'drama': drama};
 
   static Map<String, dynamic> detail(Map<String, dynamic> drama) =>
       {'action': BridgeAction.detail, 'drama': drama};
