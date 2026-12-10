@@ -175,3 +175,58 @@ func pruneCatalogShards(directory string, keep map[string]bool, limit time.Durat
 }
 
 var errCatalogShardEmpty = errors.New("分片没有可保存内容")
+
+// catalogShardBudgetBytes 是全部分片允许占用的总字节数。
+//
+// 分片层原来只有「按保留期清理」，没有总量控制：22 个源每个都能长到几十 MB，
+// 长期使用后缓存目录会无限膨胀，低端机写盘越来越慢。
+const catalogShardBudgetBytes = 64 << 20
+
+// enforceCatalogShardBudget 按最近写入时间做 LRU 淘汰，把总字节压回预算内。
+//
+// keep 里的分片（当前内存里仍有数据的源）不参与淘汰：删掉它们等于把用户刚看过的
+// 剧库删了，下次打开又要全量联网。所以预算超了先淘汰「内存里已经没有」的旧分片，
+// 实在不够才动 keep 里最旧的。
+func enforceCatalogShardBudget(directory string, shards map[string]catalogShardMeta, keep map[string]bool, maxBytes int64) (map[string]catalogShardMeta, int) {
+	if len(shards) == 0 || maxBytes <= 0 {
+		return shards, 0
+	}
+	total := int64(0)
+	for _, meta := range shards {
+		total += meta.Bytes
+	}
+	if total <= maxBytes {
+		return shards, 0
+	}
+	type candidate struct {
+		name  string
+		bytes int64
+		saved time.Time
+	}
+	candidates := make([]candidate, 0, len(shards))
+	for name, meta := range shards {
+		candidates = append(candidates, candidate{name: name, bytes: meta.Bytes, saved: meta.SavedAt})
+	}
+	// 先淘汰不在 keep 里的旧分片，再淘汰 keep 里最旧的。
+	sort.Slice(candidates, func(i, j int) bool {
+		left, right := candidates[i], candidates[j]
+		if keep[left.name] != keep[right.name] {
+			return !keep[left.name]
+		}
+		return left.saved.Before(right.saved)
+	})
+	removed := 0
+	for _, item := range candidates {
+		if total <= maxBytes {
+			break
+		}
+		path := filepath.Join(catalogShardDir(directory), item.name+".json")
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			continue
+		}
+		delete(shards, item.name)
+		total -= item.bytes
+		removed++
+	}
+	return shards, removed
+}
