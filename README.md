@@ -57,6 +57,56 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S4 第二批 · host.parse / host.crypto 命名空间
+
+版本 `1.7.4+83`。设计文档 S4 的第二项是 `host.parse` 与 `host.crypto`。
+做法是**加法**：命名空间聚合同类能力，扁平写法一个都不删。
+
+### 做了什么
+
+| 改动 | 之前 | 之后 |
+|---|---|---|
+| `host.crypto` | 只能 `host.md5(...)` | 也可 `host.crypto.md5(...)`（12 个方法） |
+| `host.parse` | 无 | `json` / `match` / `all` / `text` 四个纯函数 |
+| 模块适配 | — | 22 个已导入模块零改动，扁平调用照旧 |
+
+`host.parse` 的四个函数是模块里重复率最高的手工活：`JSON.parse` 包裹 try/catch、
+正则取第一个匹配、取全部匹配、剥标签并反转义。放到宿主侧之后模块少写十来行。
+
+### 顺手修掉一个 mock 生成器的真 bug
+
+`gen_host_mock.py` 原来用一条正则扫 `"name": func`，两个问题：
+
+1. **漏能力**：`preserveIntegers` 在 Go 侧注册了，但 mock 里没有。
+   模块一旦调用就是 `host.preserveIntegers is not a function`，看起来像模块 bug。
+2. **加命名空间会误伤**：`host.parse.json` 的 `json` 也是 `"json": func(...)` 一行，
+   正则会把 `json/match/all/text` 当成顶层能力，生成 `host.json` 这种根本不存在的键。
+
+改成按大括号配对只取注册表 **depth==1 的行**（并且跳过字符串与反引号内容），
+再显式声明命名空间。生成结果的差异是纯增量：44 → 45 项能力 + `parse`/`crypto`/`console` 三个对象。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| `host.crypto` 方法 | 12 |
+| `host.parse` 函数 | 4 |
+| mock 能力项 | 44 → 45（补上 `preserveIntegers`） |
+| 新增测试 | 2（命名空间可用 / 非法输入抛错） |
+| 模块测试 | `verify_modules.sh`：失败套件 0 |
+
+### 验证
+
+```
+go build ./...                    通过
+go test ./core/ -run TestHostParse  ok 2 项
+node -e 冒烟：makeHost 51 个键，parse.text('<b>x</b>&amp;y') → "x &y"
+./scripts/verify_modules.sh        失败套件 0 个（22 模块契约 + parse 断言全过）
+```
+
+命名空间与扁平版本必须**同源**：用例里把 `host.crypto.md5("abc")` 与 `host.md5("abc")`
+的结果逐字节比对，防止以后有人改一处忘另一处。
+
 ## S4 第一批 · 模块契约升到 api 2（双版本兼容）
 
 版本 `1.7.3+82`。S4 的技术前提（goja eventloop 驱动 Promise）在仓库里早就有 POC
@@ -105,6 +155,17 @@ go vet ./core/ ./aggregate/                       通过
 go test ./core/ -run 'TestParseModule|TestHungModule'   ok 5 项
 go test ./core/ -run 'TestModule|TestSourceRegistry|TestBuiltin|TestCatalog|TestIPC|TestShadow'  ok
 ```
+
+### 出包
+
+CI run `48652181437`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.7.3+82-arm64-v8a.apk` |
+| sha256 | `2eb1ec4597c8ceef80862c083431ee6524fd9bf60561dc9ad53355b1205feeeb` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S3 收口批 · 聚类级验收 + 依赖门禁
 
