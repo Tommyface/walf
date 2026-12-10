@@ -33,9 +33,8 @@ var ipcInternalActions = []string{
 	"categories",
 	"probeSources", "warmCatalogs",
 	"crossSource",
-	"aggregateCatalog", "aggregateCached", "aggregateSources",
-	"metadata", "resolve", "fallback",
-	"cancelPlayback", "release",
+
+
 }
 
 // ipcLegacyActions 是「已被门面覆盖、但 case 还留在分发里」的兼容动作。
@@ -49,6 +48,8 @@ var ipcLegacyActions = []string{
 	"controlDownloadBatch", "moveDownloads", "downloadDirectory",
 	"cached", "cachedMany", "catalogSnapshotInfo", "flushCatalog", "syncCatalogSnapshot",
 	"sourceStatus", "sourceStatuses", "cancelSourceJob",
+	"metadata", "resolve", "fallback", "cancelPlayback", "release",
+	"aggregateCatalog", "aggregateCached", "aggregateSources",
 }
 
 // IPCLegacyActions 返回已迁完但仍保留兼容的动作清单。
