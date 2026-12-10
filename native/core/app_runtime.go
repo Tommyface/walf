@@ -631,10 +631,13 @@ func nativeDispatch(input nativeInput) (any, error) {
 		}
 	case "cancelSourceJob":
 		return engine.cancelSourceTask(input.Source), nil
+	// 封面门面（S6）：Stage 为空时保持旧行为（load），
+	// stage=prepare 走预载。一个 case 兼容新旧前端。
 	case "cover":
+		if strings.EqualFold(strings.TrimSpace(input.Stage), "prepare") {
+			return engine.prepareCover(ctx, input.Drama)
+		}
 		return engine.loadCover(ctx, input.Drama, input.Force)
-	case "prepareCover":
-		return engine.prepareCover(ctx, input.Drama)
 	case "modules":
 		return map[string]any{"items": engine.listModules()}, nil
 	// ---- 模块门面（S6）----
