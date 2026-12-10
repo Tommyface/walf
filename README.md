@@ -57,6 +57,57 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S3 第二批 · 归组与并发编排搬进聚合包
+
+版本 `1.7.1+80`。上一批搬的是剧名管线（纯字符串），这批搬的是**归组**和**并发编排**——
+它们才是聚合引擎的骨架，也是唯一需要脱离 IPC 才能测的部分。
+
+### 做了什么
+
+| 改动 | 之前 | 之后 |
+|---|---|---|
+| 归组 | `app_aggregate.go` 里手写 map 桶 + `seenInSource` | `aggregate.Cluster(entries) []Group` |
+| 并发取数 | 函数内联 `sem` / `WaitGroup` / 30s 超时 | `aggregate.Fanout(ctx, tasks, workers, perTask)` |
+| 并发与超时 | 魔法数字 `6` 和 `30*time.Second` 散在函数里 | `aggregateSourceWorkers` / `aggregateSourceTimeout` 两个常量 |
+| 失败归因 | goroutine 里直接写 `failed[src]` | `Fanout` 返回有序 `Failure`，`FailureMap` 转成前端要的 map |
+
+`Cluster` 只认 `Entry{Source, Title}`，不认 `nativeDrama`；`Fanout` 只认闭包，不认下载器。
+两处都拿到输入就干活，所以整个聚合包只依赖标准库。
+
+### 一个行为变化，必须说清楚
+
+上一批之前，聚合只做**精确键**归组：`Jaro-Winkler` 那套判重只写在测试里，线上根本没过。
+这批把 `Match` 接进 `Cluster` 做了第二遍模糊归组，于是出现行为变化：
+
+| 场景 | 之前 | 现在 |
+|---|---|---|
+| `我的总裁老公大人` / `总裁老公大人我的`（词序重排） | 两张卡 | 一张卡，2 个源 |
+| `总裁夫人` / `总裁夫人秘史` | 两张卡 | 仍两张（前缀守卫拦下） |
+
+第二遍归组只在**已通过长度带剪枝**的键之间跑，且按键的字典序找第一个匹配组，
+所以同一批输入永远得到同一分组——用例里连跑 8 次断言顺序不变。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 新增聚合包文件 | 2（`cluster.go` 90 行、`fanout.go` 79 行） |
+| 新增测试 | 2 个文件、12 项 |
+| 从 `app_aggregate.go` 移出的逻辑 | 归组 70 行、并发 40 行 |
+| `native/aggregate` 依赖 | 只用标准库（`regexp`/`sort`/`strings`/`sync`/`time`/`unicode`/`context`） |
+
+### 验证
+
+```
+go build ./...                 通过
+go vet ./core/ ./aggregate/    通过
+go test ./aggregate/           ok（用例 + 聚类 7 项 + 并发 5 项）
+core 回归集                    ok 1.752s
+```
+
+并发三件事各有断言：12 路任务在 `workers=3` 下峰值不超过 3、
+单路 80ms 超时确实按时返回、`Run` 为 nil 的任务静默跳过。
+
 ## S3 第一批 · 聚合算法独立成包 + 200 组用例
 
 版本 `1.7.0+79`。设计文档把 S1→S3 标成主干，这批把剧名管线从 `core` 里搬出来，
@@ -117,6 +168,17 @@ go test ./aggregate/               ok（含 247 组用例）
 core 回归集（含 Shadow/IPC/Registry/Builtin/
 Module/Catalog/Merge/Normalize 等） ok 1.843s
 ```
+
+### 出包
+
+CI run `48557151097`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.7.0+79-arm64-v8a.apk` |
+| sha256 | `2ad15698a2156a756e0ecb648d2d61c5a1e8d59488f209a8d7c9b3ef84323d86` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S1 收口批 · 播放协议表与「无源 switch」门禁
 
