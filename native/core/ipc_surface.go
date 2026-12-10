@@ -17,18 +17,17 @@ import "strings"
 // 让「哪些还在门面之外」这件事可被测试统计，而不是靠人记。
 
 // ipcFacadeActions 是 Flutter 唯一应该调用的动作。
-var ipcFacadeActions = []string{"catalog", "detail", "stream", "aggregate", "module"}
+var ipcFacadeActions = []string{"catalog", "detail", "stream", "aggregate", "module", "download"}
 
 // ipcInternalActions 是仍然暴露、但视为内部实现的动作。
 // 每一条都应在后续阶段被门面取代；测试会锁住「只减不增」。
 var ipcInternalActions = []string{
 	// initialize 在分发表之前就被拦截（引擎启动握手），不参与 action switch。
 	"initialize", "shadow", "lan", "registerCustomSources", "listCustomSources", "updateSystemProxy",
-	"resourceSettings", "saveResourceSettings", "controlDownloadBatch", "preload",
+	"resourceSettings", "saveResourceSettings", "preload",
 	"prepareHandoff", "danmaku", "cancelRead", "recommendations",
 	"cachedRecommendations", "rankingBoards", "rankings", "suggestions",
-	"downloadDirectory", "storage", "moveDownloads", "workLease", "downloads",
-	"enqueueDownloads", "controlDownloads", "localPlayback", "cachedMany", "cached",
+	"storage", "workLease", "localPlayback", "cachedMany", "cached",
 	"categories", "sourceStatus", "sourceStatuses", "sourceJob", "cancelSourceJob",
 	"cover", "prepareCover", "probeSources", "warmCatalogs",
 	"crossSource",
@@ -44,6 +43,8 @@ var ipcInternalActions = []string{
 // 它们不计入 ipcInternalActions——那不是「待迁的内部实现」，是「已迁完的旧入口」。
 var ipcLegacyActions = []string{
 	"modules", "installModule", "installFromRegistry", "removeModule",
+	"downloads", "enqueueDownloads", "controlDownloads",
+	"controlDownloadBatch", "moveDownloads", "downloadDirectory",
 }
 
 // IPCLegacyActions 返回已迁完但仍保留兼容的动作清单。
