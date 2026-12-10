@@ -57,6 +57,50 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S6 收敛第三批 · catalogCache 门面
+
+APK：`weft-1.5.4+63-arm64-v8a.apk`（34.2 MB，sha256 `7c3add2e19f4b1de…`，签名一致）
+
+### 做了什么
+
+第 7 个门面 `catalogCache`，五个目录缓存/快照动作合成一个：
+
+```
+catalogCache stage=get    → cached
+catalogCache stage=many   → cachedMany
+catalogCache stage=info   → catalogSnapshotInfo
+catalogCache stage=flush  → flushCatalog
+catalogCache stage=sync   → syncCatalogSnapshot
+```
+
+Flutter 五个构造器只改 `'action'` + 加 `stage`，调用点仍零改动。
+
+### 一处结构澄清
+
+原以为 `catalog` 门面和内部 `catalog` 是两个 case——查了才发现是同一个：
+门面 `catalog` 就是把基础 `nativeCatalog` 入口当默认，其余能力靠 stage 扩展。
+所以这一批没有碰 `catalog` 本身，改的是它周围那五个缓存动作。
+
+### 数字
+
+| 指标 | 上批后 | 本批后 |
+|---|---:|---:|
+| 门面动作 | 6 | **7**（+catalogCache） |
+| 内部 action | 43 | **38**（-5） |
+| 兼容 action | 10 | **15**（+5） |
+
+测试上限 43 → 38。
+
+### 验证
+
+```
+五项静态门：全过
+go vet ./core/：OK
+go test 目标集：ok 1.257s
+CI assembleRelease：success
+签名：一致
+```
+
 ## S6 收敛第二批 · download 门面
 
 APK：`weft-1.5.2+61-arm64-v8a.apk`（34.2 MB，sha256 `e8b132f12316d1ae…`，签名一致）
