@@ -57,6 +57,54 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S4 收口批 · 红果模块升到 api 2（迁移样板）
+
+版本 `1.7.5+84`。前两批把契约和 host 能力铺好，这批拿一个真模块走完整链路，
+作为其余 21 个模块的样板。
+
+### 为什么选红果
+
+`modules/hongguo/main.js` 的五个导出**本来就是 async**（`exports.categories = async function …`），
+只是清单里还写着 `api: 1`。也就是说这个模块一直在用 api 2 的写法、按 api 1 的身份运行，
+正是最合适的样板：改一行清单就能验证整条链路。
+
+### 做了什么
+
+| 文件 | 改动 |
+|---|---|
+| `modules/hongguo/manifest.json`（两处副本） | `api: 1` → `api: 2` |
+| `scripts/check_manifest.py` | 接受 1~2；`minApi` 放宽到 0~2 |
+| `scripts/build_registry.py` | 接受 1~2；清单条目新增 `api` 字段 |
+| `test/modules/contract.test.mjs` | 接受 1~2；**api 2 模块必须真把四个必选导出写成 async** |
+| `registry/*.json` | 重新生成（22 条，红果条目带 `api: 2`） |
+| `push-tomguo-modules/dist` | 22 个 zip 重新打包 |
+
+契约测试新增的那条断言是这批的关键：只校验清单数字没有意义，
+必须校验源码里确实写了 `async`——否则宿主按同步结果解析 Promise 对象，
+拿到一堆空字段，表现为「模块能加载但列表全空」。
+
+### 顺手修掉一处既存不一致
+
+重建清单时 `faguo` 报 `mainSha256 与 main.js 不一致`：磁盘上的 `main.js` 早前修过
+（详情页路径从 `/xzyxvd/<id>.html` 改成 `/fastplay/<id>m1.html`），但摘要没回填、
+zip 也是旧的。补跑 `fill_module_digest.py` 与 `pack_modules.py` 之后三方一致。
+
+### 验证
+
+```
+python3 scripts/check_manifest.py ../modules/hongguo      通过
+python3 scripts/build_registry.py …                       22 个模块写入成功
+python3 scripts/check_registry.py                         三方一致：通过
+./scripts/verify_modules.sh                               失败套件 0 个
+node --test test/modules/hongguo/real.test.mjs            3 项通过（真实 fixture）
+node --test test/modules/hongguo/parse.test.mjs           5 项通过
+go build ./... / go vet ./core/ ./aggregate/              通过
+go test ./core/ -run 'TestModule|TestParseModule|…'       ok
+```
+
+真实 fixture 的三条断言分别是：解析条数不低于基线 60%、每条 id 带 `<source>:` 前缀、
+封面是 http(s) 或站内绝对路径——异步改造没有改变解析结果。
+
 ## S4 第二批 · host.parse / host.crypto 命名空间
 
 版本 `1.7.4+83`。设计文档 S4 的第二项是 `host.parse` 与 `host.crypto`。
@@ -106,6 +154,17 @@ node -e 冒烟：makeHost 51 个键，parse.text('<b>x</b>&amp;y') → "x &y"
 
 命名空间与扁平版本必须**同源**：用例里把 `host.crypto.md5("abc")` 与 `host.md5("abc")`
 的结果逐字节比对，防止以后有人改一处忘另一处。
+
+### 出包
+
+CI run `48657631004`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.7.4+83-arm64-v8a.apk` |
+| sha256 | `286c0c50335920170bab67891d47769e3a0c4ab3f2ff442836ee2ada77a1995b` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S4 第一批 · 模块契约升到 api 2（双版本兼容）
 
