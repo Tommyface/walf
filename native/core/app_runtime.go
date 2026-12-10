@@ -982,8 +982,7 @@ func (engine *nativeEngine) nativeCatalog(ctx context.Context, input nativeInput
 		return result, err
 	}
 	if len(items) == 0 && page == 1 && !isCustomSource(source) &&
-		source != sourceYeguo && source != sourceDSD &&
-		source != sourceHuangguoMain && source != sourceHuangguoSelected && source != sourceHuangguoWelfare {
+		!sourceEmptyCatalogOK[canonicalProviderSource(source)] {
 		return result, errors.New("站源暂未返回剧集，请稍后刷新")
 	}
 	if err != nil {
