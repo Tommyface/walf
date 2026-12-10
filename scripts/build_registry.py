@@ -61,8 +61,8 @@ def read_module(directory: pathlib.Path):
         raise ValueError(f"{module_id}: 缺少名称")
     if manifest.get("runtime") != "js":
         raise ValueError(f"{module_id}: runtime 必须是 js")
-    if manifest.get("api") != 1:
-        raise ValueError(f"{module_id}: api 必须为 1")
+    if manifest.get("api") not in (1, 2):
+        raise ValueError(f"{module_id}: api 必须是 1 或 2")
     adult = manifest.get("adult")
     if not isinstance(adult, bool):
         raise ValueError(f"{module_id}: adult 必须是布尔值")
@@ -82,6 +82,7 @@ def read_module(directory: pathlib.Path):
         "version": str(manifest.get("version") or "1.0.0").strip(),
         "description": str(manifest.get("description") or "").strip(),
         "minApi": int(manifest.get("minApi") or 0),
+        "api": int(manifest.get("api") or 1),
         "adult": adult,
         "capabilities": capabilities,
         "hosts": manifest.get("hosts") or [],
