@@ -49,9 +49,9 @@ func TestIPCInternalActionsAreRegistered(t *testing.T) {
 
 // TestIPCInternalActionsDoNotGrow 内部动作清单只减不增（S6 的收敛目标）。
 func TestIPCInternalActionsDoNotGrow(t *testing.T) {
-	// S6 已完成 module 门面：modules / installModule / installFromRegistry /
-	// removeModule 四个从内部面移入 legacy 兼容表，上限 53 → 49。
-	const allowed = 49
+	// S6 已完成 module（4 个）与 download（6 个）门面，共 10 个
+	// 从内部面移入 legacy 兼容表，上限 53 → 43。
+	const allowed = 43
 	if got := len(IPCInternalActions()); got > allowed {
 		t.Fatalf("内部动作 %d 个，超过上限 %d——新功能请走门面动作", got, allowed)
 	}
