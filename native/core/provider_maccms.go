@@ -465,7 +465,7 @@ func (d *Downloader) fetchMaccmsDetail(ctx context.Context, source, sourceID str
 				// 播放地址要再发一次请求才拿得到（播放页里的 player_aaaa / iframe），
 				// 这里只存标记，真正解析放在 resolveMaccmsPlayback 里按需做，
 				// 否则拉一次详情要为每集都多打一个请求。
-				VideoURL:       "maccms-play://" + episode.Key,
+				VideoURL:       maccmsPlayScheme + episode.Key,
 				PageURL:        episode.URL,
 				Referer:        base + "/",
 				CurrentEpisode: rawEpisode(number),
