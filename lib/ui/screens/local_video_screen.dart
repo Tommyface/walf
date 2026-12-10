@@ -10,6 +10,7 @@ import '../../data/local/local_store.dart';
 import '../../data/local_video.dart';
 import '../../data/local_video_library.dart';
 import '../../domain/models.dart';
+import '../../ui/components/local_tabs.dart';
 import '../../ui/screens/player_screen.dart';
 import '../../repository/app_repository.dart';
 
@@ -40,6 +41,14 @@ class _LocalVideoScreenState extends State<LocalVideoScreen> {
   bool _grid = true;
   String _query = '';
 
+  /// 0 = 本地视频，1 = 离线缓存。设计稿把本地内容分成两个来源：
+  /// 「我手机里本来就有的」和「这个 App 下的」，混在一起用户分不清删了会丢什么。
+  int _localTab = 0;
+
+  /// 离线缓存的总字节数，用来算容量条。懒加载——只有切到缓存栏才查。
+  int _cachedBytes = 0;
+  bool _cachedLoaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +64,25 @@ class _LocalVideoScreenState extends State<LocalVideoScreen> {
   late final LocalVideoLibrary _library;
   final _search = TextEditingController();
   final _scroll = ScrollController();
+
+  /// 设备总容量（用于容量条分母）。取不到时给 0，容量条会显示空条而不是崩。
+  int _deviceBytes = 0;
+
+  /// 查离线缓存占用。`repository.downloads()` 是异步的，这里只累加已完成任务的字节。
+  Future<void> _loadCachedSize() async {
+    try {
+      final jobs = await widget.repository.downloads();
+      final total = jobs.fold<int>(0, (sum, job) => sum + job.bytes);
+      if (!mounted) return;
+      setState(() {
+        _cachedBytes = total;
+        _cachedLoaded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _cachedLoaded = true);
+    }
+  }
 
   @override
   void dispose() {
@@ -100,6 +128,18 @@ class _LocalVideoScreenState extends State<LocalVideoScreen> {
                 ],
               ),
             ),
+          if (!widget.embedded)
+            LocalTabs(
+              selected: _localTab,
+              localCount: _library.items.length,
+              cachedCount: 0,
+              onSelect: (index) {
+                setState(() => _localTab = index);
+                if (index == 1 && !_cachedLoaded) _loadCachedSize();
+              },
+            ),
+          if (!widget.embedded && _localTab == 1 && _cachedLoaded)
+            StorageMeter(usedBytes: _cachedBytes, totalBytes: _deviceBytes),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
