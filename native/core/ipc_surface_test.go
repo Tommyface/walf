@@ -23,7 +23,10 @@ func TestIPCFacadeActionsAreDispatched(t *testing.T) {
 func TestIPCInternalActionsAreRegistered(t *testing.T) {
 	source := readCoreSourceForTest(t, "app_runtime.go")
 	declared := map[string]bool{}
-	for _, action := range append(IPCFacadeActions(), IPCInternalActions()...) {
+	for _, action := range append(
+		append(IPCFacadeActions(), IPCInternalActions()...),
+		IPCLegacyActions()...,
+	) {
 		declared[action] = true
 	}
 	dispatching := map[string]bool{}
@@ -46,16 +49,21 @@ func TestIPCInternalActionsAreRegistered(t *testing.T) {
 
 // TestIPCInternalActionsDoNotGrow 内部动作清单只减不增（S6 的收敛目标）。
 func TestIPCInternalActionsDoNotGrow(t *testing.T) {
-	const allowed = 53
+	// S6 已完成 module 门面：modules / installModule / installFromRegistry /
+	// removeModule 四个从内部面移入 legacy 兼容表，上限 53 → 49。
+	const allowed = 49
 	if got := len(IPCInternalActions()); got > allowed {
-		t.Fatalf("内部动作 %d 个，超过上限 %d——新功能请走四个门面", got, allowed)
+		t.Fatalf("内部动作 %d 个，超过上限 %d——新功能请走门面动作", got, allowed)
 	}
 }
 
 // TestIPCSurfaceNoDuplicate 同一动作不能既算门面又算内部。
 func TestIPCSurfaceNoDuplicate(t *testing.T) {
 	seen := map[string]bool{}
-	for _, action := range append(IPCFacadeActions(), IPCInternalActions()...) {
+	for _, action := range append(
+		append(IPCFacadeActions(), IPCInternalActions()...),
+		IPCLegacyActions()...,
+	) {
 		if seen[action] {
 			t.Errorf("动作 %q 重复登记", action)
 		}
