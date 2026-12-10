@@ -241,10 +241,10 @@ abstract final class BridgePayload {
       {'action': BridgeAction.listCustomSources};
 
   static Map<String, dynamic> sourceStatus(String source) =>
-      {'action': BridgeAction.sourceStatus, 'source': source};
+      {'action': BridgeAction.sourceJob, 'stage': 'status', 'source': source};
 
   static Map<String, dynamic> sourceStatuses(List<String> sources) =>
-      {'action': BridgeAction.sourceStatuses, 'sources': sources};
+      {'action': BridgeAction.sourceJob, 'stage': 'statuses', 'sources': sources};
 
   static Map<String, dynamic> sourceJob(
     String source,
@@ -252,13 +252,14 @@ abstract final class BridgePayload {
     Map<String, dynamic>? drama,
   }) => {
     'action': BridgeAction.sourceJob,
+    'stage': 'start',
     'source': source,
     'command': command,
     if (drama != null) 'drama': drama,
   };
 
   static Map<String, dynamic> cancelSourceJob(String source) =>
-      {'action': BridgeAction.cancelSourceJob, 'source': source};
+      {'action': BridgeAction.sourceJob, 'stage': 'cancel', 'source': source};
 
   static Map<String, dynamic> suggestions(String query) =>
       {'action': BridgeAction.suggestions, 'query': query};
