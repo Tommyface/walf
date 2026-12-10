@@ -57,6 +57,55 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S4 第一批 · 模块契约升到 api 2（双版本兼容）
+
+版本 `1.7.3+82`。S4 的技术前提（goja eventloop 驱动 Promise）在仓库里早就有 POC
+`module_async_test.go`，`module_script.go` 也已经用 eventloop + Interrupt 跑模块。
+缺的是**契约层**：`moduleAPIVersion` 一直卡在 1，模块就算写成 async 也无法声明。
+
+### 做了什么
+
+| 改动 | 之前 | 之后 |
+|---|---|---|
+| 接口版本常量 | `moduleAPIVersion = 1` | `moduleAPIVersion = 2` + `moduleAPIVersionMin = 1` |
+| 清单校验 | `manifest.API != 1` 即拒绝 | 接受 `1~2`，越界报「当前应用支持 1~2」 |
+| 已导入模块 | 不受影响 | 仍然 api 1，同步导出照常跑 |
+
+api 2 的差别只有一处：导出可以是 `async`，模块内部用 `await host.fetch` 等待，
+Go 侧在 eventloop 上驱动，同一模块的多次请求能真正并发。同步导出继续支持——
+已导入的 22 个模块不该因为应用升级而失效，也不需要重打包。
+
+### 验收里最有价值的一条
+
+设计文档给 S4 的验收是「单模块超时不拖累其他模块」，所以补的不是「能 await」，
+而是**隔离**：一个永不 resolve 的模块 + 一个正常模块并发调用，断言正常模块在 200ms
+内返回、卡住的模块以自己的超时结束。
+
+```
+go test ./core/ -run TestHungModuleDoesNotBlockOtherModule
+  → 正常模块耗时 < 200ms，卡住模块返回超时错误
+```
+
+这条用例上一次是空白的：`TestModuleAsyncPromiseTimeout` 只测了 `context` 本身会超时，
+没有模块参与，等于没验到隔离。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 新增测试 | 5 项（api2 接受 / api1 兼容 / 越界拒绝 / 契约闸 / 模块隔离） |
+| 改动文件 | 2（`module_types.go`、`module_loader.go`） |
+| 已导入模块改动 | 0（22 个模块仍声明 api 1） |
+
+### 验证
+
+```
+go build ./...                                    通过
+go vet ./core/ ./aggregate/                       通过
+go test ./core/ -run 'TestParseModule|TestHungModule'   ok 5 项
+go test ./core/ -run 'TestModule|TestSourceRegistry|TestBuiltin|TestCatalog|TestIPC|TestShadow'  ok
+```
+
 ## S3 收口批 · 聚类级验收 + 依赖门禁
 
 版本 `1.7.2+81`。前两批搬了算法与编排，这批补两样东西：**整页卡片怎么出来的**用例，
@@ -101,6 +150,17 @@ core 回归集                    ok 1.529s
 
 聚类级的三条断言值得单独说：卡片数必须等于作品数（多一张说明串组、少一张说明漏并）、
 每张卡只允许出现一个作品序号、归组后条目总数必须与输入一致（防止静默丢条目）。
+
+### 出包
+
+CI run `48563139462`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.7.2+81-arm64-v8a.apk` |
+| sha256 | `d0424661bf6fb016cccbaf3f832fc30c6a19f9e33ed8c3f30535631b5b19905a` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S3 第二批 · 归组与并发编排搬进聚合包
 
