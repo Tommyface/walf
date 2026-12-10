@@ -57,6 +57,57 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S6 收敛第一批 · module 门面
+
+APK：`weft-1.5.0+59-arm64-v8a.apk`（34.2 MB，sha256 `bde36a568eea9856…`，签名一致）
+
+### 做了什么
+
+新增第 5 个门面 `module`，把四个模块管理 action 合进一个入口：
+
+```
+module  stage=list          → 原 modules
+module  stage=install       → 原 installModule
+module  stage=installRegistry → 原 installFromRegistry
+module  stage=remove        → 原 removeModule
+```
+
+Flutter 侧 `native_actions.dart` 四处调用全部迁移，`BridgePayload` 加四个门面构造器，
+`bridge_actions.dart` 两张策略表（unrestricted / dedicated）都登记 `module`。
+
+Go 侧四个 case 保留——**已发布的 APK 还在直调旧 action，删掉会让那些版本报「未知操作」**。
+所以新增 `ipcLegacyActions` 兼容表：已迁完但还留着的旧入口，与「待迁的内部实现」分开统计。
+
+### 数字
+
+| 指标 | 前 | 后 |
+|---|---:|---:|
+| 门面动作 | 4 | **5**（+module） |
+| 内部 action | 53 | **49**（-4） |
+| 兼容 action | 0 | 4 |
+
+测试 `TestIPCInternalActionsDoNotGrow` 上限同步 53 → 49。
+`TestIPCInternalActionsAreRegistered` 改为把兼容表也算进「已登记」，
+否则分发里还留着旧 case 会被误判成未登记。
+
+### 为什么这样收敛
+
+不是简单删 action：门面要做三件事才算收敛成功——
+1. Go 侧有 case（测试 `TestIPCFacadeActionsAreDispatched` 保证）
+2. Flutter 侧真的调用它（这次迁了四处）
+3. 旧入口不立刻删（兼容已发布版本）
+
+只做第 1 步就等于「加了个没用的别名」——那不是收敛，是加了一层。
+
+### 验证
+
+```
+五项静态门：全过
+go build ./... / go vet ./core/：OK
+go test -run 'TestIPC|TestAggregate|TestMerge|TestNormalize|TestModule|TestSourceRegistry|TestShadow|TestBuiltin|TestCatalog|TestJaro'：ok 1.223s
+CI assembleRelease：success
+```
+
 ## S6 起步 · 设计清单 12/12
 
 APK：`weft-1.4.5+57-arm64-v8a.apk`（34.2 MB，sha256 `8386d8abcc9836a8…`，签名一致）
