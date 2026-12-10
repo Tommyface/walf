@@ -722,6 +722,12 @@ func nativeDispatch(input nativeInput) (any, error) {
 			}
 			defer finish()
 			return engine.nativeNextPlayback(playback, input.Session)
+		case "cancel":
+			engine.nativeCancelPlayback(input.Sequence)
+			return true, nil
+		case "release":
+			engine.nativeReleasePlayback(input.Session)
+			return true, nil
 		default:
 			playback, finish, err := engine.nativeBeginPlayback(ctx, input.Sequence)
 			if err != nil {
@@ -738,6 +744,9 @@ func nativeDispatch(input nativeInput) (any, error) {
 			return engine.nativeAggregateCatalog(ctx, input)
 		}
 	case "detail":
+		if strings.EqualFold(strings.TrimSpace(input.Stage), "metadata") {
+			return engine.nativeMetadata(ctx, input.Drama)
+		}
 		return engine.nativeDetail(ctx, input.Drama)
 	case "metadata":
 		return engine.nativeMetadata(ctx, input.Drama)
