@@ -57,6 +57,56 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S1 第二批 · 分类 / 基地址 / 封面 / 元数据四类分发表
+
+版本 `1.6.7+76`。第一批收的是别名与剧集抓取，这批收剩下四处按源分支的 `switch`。
+
+### 做了什么
+
+| 位置 | 之前 | 之后 |
+|---|---|---|
+| `validNativeCategory` | 7 个 case 的 `switch` | `categoryValidators` 表 |
+| `nativeCategories` 固定分类 | 2 个 case 的 `switch` | `fixedCategorySets` 表 |
+| `nativeCategories` 联网抓分类 | 4 个 case + `default` 报错 | `categoryFetchers` 表，缺表项即报错 |
+| `providerBaseURL` | 8 个 case 的 `switch` | `providerBaseURLTable` 表 + `legacyCloudFrontBaseURL` 兜底 |
+| `providerURLCandidates` | `source == "" \|\| sourceHuangju \|\| sourceYeguo` | `noMirrorFailover` 表 |
+| `nativeCoverAddress` | 5 组 case 的 `switch` | `coverAddressTable` 表，两个黄果源共用 `fetchHuangguoSortCover` |
+| `nativeExtraMetadata` | 单 case `switch` | `extraMetadataTable` 表 |
+
+### 三个行为保持点
+
+1. **固定分类源仍提前返回**。`huangguoai` / `huangdou` 原本在写缓存之前 `return`，
+   所以它们的分类不进 `categoryOptions`、不落盘。改成表之后仍然提前 `return`，
+   差别只在于「查表判断」而不是「switch 分支」。
+2. **`huangdou` 的空分类表是合法状态**。表项存在但切片为空 = 该源只有「全部」一项。
+   用 `v, ok := m[k]` 区分「没有实现」与「实现但为空」，不能只看 `len`。
+3. **两个黄果门户源的分类只接受空串**。它们靠发布页进门户位，分类由页面决定，
+   传非空分类等于把用户带进不存在的列表。表里用同一个 `onlyEmptyCategory` 函数。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 消除的 `switch` | 6 个（含 1 个单 case） |
+| 新建表 | 6 张 |
+| 新增文件 | 5 |
+| 复用未重写的解析函数 | `parseHuangguoVideoCategories`、`fetchYeguoCategories`、`fetchDSDCategories`、`parseHuangguoSortDetail` 等 11 个 |
+
+### 验证
+
+```
+go build ./...                 通过
+go vet ./core/                 通过
+新增 3 项分发表测试             ok
+回归集（IPC/SourceRegistry/Builtin/Module/
+Catalog/Merge/Normalize/Jaro/Aggregate/
+Shadow/Cover/Provider/App）     ok 1.454s
+```
+
+测试守的是「表只能引用别名表里出现过的 id」「表项不为 nil」「基地址表 fallback 非空」，
+以及三条分类校验的具体行为（门户源只收空分类、黄果 AI 只收四个固定分类、
+黄果 video 只收正整数）。
+
 ## S1 第一批 · 别名表与剧集分发表
 
 版本 `1.6.6+75`。设计文档 S1 的验收标准是「分发层无 switch」，这批先把两个最硬的
@@ -109,6 +159,21 @@ go test ./core/ -run 'TestShadow|TestIPC|TestSourceRegistry|TestBuiltin|TestModu
 
 新增 6 项测试守的是表的形状，不是行为：键必须小写去空白、id 必须登记自身、
 三个表只能引用别名表里出现过的 id、表项不为 nil、`canonicalSource` 幂等。
+
+### 出包
+
+CI `Tommyface/walf` run `48535394522`：`checks` / `android (weft)` / `release` 全部 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.6.6+75-arm64-v8a.apk`（33.9 MB） |
+| sha256 | `390f06d87c38202581b0463ed013fdda0dc5876cbb76aa8f3fc6825fedea352e` |
+| 签名证书 SHA-256 | `B5:06:AA:…:CE:12:29`（与固定密钥库一致，覆盖安装不冲突） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
+
+签名校验方法：从备份的 `walf-cert.der` 取证书字节，在 APK 全文里搜到即说明 v2/v3
+签名块用的是同一把密钥。`keytool -exportcert` 在本机不可用——密钥库口令只在
+GitHub Secrets 里，本地不留。
 
 ## S6 收敛第八批 · ranking 门面
 
