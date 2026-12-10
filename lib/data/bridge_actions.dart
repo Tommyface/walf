@@ -43,6 +43,7 @@ abstract final class BridgeAction {
   static const crossSource = 'crossSource';
   static const aggregate = 'aggregate';
   static const module = 'module';
+  static const download = 'download';
   static const catalogSnapshotInfo = 'catalogSnapshotInfo';
   static const syncCatalogSnapshot = 'syncCatalogSnapshot';
   static const modules = 'modules';
@@ -66,6 +67,7 @@ const Set<String> unrestrictedActions = {
   BridgeAction.cancelRead,
   BridgeAction.updateSystemProxy,
   BridgeAction.module,
+  BridgeAction.download,
   BridgeAction.modules,
   BridgeAction.installModule,
   BridgeAction.installFromRegistry,
@@ -110,6 +112,7 @@ const Set<String> downloadScopedActions = {
 /// 固定走管理 worker 池的动作，避免被慢源数据拉取堵住。
 const Set<String> dedicatedActions = {
   BridgeAction.module,
+  BridgeAction.download,
   BridgeAction.modules,
   BridgeAction.installModule,
   BridgeAction.installFromRegistry,
@@ -260,10 +263,14 @@ abstract final class BridgePayload {
   static Map<String, dynamic> storage() => {'action': BridgeAction.storage};
 
   static Map<String, dynamic> downloadDirectory() =>
-      {'action': BridgeAction.downloadDirectory};
+      {'action': BridgeAction.download, 'stage': 'directory'};
 
   static Map<String, dynamic> moveDownloads(String directory) =>
-      {'action': BridgeAction.moveDownloads, 'directory': directory};
+      {
+      'action': BridgeAction.download,
+      'stage': 'move',
+      'directory': directory,
+    };
 
   static Map<String, dynamic> workLease(String jobId, String command) => {
     'action': BridgeAction.workLease,
@@ -449,7 +456,10 @@ abstract final class BridgePayload {
   static Map<String, dynamic> release(String session) =>
       {'action': BridgeAction.release, 'session': session};
 
-  static Map<String, dynamic> downloads() => {'action': BridgeAction.downloads};
+  static Map<String, dynamic> downloads() => {
+    'action': BridgeAction.download,
+    'stage': 'list',
+  };
 
   static Map<String, dynamic> enqueueDownloads({
     required Map<String, dynamic> drama,
@@ -457,7 +467,8 @@ abstract final class BridgePayload {
     required List<Map<String, dynamic>> entries,
     bool force = false,
   }) => {
-    'action': BridgeAction.enqueueDownloads,
+    'action': BridgeAction.download,
+    'stage': 'enqueue',
     if (force) 'force': true,
     'drama': drama,
     'quality': quality,
@@ -469,7 +480,8 @@ abstract final class BridgePayload {
     required List<String> jobIds,
     Map<String, String> expectedVersions = const {},
   }) => {
-    'action': BridgeAction.controlDownloadBatch,
+    'action': BridgeAction.download,
+    'stage': 'batch',
     'command': command,
     'jobIds': jobIds,
     if (expectedVersions.isNotEmpty) 'expectedVersions': expectedVersions,
@@ -479,7 +491,8 @@ abstract final class BridgePayload {
     required String command,
     required String jobId,
   }) => {
-    'action': BridgeAction.controlDownloads,
+    'action': BridgeAction.download,
+    'stage': 'control',
     'command': command,
     'jobId': jobId,
   };
