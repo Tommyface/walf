@@ -57,6 +57,59 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S1 第三批 · 搜索 / 榜单 / 主机反查 / 缓存策略
+
+版本 `1.6.8+77`。这批清掉的是最后几处「按源名分支」，其中 `parseMediaFromPage`
+之外最大的一处是主机反查。
+
+### 做了什么
+
+| 位置 | 之前 | 之后 |
+|---|---|---|
+| `crossSourceSearch` | 3 case switch（含 `default` 夹在中间） | `crossSourceSearchTable` |
+| `fetchCatalogRankingPage` | 2 case switch + 两处 `if source ==` | `rankingCatalogTable` + 两张标记表 |
+| `singlePageRankingBoard` | `||` 连写的两个比较 | `singlePageRankingBoards` |
+| 榜单分类修正 | `if sourceYeguo && category == "recommend"` | `rankingCategoryFixers` |
+| `providerSourceForURL` | 14 分支的主机 `switch` | `providerHostRules` 有序规则表 |
+| `migrateNativeDrama` | `drama.Source == sourceHuangdou` | `legacyVipDropSources` |
+| 分片存应用态 | `source == sourceHongguo && ... != nil` | `shardAppSupplements` |
+
+### 一个必须保持的语义
+
+`crossSourceSearch` 原来的 `switch` 里，`default` 夹在 `case sourceYeguo` 和
+`case sourceHuangdou` 之间。Go 的 `switch` 按值匹配、不看书写顺序，所以黄豆那条
+照样命中；但改成「先查 default 再查表」就会把黄豆吞掉。现在的写法是**先查表、
+表里没有才回落模块**，与原来的匹配语义等价。
+
+`providerSourceForURL` 的顺序语义更重要：`huangguoai.com` 同时符合
+「精确匹配」和「后缀匹配」，规则表按书写顺序首个命中即返回，`duanju51MirrorHost`
+这类函数规则只能排在精确规则之后，否则 `blue.xdrgcewe.cc` 会被更宽的规则抢走。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 消除的按源 `switch` | 3 个（3 + 2 + 14 分支） |
+| 改掉的 `if source ==` | 5 处 |
+| 新建表 / 规则集 | 6 |
+| 主机规则条数 | 14 |
+| 新增文件 | 4 |
+
+### 验证
+
+```
+go build ./...                 通过
+go vet ./core/                 通过
+新增 TestProviderHostRulesResolveURLs（16 条地址 → 源 id）   ok
+扩展 TestDispatchTablesUseKnownSourceIDs（新增 5 张表）      ok
+回归集（IPC/SourceRegistry/Builtin/Module/Catalog/
+Merge/Normalize/Jaro/Aggregate/Shadow/Cover/
+Provider/Ranking/Cross）        ok 1.518s
+```
+
+主机规则表用「地址 → 源 id」的用例锁住，不是只断言表非空：16 条覆盖 14 条规则，
+包括 `thu.agdkczeyx.cc` 这种后缀命中、`hgdhy11.com` 这种发布页域名。
+
 ## S1 第二批 · 分类 / 基地址 / 封面 / 元数据四类分发表
 
 版本 `1.6.7+76`。第一批收的是别名与剧集抓取，这批收剩下四处按源分支的 `switch`。
@@ -106,6 +159,17 @@ Shadow/Cover/Provider/App）     ok 1.454s
 测试守的是「表只能引用别名表里出现过的 id」「表项不为 nil」「基地址表 fallback 非空」，
 以及三条分类校验的具体行为（门户源只收空分类、黄果 AI 只收四个固定分类、
 黄果 video 只收正整数）。
+
+### 出包
+
+CI run `48543571348`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.6.7+76-arm64-v8a.apk` |
+| sha256 | `494fb084f3ea866570a4fc4ce3c49b7751be8a422e7c15eab58d62186f2e312e` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S1 第一批 · 别名表与剧集分发表
 
