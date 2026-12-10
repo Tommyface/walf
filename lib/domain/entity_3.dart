@@ -203,6 +203,7 @@ class AggregatePage {
     this.hasMore = false,
     this.page = 1,
     this.totalSources = 0,
+    this.succeededSources = 0,
     this.failedSources = const {},
     this.partial = false,
     this.groupId = '',
@@ -212,6 +213,11 @@ class AggregatePage {
   final bool hasMore;
   final int page;
   final int totalSources;
+
+  /// 这次聚合真正返回了内容的源数量。
+  /// Go 侧统计，用于首页搜索框下方「4/5 个源已返回」——
+  /// 前端自己算不准：失败数不等于「没返回」，空目录也是「返回了」。
+  final int succeededSources;
   final Map<String, String> failedSources;
   final bool partial;
   final String groupId;
@@ -224,6 +230,7 @@ class AggregatePage {
     hasMore: json['hasMore'] == true,
     page: intValue(json['page']) > 0 ? intValue(json['page']) : 1,
     totalSources: intValue(json['totalSources']),
+    succeededSources: intValue(json['succeededSources']),
     failedSources:
         (json['failedSources'] as Map?)?.map(
           (key, value) => MapEntry('$key', '$value'),
