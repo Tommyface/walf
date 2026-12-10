@@ -29,23 +29,10 @@ func (d *Downloader) providerBaseURL(source string) string {
 		}
 	}
 	var configured, fallback string
-	switch source {
-	case sourceHuangguoAI:
-		configured, fallback = d.cfg.HuangguoAIURL, huangguoAIBaseURL
-	case sourceHuangguoVideo:
-		configured, fallback = d.cfg.HuangguoVideoURL, huangguoVideoBaseURL
-	case sourceHuangdou:
-		configured, fallback = d.cfg.HuangdouURL, huangdouBaseURL
-	case sourceYeguo:
-		configured, fallback = d.cfg.YeguoURL, yeguoBaseURL
-	case sourceDSD:
-		configured, fallback = d.cfg.DSDURL, dsdBaseURL
-	case sourceHuangguoMain:
-		fallback = "https://falpius.com"
-	case sourceHuangguoSelected, sourceHuangguoWelfare:
-		fallback = portalOrigin(source)
-	default:
-		fallback = "https://d2pypzndaqisk.cloudfront.net"
+	if spec, ok := providerBaseURLTable[source]; ok {
+		configured, fallback = spec.configured(d), spec.fallback(source)
+	} else {
+		fallback = legacyCloudFrontBaseURL
 	}
 	return strings.TrimRight(firstNonEmpty(configured, fallback), "/")
 }
@@ -99,7 +86,7 @@ func providerSourceForURL(raw string) string {
 
 func (d *Downloader) providerURLCandidates(raw string) []string {
 	source := providerSourceForURL(raw)
-	if source == "" || source == sourceHuangju || source == sourceYeguo {
+	if noMirrorFailover[source] {
 		return []string{raw}
 	}
 	parsed, _ := url.Parse(raw)
