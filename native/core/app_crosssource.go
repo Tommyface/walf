@@ -61,44 +61,6 @@ func moduleCrossSourceOrder() []string {
 	return out
 }
 
-// crossSourceSearch 用各站源自己的搜索入口。返回空表示该源搜不到。
-func (d *Downloader) crossSourceSearch(ctx context.Context, source, query string) ([]Drama, error) {
-	switch source {
-	case sourceYeguo:
-		items, _, err := d.fetchYeguoCatalogPage(ctx, 1, "", query)
-		return items, err
-	case sourceDSD:
-		items, _, err := d.fetchDSDCatalogPage(ctx, 1, "", query)
-		return items, err
-	default:
-		// 已安装的 JS 站源模块。
-		if moduleSource(source) != nil {
-			items, _, err := d.moduleCatalog(ctx, source, 1, "", query)
-			return items, err
-		}
-	case sourceHuangdou:
-		// 黄豆没有独立搜索接口，用搜索榜结果在本地按标题过滤。
-		client := newHuangdouAPIClient(d)
-		var decoded any
-		if err := client.call(ctx, "/drama/rank", map[string]any{"tab": "search", "page": "1"}, &decoded); err != nil {
-			return nil, err
-		}
-		needle := hongguoSearchText(query)
-		var out []Drama
-		for _, row := range huangdouList(decoded) {
-			drama := huangdouDramaFromMap(row)
-			if drama.ID == "" {
-				continue
-			}
-			if strings.Contains(hongguoSearchText(drama.DisplayTitle()), needle) {
-				out = append(out, drama)
-			}
-		}
-		return out, nil
-	}
-	return nil, nil
-}
-
 // crossSourceQueries 生成搜索变体：站点对全角标点处理不一致，
 // 用原串、去标点串、以及去标点后的前 4/6 字依次尝试，命中即停。
 func crossSourceQueries(title string) []string {
