@@ -49,10 +49,11 @@ func TestIPCInternalActionsAreRegistered(t *testing.T) {
 
 // TestIPCInternalActionsDoNotGrow 内部动作清单只减不增（S6 的收敛目标）。
 func TestIPCInternalActionsDoNotGrow(t *testing.T) {
-	// S6 已完成 module（4）/ download（6）/ catalogCache（5）/
-	// sourceJob（4）/ cover（2：cover+prepareCover）门面，
-	// 共 21 个迁出内部面，上限 53 → 32。
-	const allowed = 32
+	// S6 已完成 module（4）/ download（6）/ catalogCache（5）/ sourceJob（4）/
+	// cover（2）/ 冗余别名（8：metadata resolve fallback cancelPlayback
+	// release aggregateCatalog aggregateCached aggregateSources），
+	// 共 29 个迁出内部面，上限 53 → 24。
+	const allowed = 24
 	if got := len(IPCInternalActions()); got > allowed {
 		t.Fatalf("内部动作 %d 个，超过上限 %d——新功能请走门面动作", got, allowed)
 	}
