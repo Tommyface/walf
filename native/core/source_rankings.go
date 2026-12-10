@@ -2,6 +2,8 @@ package core
 
 import (
 	"context"
+	"errors"
+	"strconv"
 	"strings"
 )
 
@@ -46,4 +48,42 @@ var rankingCategoryFixers = map[string]func(d *Downloader, ctx context.Context, 
 // rankingSinglePageOnly 表示该源的榜单接口不支持翻页，HasMore 恒为 false。
 var rankingSinglePageOnly = map[string]bool{
 	sourceDSD: true,
+}
+
+// rankingPageFunc 抓取榜单的某一页。
+type rankingPageFunc func(d *Downloader, ctx context.Context, board rankingBoard, page int) (rankingPage, error)
+
+// rankingPageTable 取代 fetchRankingPage 里的按源 switch。
+var rankingPageTable = map[string]rankingPageFunc{
+	sourceHongguo: func(d *Downloader, ctx context.Context, board rankingBoard, page int) (rankingPage, error) {
+		return d.fetchHongguoRankingPage(ctx, board, page)
+	},
+	sourceHuangdou: func(d *Downloader, ctx context.Context, board rankingBoard, page int) (rankingPage, error) {
+		var decoded any
+		err := newHuangdouAPIClient(d).call(ctx, "/drama/rank", map[string]any{"tab": board.upstreamKey, "page": strconv.Itoa(page)}, &decoded)
+		if err != nil {
+			return rankingPage{}, err
+		}
+		return parseHuangdouRanking(decoded, page)
+	},
+	sourceHuangguoAI: func(d *Downloader, ctx context.Context, board rankingBoard, page int) (rankingPage, error) {
+		if page != 1 {
+			return rankingPage{}, errors.New("该榜单只有一页")
+		}
+		pageURL := d.providerBaseURL(sourceHuangguoAI) + "/ranks/" + board.path + "/"
+		body, err := d.fetchProviderText(ctx, pageURL, d.providerBaseURL(sourceHuangguoAI)+"/")
+		if err != nil {
+			return rankingPage{}, err
+		}
+		return parseHuangguoRanking(body, board)
+	},
+	sourceHuangju: func(d *Downloader, ctx context.Context, board rankingBoard, page int) (rankingPage, error) {
+		return d.fetchCatalogRankingPage(ctx, board, page)
+	},
+	sourceYeguo: func(d *Downloader, ctx context.Context, board rankingBoard, page int) (rankingPage, error) {
+		return d.fetchCatalogRankingPage(ctx, board, page)
+	},
+	sourceDSD: func(d *Downloader, ctx context.Context, board rankingBoard, page int) (rankingPage, error) {
+		return d.fetchCatalogRankingPage(ctx, board, page)
+	},
 }
