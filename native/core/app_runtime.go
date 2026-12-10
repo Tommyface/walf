@@ -503,6 +503,33 @@ func nativeDispatch(input nativeInput) (any, error) {
 	case "cancelRead":
 		engine.cancelRead(input)
 		return true, nil
+	// 发现门面（S6）：推荐 / 榜单 / 搜索建议，都是「发现内容」的入口。
+	case "ranking":
+		switch strings.ToLower(strings.TrimSpace(input.Stage)) {
+		case "recommend":
+			return engine.nativeRecommendations(ctx, input)
+		case "recommendcached":
+			return engine.cachedRecommendations(input.Category)
+		case "boards":
+			boards := []rankingBoard{}
+			for _, board := range rankingBoards {
+				// 退役内置源与无榜单实现能力的源都不下发，避免点了没内容。
+				if isRetiredSource(board.Source) || !nativeSourceAvailable(board.Source) ||
+					!nativeRankingBoardSupported(board) {
+					continue
+				}
+				boards = append(boards, board)
+			}
+			boards = engine.cachedModuleRankingBoards(boards)
+			return map[string]any{"items": boards}, nil
+		case "page", "":
+			return engine.nativeRanking(ctx, input)
+		case "suggest":
+			items, err := engine.suggestions(ctx, input.Query)
+			return map[string]any{"items": items}, err
+		default:
+			return nil, errors.New("发现操作无效")
+		}
 	case "recommendations":
 		return engine.nativeRecommendations(ctx, input)
 	case "cachedRecommendations":
