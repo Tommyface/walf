@@ -39,6 +39,10 @@ extension DetailRoutes on _DetailScreenState {
             ),
           ],
         ),
+        if (_shortageHint(sorted) case final hint?) ...[
+          const SizedBox(height: 8),
+          _ShortageBar(text: hint),
+        ],
         const SizedBox(height: 10),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -59,6 +63,26 @@ extension DetailRoutes on _DetailScreenState {
         ),
       ],
     );
+  }
+
+  /// 缺集提示：「A站缺第 7 集，点击后自动换到 C 站」。
+  ///
+  /// 只在「当前源集数少于最佳源」且「有更好的源可切」时出现。
+  /// 设计稿这条提示的价值在于：用户点进第 7 集发现播不了之前，
+  /// 先告诉他「这一集去别的源」——省掉一次失败点击。
+  ///
+  /// 不显示的情况：所有源集数一致（没缺）、当前源已是最佳（没得换）。
+  String? _shortageHint(List<AggregatedSource> sorted) {
+    if (sorted.length < 2) return null;
+    final current = (_detail?.drama ?? widget.drama).source;
+    final mine = sorted.where((r) => r.source == current).firstOrNull;
+    if (mine == null) return null;
+    final best = sorted.first;
+    if (best.source == current) return null;
+    if (best.episodes <= mine.episodes) return null;
+    final gap = best.episodes - mine.episodes;
+    return '${SourceSite.byId(current).name} 少 $gap 集，'
+        '点击后自动换到 ${SourceSite.byId(best.source).name}';
   }
 
   String _routeLabel(AggregatedSource route) {
@@ -117,6 +141,43 @@ class _RoutePill extends StatelessWidget {
             fontWeight: active ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 缺集提示条。
+///
+/// 用 `warn` 描边 + `warn` 文字，不用填充底：这是「提示」不是「警告」，
+/// 用户本来就能正常看其它集，填充色会显得像出错。
+class _ShortageBar extends StatelessWidget {
+  const _ShortageBar({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: WeftTokens.warn.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: 14,
+            color: WeftTokens.warn,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: WeftType.label.copyWith(color: WeftTokens.warn),
+            ),
+          ),
+        ],
       ),
     );
   }
