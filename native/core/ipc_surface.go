@@ -17,7 +17,9 @@ import "strings"
 // 让「哪些还在门面之外」这件事可被测试统计，而不是靠人记。
 
 // ipcFacadeActions 是 Flutter 唯一应该调用的动作。
-var ipcFacadeActions = []string{"catalog", "detail", "stream", "aggregate", "module", "download"}
+var ipcFacadeActions = []string{
+	"catalog", "detail", "stream", "aggregate", "module", "download", "catalogCache",
+}
 
 // ipcInternalActions 是仍然暴露、但视为内部实现的动作。
 // 每一条都应在后续阶段被门面取代；测试会锁住「只减不增」。
@@ -27,12 +29,12 @@ var ipcInternalActions = []string{
 	"resourceSettings", "saveResourceSettings", "preload",
 	"prepareHandoff", "danmaku", "cancelRead", "recommendations",
 	"cachedRecommendations", "rankingBoards", "rankings", "suggestions",
-	"storage", "workLease", "localPlayback", "cachedMany", "cached",
+	"storage", "workLease", "localPlayback",
 	"categories", "sourceStatus", "sourceStatuses", "sourceJob", "cancelSourceJob",
 	"cover", "prepareCover", "probeSources", "warmCatalogs",
 	"crossSource",
-	"aggregateCatalog", "aggregateCached", "aggregateSources", "catalogSnapshotInfo",
-	"flushCatalog", "syncCatalogSnapshot", "metadata", "resolve", "fallback",
+	"aggregateCatalog", "aggregateCached", "aggregateSources",
+	"metadata", "resolve", "fallback",
 	"cancelPlayback", "release",
 }
 
@@ -45,6 +47,7 @@ var ipcLegacyActions = []string{
 	"modules", "installModule", "installFromRegistry", "removeModule",
 	"downloads", "enqueueDownloads", "controlDownloads",
 	"controlDownloadBatch", "moveDownloads", "downloadDirectory",
+	"cached", "cachedMany", "catalogSnapshotInfo", "flushCatalog", "syncCatalogSnapshot",
 }
 
 // IPCLegacyActions 返回已迁完但仍保留兼容的动作清单。
