@@ -4,6 +4,7 @@ import '../../data/background_downloads.dart';
 import '../../data/core_bridge.dart';
 import '../../data/diary_service.dart';
 import '../../data/local/local_store.dart';
+import '../../ui/components/section_header.dart';
 import '../../ui/components/widgets.dart';
 import '../../state/async_action.dart';
 import '../../ui/theme/app_theme.dart';
