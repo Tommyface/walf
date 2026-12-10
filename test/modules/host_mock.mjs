@@ -2,7 +2,7 @@
  * 由 `scripts/gen_host_mock.py` 生成，不要手改。
  *
  * 能力集取自 `native/core/module_host.go` 与 `module_compat.go` 的注册名，
- * 共 44 项。手写 mock 一定会漏，漏一个就让模块抛 `host.xxx is not a function`，
+ * 共 45 项。手写 mock 一定会漏，漏一个就让模块抛 `host.xxx is not a function`，
  * 看起来像模块缺陷，实际是测试环境不全。
  */
 import crypto from 'node:crypto';
@@ -45,6 +45,7 @@ export function makeHost(source) {
     parseUrl: (url) => { try { const u = new URL(url); return { scheme: u.protocol.replace(':', ''), host: u.hostname, port: u.port, path: u.pathname, query: u.search }; } catch { return null; } },
     preferredSite: () => '',
     prepareWebMedia: (task) => task,
+    preserveIntegers: (value) => value,
     randomBytes: (size) => Array.from(Buffer.alloc(size ?? 16, 1)),
     resolveDNS: () => [],
     resolveUrl: (base, rel) => { try { return new URL(rel, base).href; } catch { return ''; } },
@@ -59,6 +60,39 @@ export function makeHost(source) {
     utf8: (data) => Array.from(Buffer.from(String(data), 'utf8')),
     utf8Decode: (data) => Buffer.from(Array.from(data ?? []), 'utf8'),
     utf8Encode: (data) => Array.from(Buffer.from(String(data), 'utf8')),
+    console: {
+      log: () => {},
+    },
+    crypto: {
+      md5: (data) => crypto.createHash('md5').update(String(data), 'utf8').digest('hex'),
+      sha1: (data) => crypto.createHash('sha1').update(String(data), 'utf8').digest('hex'),
+      sha256: (data) => crypto.createHash('sha256').update(String(data), 'utf8').digest('hex'),
+      hmacSha256: (key, data) =>
+        crypto.createHmac('sha256', String(key)).update(String(data)).digest('hex'),
+      hkdfSha256: () => Buffer.alloc(32, 2).toString('hex'),
+      randomBytes: (size) => Array.from(Buffer.alloc(size ?? 16, 1)),
+      aesCbcEncrypt: (key, iv, data) => data,
+      aesCbcDecrypt: (key, iv, data) => data,
+      aesGcmSeal: (key, iv, data) => data,
+      aesGcmOpen: (key, iv, data) => data,
+      ecdhP256KeyPair: () => ({ privateKey: '', publicKey: '' }),
+      ecdhP256: () => '',
+    },
+    parse: {
+      json: (text) => JSON.parse(String(text)),
+      match: (input, pattern) => {
+        const found = new RegExp(pattern).exec(String(input));
+        return found ? found[0] : '';
+      },
+      all: (input, pattern) => String(input).match(new RegExp(pattern, 'g')) ?? [],
+      text: (input) =>
+        String(input)
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .trim(),
+    },
   };
 }
 
@@ -72,7 +106,9 @@ export const hostCapabilityNames = [
   'bytes',
   'cacheGet',
   'cacheSet',
+  'console',
   'coverAllowed',
+  'crypto',
   'ecdhP256',
   'ecdhP256KeyPair',
   'exclusive',
@@ -89,10 +125,12 @@ export const hostCapabilityNames = [
   'loadState',
   'log',
   'md5',
+  'parse',
   'parseHtml',
   'parseUrl',
   'preferredSite',
   'prepareWebMedia',
+  'preserveIntegers',
   'randomBytes',
   'resolveDNS',
   'resolveUrl',
