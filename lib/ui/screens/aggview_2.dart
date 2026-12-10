@@ -57,6 +57,22 @@ extension Aggview2 on _AggregatedHomeViewState {
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
+            // 搜索进度：Go 侧在聚合时统计「成功返回的源数 / 总源数」。
+            // 只在有搜索词时显示——浏览目录时用户不关心这个数字。
+            if (widget.query.isNotEmpty &&
+                _state.totalSources > 0 &&
+                !_state.loading)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(padding, 6, padding, 0),
+                  child: Text(
+                    '${_state.succeededSources}/${_state.totalSources} 个源已返回',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
             if (_warning.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
