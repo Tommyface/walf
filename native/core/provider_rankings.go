@@ -84,7 +84,7 @@ func cloneRankingPage(page rankingPage) rankingPage {
 }
 
 func singlePageRankingBoard(board rankingBoard) bool {
-	return board.Source == sourceHuangguoAI || board.Source == sourceDSD
+	return singlePageRankingBoards[board.Source]
 }
 
 // nativeRankingBoardSupported 判断该榜单的站源在当前构建里有没有真实抓取实现。
@@ -285,31 +285,19 @@ func (d *Downloader) fetchCatalogRankingPage(ctx context.Context, board rankingB
 		return rankingPage{}, errors.New("该榜单只有一页")
 	}
 	category := board.path
-	if board.Source == sourceYeguo && category == "recommend" {
-		category = ""
-		categories, err := d.fetchYeguoCategories(ctx)
-		if err == nil {
-			for _, item := range categories {
-				if strings.HasPrefix(item.ID, "recommend:") {
-					category = item.ID
-					break
-				}
-			}
-		}
+	if fix, ok := rankingCategoryFixers[board.Source]; ok {
+		category = fix(d, ctx, category)
 	}
 	var items []Drama
 	var more bool
 	var err error
-	switch board.Source {
-	case sourceYeguo:
-		items, more, err = d.fetchYeguoCatalogPage(ctx, page, category, "")
-	case sourceDSD:
-		items, more, err = d.fetchDSDCatalogPage(ctx, page, category, "")
+	if fetch, ok := rankingCatalogTable[board.Source]; ok {
+		items, more, err = fetch(d, ctx, board.Source, page, category)
 	}
 	if err != nil {
 		return rankingPage{}, err
 	}
-	if board.Source == sourceDSD {
+	if rankingSinglePageOnly[board.Source] {
 		more = false
 	}
 	result := rankingPage{Items: make([]rankingItem, 0, len(items)), HasMore: more}
