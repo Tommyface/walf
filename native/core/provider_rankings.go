@@ -176,31 +176,10 @@ func (d *Downloader) fetchRankingPage(ctx context.Context, board rankingBoard, p
 	if moduleTakesOver(board.Source) {
 		return d.fetchModuleRankingPage(ctx, board, page)
 	}
-	switch board.Source {
-	case sourceHongguo:
-		return d.fetchHongguoRankingPage(ctx, board, page)
-	case sourceHuangdou:
-		var decoded any
-		err := newHuangdouAPIClient(d).call(ctx, "/drama/rank", map[string]any{"tab": board.upstreamKey, "page": strconv.Itoa(page)}, &decoded)
-		if err != nil {
-			return rankingPage{}, err
-		}
-		return parseHuangdouRanking(decoded, page)
-	case sourceHuangguoAI:
-		if page != 1 {
-			return rankingPage{}, errors.New("该榜单只有一页")
-		}
-		pageURL := d.providerBaseURL(sourceHuangguoAI) + "/ranks/" + board.path + "/"
-		body, err := d.fetchProviderText(ctx, pageURL, d.providerBaseURL(sourceHuangguoAI)+"/")
-		if err != nil {
-			return rankingPage{}, err
-		}
-		return parseHuangguoRanking(body, board)
-	case sourceHuangju, sourceYeguo, sourceDSD:
-		return d.fetchCatalogRankingPage(ctx, board, page)
-	default:
-		return rankingPage{}, fmt.Errorf("不支持的榜单站源 %s", board.Source)
+	if fetch, ok := rankingPageTable[board.Source]; ok {
+		return fetch(d, ctx, board, page)
 	}
+	return rankingPage{}, fmt.Errorf("不支持的榜单站源 %s", board.Source)
 }
 
 // fetchModuleRankingPage 用模块的目录能力实现榜单：模块分类里带「榜」的
