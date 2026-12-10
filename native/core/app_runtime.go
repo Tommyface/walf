@@ -573,6 +573,30 @@ func nativeDispatch(input nativeInput) (any, error) {
 		return engine.prepareCover(ctx, input.Drama)
 	case "modules":
 		return map[string]any{"items": engine.listModules()}, nil
+	// ---- 模块门面（S6）----
+	// 四个模块管理动作合进一个入口：list / install / installRegistry / remove。
+	// 旧 action 保留（modules / installModule / installFromRegistry / removeModule），
+	// 双跑一段时间再删——直接切会把已发布版本的前端打死。
+	case "module":
+		switch strings.ToLower(strings.TrimSpace(input.Stage)) {
+		case "list", "":
+			return map[string]any{"items": engine.listModules()}, nil
+		case "install":
+			status, err := engine.installModule(input.ModulePath)
+			return status, err
+		case "installregistry":
+			status, err := engine.InstallFromRegistry(registryInstallRequest{
+				RegistryURL:  input.RegistryURL,
+				ModuleID:     input.Source,
+				IncludeAdult: input.IncludeAdult,
+				Force:        input.Force,
+			})
+			return status, err
+		case "remove":
+			return true, engine.removeModule(input.Source)
+		default:
+			return nil, errors.New("模块操作无效")
+		}
 	case "shadow":
 		if input.Command == "list" || input.Source == "" {
 			return map[string]any{"modes": shadowModes()}, nil
