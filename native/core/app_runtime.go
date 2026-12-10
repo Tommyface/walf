@@ -670,6 +670,18 @@ func nativeDispatch(input nativeInput) (any, error) {
 		}
 		setShadowMode(input.Source, input.Command)
 		return map[string]any{"source": input.Source, "mode": input.Command, "modes": shadowModes()}, nil
+	// 源批量操作门面（S6）：probe / warm 都是「对一组源执行某操作」。
+	case "sourceBatch":
+		switch strings.ToLower(strings.TrimSpace(input.Stage)) {
+		case "probe":
+			items := engine.probeSources(ctx, input.Sources, input.Force)
+			return map[string]any{"items": items}, nil
+		case "warm":
+			items := engine.warmCatalogs(ctx, input.Sources, input.Force)
+			return map[string]any{"items": items}, nil
+		default:
+			return nil, errors.New("源批量操作无效")
+		}
 	case "probeSources":
 		items := engine.probeSources(ctx, input.Sources, input.Force)
 		return map[string]any{"items": items}, nil
