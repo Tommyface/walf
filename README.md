@@ -57,6 +57,45 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S6 收敛第六批 · 冗余别名清理
+
+APK：`weft-1.6.0+69-arm64-v8a.apk`（34.2 MB，sha256 已记录，签名一致）
+
+### 这批和前五批不同：不新增门面，清冗余别名
+
+扫剩余 32 个时发现 8 个 action 已被现有门面**完整覆盖**，只是一直没从内部清单摘掉：
+
+| 冗余 action | 已被谁覆盖 |
+|---|---|
+| `resolve` / `fallback` | `stream` 门面（default / stage=fallback） |
+| `metadata` | `detail` 门面（本批加 stage=metadata） |
+| `cancelPlayback` / `release` | `stream` 门面（本批加 stage=cancel/release） |
+| `aggregateCatalog` / `aggregateCached` / `aggregateSources` | `aggregate` 门面 |
+
+Flutter 侧只有 3 个还在用（`metadata` / `cancelPlayback` / `release`），其余 5 个零调用。
+
+改法：给 `detail` / `stream` 门面补三个 stage，三个在用的构造器改门面，8 个全部移入兼容表。
+
+### 数字
+
+| 指标 | 上批后 | 本批后 |
+|---|---:|---:|
+| 门面动作 | 9 | 9（未增加，只补 stage） |
+| 内部 action | 32 | **24**（-8） |
+| 兼容 action | 19 | 27 |
+
+测试上限 32 → 24。
+
+### 验证
+
+```
+五项静态门：全过
+go vet ./core/：OK
+go test 目标集：ok 1.316s
+CI assembleRelease：success
+签名：一致
+```
+
 ## S6 收敛第五批 · cover 门面
 
 APK：`weft-1.5.8+67-arm64-v8a.apk`（34.2 MB，sha256 `fe1a4636e9115561…`，签名一致）
