@@ -490,14 +490,16 @@ func (engine *nativeEngine) saveCatalogShards(force bool) error {
 		}
 		updated[safeShardName(source)] = written
 	}
-	if err := writeCatalogShardIndex(directory, updated); err != nil && firstErr == nil {
-		firstErr = err
-	}
-	// 清理长期不再更新的分片（例如源被删除后残留的目录）。
+	// 先按总量做 LRU 淘汰，再按保留期清理，最后落索引——顺序反了会把刚淘汰的键写回索引。
 	keep := make(map[string]bool, len(engine.catalogs))
 	for source := range engine.catalogs {
 		keep[safeShardName(source)] = true
 	}
+	updated, _ = enforceCatalogShardBudget(directory, updated, keep, catalogShardBudgetBytes)
+	if err := writeCatalogShardIndex(directory, updated); err != nil && firstErr == nil {
+		firstErr = err
+	}
+	// 清理长期不再更新的分片（例如源被删除后残留的目录）。
 	pruneCatalogShards(directory, keep, 30*24*time.Hour)
 	return firstErr
 }
