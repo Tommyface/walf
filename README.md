@@ -57,6 +57,72 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S2 第二批 · 观测产出与下架建议报告
+
+版本 `1.7.13+92`。上一批把 health 块的**消费侧**做完，这批补**生产侧**：
+谁去观测、怎么折算、谁给下架建议。
+
+### 链路
+
+```
+probe_modules.py --health-out ../modules/health-observed.json   # 探测 → 原始观测
+health_report.py ../modules/health-observed.json --args         # 观测 → 建议 + 落地命令
+build_registry.py … --health ../modules/health-observed.json    # 观测 → 清单 health
+```
+
+三段的职责边界：探测只写**原始数字**（成功率、延迟、连续失败天数、时间戳），
+结论一律由 `registry_health.verdict_for` 算，避免两处规则漂移；
+报告只**建议**，真正的 `--state X=retired` 要人签字执行。
+
+### 一个必须修正的口径错误
+
+第一版把 `failureDays` 写成「每次探测失败就 +1」，跑一次就变成 3 天——
+连续失败**天数**被算成了探测**次数**。修正为：同一天重复探测不累加，跨天才 +1。
+实测前后对比：
+
+| 版本 | 12 个失败源的 failureDays |
+|---|---|
+| 修正前 | 3 |
+| 修正后 | 1 |
+
+这个错误会直接把「今天刚挂」误判成「连续挂三天」，7 天阈值就形同虚设。
+
+### 真实观测结果（本机网络）
+
+25 个模块，13 正常 / 12 失败（blocked 11 + unknown 2 归入失败侧）。
+
+| 结论 | 数量 | 说明 |
+|---|---:|---|
+| 正常 | 13 | faguo、guipian、hanxiaoquan、hema、hongguo、huaguo、huangguo-selected、huangguo-welfare、jcydm、jinpai、mxdm、wangguo、wuguo |
+| 降级 | 12 | 全部 `successRate=0`、`failureDays=1` |
+| 建议下架 | 0 | 还没有任何源达到「连续 7 天」阈值 |
+
+**这份观测没有写进发布清单**：本机对 11 个站点的阻断是本地网络环境问题，
+不是那些源真的坏了。把 `successRate=0` 灌进 registry 会让所有用户在界面上看到
+「降级」，属于拿错误证据改产品行为。观测文件留在 `modules/health-observed.json`
+作为本机证据，清单仍是 `unknown`。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 观测模块 | 25 |
+| 探测耗时 | 约 100 秒（每站 12 秒上限） |
+| 新增文件 | 1（health_report.py） |
+| 修改文件 | 1（probe_modules.py） |
+
+### 验证
+
+```
+python3 scripts/probe_modules.py --health-out ../modules/health-observed.json
+                                  25 条写入，建议下架 0 个，降级 12 个
+python3 scripts/health_report.py ../modules/health-observed.json --args
+                                  表 + 落地命令，exit 0
+python3 -c "import probe_modules; probe_modules.observe(...)"
+                                  同日不累加 / 跨天 +1 / 成功清零 三例通过
+python3 scripts/check_registry.py 三方一致
+```
+
 ## S2 第一批 · 清单 schema2 的 health 块与下架判定
 
 版本 `1.7.12+91`。S7 剩下三个源都不可达（阻断 / 302 空壳 / DNS 失败），
@@ -113,6 +179,11 @@ go test ./core/ -run 'TestModule|TestRegistry|TestSourceRegistry|TestIPC|TestCat
 
 清单里那条 `health` 是默认值（`verdict: unknown`），因为还没有任何运行时观测：
 probe 侧把结果写进观测文件后，`--health` 才会变成真实数字。这一步没有编数据。
+
+### 出包
+
+CI run `48706100705`：`checks` / `android (weft)` / `release` 全 success，artifact `16485285210`。
+本机下载在 5.5 MB 处 `exit 56` 中断，产物未落地（连续第四轮，Azure 分块传输不稳）。
 
 ## S7 第三批 · 黄果视频站源模块（卡片页解析）
 
