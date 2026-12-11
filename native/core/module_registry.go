@@ -35,6 +35,83 @@ type moduleRegistryEntry struct {
 	Reason        string `json:"reason"`
 	MinAppVersion string `json:"minAppVersion"`
 	ReplacedBy    string `json:"replacedBy"`
+
+	// schema 2 的健康度观测。缺失表示这份清单还没跑过观测，按 unknown 处理。
+	Health *moduleRegistryHealth `json:"health"`
+}
+
+// moduleRegistryHealth 是清单里的健康度块，口径与 scripts/registry_health.py 一致：
+// 连续 7 天成功率低于 20% 才建议下架，偶发失败只降级不建议。
+type moduleRegistryHealth struct {
+	SuccessRate  *float64 `json:"successRate"`
+	AvgLatencyMs *int64   `json:"avgLatencyMs"`
+	CheckedAt    string   `json:"checkedAt"`
+	FailureDays  int      `json:"failureDays"`
+	Verdict      string   `json:"verdict"`
+}
+
+const (
+	registryHealthRetireDays  = 7
+	registryHealthRetireRate  = 0.20
+	registryHealthDegradeRate = 0.60
+)
+
+// ExpectedVerdict 按观测值复算结论，用于校验清单写的 verdict 与数字是否自洽。
+func (health *moduleRegistryHealth) ExpectedVerdict() string {
+	if health == nil {
+		return "unknown"
+	}
+	if health.SuccessRate == nil {
+		if health.FailureDays >= registryHealthRetireDays {
+			return "retired_suggested"
+		}
+		return "unknown"
+	}
+	if health.FailureDays >= registryHealthRetireDays && *health.SuccessRate < registryHealthRetireRate {
+		return "retired_suggested"
+	}
+	if *health.SuccessRate < registryHealthDegradeRate {
+		return "degraded"
+	}
+	return "healthy"
+}
+
+// SuggestsRetire 表示该源已达到建议下架的条件，仍可安装但应在界面上提示。
+func (entry moduleRegistryEntry) SuggestsRetire() bool {
+	return entry.ExpectedVerdict() == "retired_suggested"
+}
+
+// ExpectedVerdict 便于上层按条目取结论，避免直接读字段。
+func (entry moduleRegistryEntry) ExpectedVerdict() string {
+	return entry.Health.ExpectedVerdict()
+}
+
+// validate 校验健康度块。清单是安装入口，数字自洽性不能靠客户端猜。
+func (health *moduleRegistryHealth) validate(id string) error {
+	if health == nil {
+		return nil
+	}
+	if health.SuccessRate != nil && (*health.SuccessRate < 0 || *health.SuccessRate > 1) {
+		return fmt.Errorf("清单里的 %q health.successRate 必须在 0~1 之间", id)
+	}
+	if health.AvgLatencyMs != nil && *health.AvgLatencyMs < 0 {
+		return fmt.Errorf("清单里的 %q health.avgLatencyMs 不能为负", id)
+	}
+	if health.FailureDays < 0 || health.FailureDays > 3650 {
+		return fmt.Errorf("清单里的 %q health.failureDays 不合法：%d", id, health.FailureDays)
+	}
+	switch health.Verdict {
+	case "unknown", "healthy", "degraded", "retired_suggested":
+	default:
+		return fmt.Errorf("清单里的 %q health.verdict 不合法：%q", id, health.Verdict)
+	}
+	if expected := health.ExpectedVerdict(); expected != health.Verdict {
+		return fmt.Errorf("清单里的 %q health.verdict 与观测值不符（%s != %s）", id, health.Verdict, expected)
+	}
+	if len(health.CheckedAt) > 40 {
+		return fmt.Errorf("清单里的 %q health.checkedAt 过长", id)
+	}
+	return nil
 }
 
 // moduleRegistryList 是一份清单。
@@ -101,6 +178,9 @@ func ParseModuleRegistry(raw []byte) (*moduleRegistryList, error) {
 		}
 		if strings.TrimSpace(entry.ReplacedBy) != "" && !moduleIDPattern.MatchString(strings.ToLower(strings.TrimSpace(entry.ReplacedBy))) {
 			return nil, fmt.Errorf("清单里的 %q replacedBy 标识不合法", entry.ID)
+		}
+		if err := entry.Health.validate(entry.ID); err != nil {
+			return nil, err
 		}
 	}
 	sort.SliceStable(list.Entries, func(i, j int) bool { return list.Entries[i].ID < list.Entries[j].ID })
