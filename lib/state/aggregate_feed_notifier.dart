@@ -125,12 +125,17 @@ class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
         hasMore: result.hasMore,
         loading: false,
         loadingMore: false,
-        warning: warningText(result.failedSources),
+        // Go 侧的 stale 提示优先：它说明当前画面是旧快照，比失败源列表更重要。
+        warning: result.warning.isNotEmpty
+            ? result.warning
+            : warningText(result.failedSources),
         totalSources: result.totalSources,
         succeededSources: result.succeededSources,
       );
       if (result.partial && !more) {
-        unawaited(_refine(groupId, seq, sources, kind, query, adultView, warningText));
+        unawaited(
+          _refine(groupId, seq, sources, kind, query, adultView, warningText),
+        );
       }
     } catch (error) {
       if (!mounted || seq != _loadSeq) return;
