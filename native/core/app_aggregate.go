@@ -46,7 +46,12 @@ type nativeAggregateResult struct {
 	FailedSources map[string]string     `json:"failedSources,omitempty"`
 	Partial       bool                  `json:"partial,omitempty"`
 	Cached        bool                  `json:"cached,omitempty"`
-	GroupID       string                `json:"groupId,omitempty"`
+	// Stale 表示这批数据来自本地快照，后台正在刷新。
+	// 前端据此显示「正在更新」，而不是当成最新结果。
+	Stale bool `json:"stale,omitempty"`
+	// Warning 是给前端展示的一行提示（如「已显示本地快照，正在后台更新」）。
+	Warning string `json:"warning,omitempty"`
+	GroupID string `json:"groupId,omitempty"`
 	// SucceededSources 是「这次真的返回了内容」的源数量。
 	// 前端用它拼「4/5 个源已返回」——只说失败数不够：没失败但也可能是空目录，
 	// 用户看到「5/5 已返回」却发现列表短，会以为是应用吞了结果。
@@ -345,6 +350,19 @@ func (engine *nativeEngine) nativeAggregateCatalog(ctx context.Context, input na
 			}
 		}()
 	}
+	// stale-while-revalidate：第一页、无搜索、非补拉时，先用本地分源快照回一屏，
+	// 刷新交给后台。用户打开应用不该等网络，看到旧一版数据也比看转圈强。
+	if !input.Refine && input.Page <= 1 && strings.TrimSpace(input.Query) == "" &&
+		aggregateMode(input.Mode) == "refresh" {
+		stale := engine.nativeAggregateCached(input)
+		if len(stale.Items) > 0 {
+			engine.scheduleAggregateRefresh(input)
+			stale.Cached = true
+			stale.Stale = true
+			stale.Warning = joinNativeWarnings(stale.Warning, "已显示本地快照，正在后台更新")
+			return stale, nil
+		}
+	}
 	sources := input.Sources
 	if len(sources) == 0 {
 		sources = aggregateSourceIDs()
@@ -462,3 +480,29 @@ func (engine *nativeEngine) nativeAggregateCached(input nativeInput) nativeAggre
 	}
 	return result
 }
+
+// aggregateRefreshHook 让测试替换后台刷新动作。
+// 生产路径下为 nil，scheduleAggregateRefresh 会真的起一个 goroutine。
+var aggregateRefreshHook func(engine *nativeEngine, input nativeInput)
+
+// scheduleAggregateRefresh 在返回本地快照之后，后台拉一轮新数据。
+//
+// 强制 force + Refine：两个标记都会绕开结果缓存与快照短路，否则后台任务
+// 会立刻又命中同一份快照，永远刷不到新数据。
+func (engine *nativeEngine) scheduleAggregateRefresh(input nativeInput) {
+	if aggregateRefreshHook != nil {
+		aggregateRefreshHook(engine, input)
+		return
+	}
+	refresh := input
+	refresh.Mode = "force"
+	refresh.Refine = true
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), aggregateRefreshTimeout)
+		defer cancel()
+		_, _ = engine.nativeAggregateCatalog(ctx, refresh)
+	}()
+}
+
+// aggregateRefreshTimeout 是后台刷新一轮的上限：比单源 30 秒宽，但不会无限挂着。
+const aggregateRefreshTimeout = 90 * time.Second
