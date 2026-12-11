@@ -206,6 +206,8 @@ class AggregatePage {
     this.succeededSources = 0,
     this.failedSources = const {},
     this.partial = false,
+    this.stale = false,
+    this.warning = '',
     this.groupId = '',
   });
 
@@ -220,6 +222,12 @@ class AggregatePage {
   final int succeededSources;
   final Map<String, String> failedSources;
   final bool partial;
+
+  /// 这批数据来自本地快照，Go 侧已在后台刷新。
+  final bool stale;
+
+  /// Go 侧给前端展示的一行提示（如「已显示本地快照，正在后台更新」）。
+  final String warning;
   final String groupId;
 
   factory AggregatePage.fromJson(Map<String, dynamic> json) => AggregatePage(
@@ -237,6 +245,8 @@ class AggregatePage {
         ) ??
         const {},
     partial: json['partial'] == true,
+    stale: json['stale'] == true,
+    warning: json['warning'] as String? ?? '',
     groupId: json['groupId'] as String? ?? '',
   );
 }
