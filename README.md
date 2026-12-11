@@ -57,6 +57,63 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S2 第一批 · 清单 schema2 的 health 块与下架判定
+
+版本 `1.7.12+91`。S7 剩下三个源都不可达（阻断 / 302 空壳 / DNS 失败），
+所以转做能离线验证的 S2：数据驱动下架。
+
+### 判定口径（Python 与 Go 必须一致）
+
+```
+successRate 缺失 + failureDays >= 7          → retired_suggested
+failureDays >= 7 且 successRate < 0.20       → retired_suggested
+successRate < 0.60                           → degraded
+否则                                          → healthy
+没有观测样本                                   → unknown
+```
+
+`failureDays` 是**连续**失败天数，不是累计次数——偶发失败只降级，不上下架名单。
+建议下架**不等于禁止安装**：条目照常出现在清单里，只在界面上提示，避免因为观测误差
+把还能用的源一次性拿掉。
+
+### 做了什么
+
+| 位置 | 内容 |
+|---|---|
+| `scripts/registry_health.py` | 口径唯一实现：`default_health` / `verdict_for` / `normalize_health` / `load_health` / `check_entry` |
+| `build_registry.py` | 新增 `--health PATH`，把运行时观测合并进每条 entry；命中下架条件打印提醒（不自动改 state） |
+| `check_registry.py` | schema2 条目必须有 health 块，字段/范围/结论自洽性全查 |
+| `native/core/module_registry.go` | `moduleRegistryHealth` 结构 + `ExpectedVerdict()` / `SuggestsRetire()` + 解析期校验 |
+
+观测文件格式（`--health` 指向它，缺省则全部 `unknown`）：
+
+```json
+{"hongguo": {"successRate": 0.42, "avgLatencyMs": 1800, "checkedAt": "2026-12-11T02:00:00Z", "failureDays": 2}}
+```
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 清单条目 | 25（影视 20 / 成人 5），每条都带 health |
+| Python 判定用例 | 6 条全过 |
+| Go 用例 | 3 组 11 个断言全过 |
+| 新增文件 | 3（registry_health.py、Go 健康度测试、本段文档） |
+
+### 验证
+
+```
+python3 scripts/build_registry.py ../modules --out ../modules --base-url …      25 条写入
+python3 scripts/check_registry.py                                              三方一致
+go build ./... / go vet ./core/                                                通过
+go test ./core/ -run 'TestRegistryHealth'                                      11 项通过
+go test ./core/ -run 'TestModule|TestRegistry|TestSourceRegistry|TestIPC|TestCatalog|TestBuiltin|TestShadow'
+                                                                               ok 0.560s
+```
+
+清单里那条 `health` 是默认值（`verdict: unknown`），因为还没有任何运行时观测：
+probe 侧把结果写进观测文件后，`--health` 才会变成真实数字。这一步没有编数据。
+
 ## S7 第三批 · 黄果视频站源模块（卡片页解析）
 
 版本 `1.7.11+90`。
@@ -94,6 +151,13 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 | 模块数 | 24 → 25（影视 20） |
 | registry | 25 条，三方一致 |
 | 合成层 | 4 项通过 |
+
+### 出包
+
+CI run `48702139304`：`checks` / `android (weft)` / `release` 全 success，artifact `16481429832`。
+
+本机下载在 15.0 MB 处 `exit 28` 中断（连续第三轮出现），产物未落地。这批改动只有
+README、pubspec 与仓库外模块目录，`lib/`、`native/` 与 `1.7.10+89` 一致。
 
 ## S7 第二批 · 野果站源模块（接口链路移植，实测受线路阻断）
 
