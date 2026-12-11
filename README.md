@@ -57,6 +57,58 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S7 第二批 · 野果站源模块（接口链路移植，实测受线路阻断）
+
+版本 `1.7.10+89`。野果是六个待迁移源里唯一「探测正常」的，所以这批把它的接口链路整条搬进模块。
+
+### 接口链路（比黄果AI 复杂一个数量级）
+
+| 环节 | 做法 |
+|---|---|
+| 接口入口 | 站点页 `__NUXT_DATA__` 里 `apiBaseURL` 指向表中另一项，取该字符串 |
+| 密钥发现 | 入口是 `type="module"` 的 `_nuxt` 脚本，扫它的 `import {…} from` 列表，逐个取回来找 `version:'v0', mode:'CBC', padding:'Pkcs7'` 那段配置 |
+| 密钥编码 | 值可能是明文，也可能是 `49_50_51…` 这种逐字节十进制，两种都解 |
+| 请求 | 固定带 `bundleId/version/oauth_type/language/via/oauth_id/trace_id/token`；只有 `/api/home/contentOptions` 用 GET，其余 POST 表单 |
+| 响应校验 | `sign` = md5(hex(sha256(排序后的 `k=v&…` + signKey)))，`data` 里的空格要还原成 `+` |
+| 响应解码 | `data` 是字符串时用 AES-CBC(key, iv) 解密后去 PKCS7，再 JSON 解析 |
+
+失败时的降级：分类接口拿不到就返回三条静态分类（`theme:1` 都市、`theme:2` 古装、`recommend:1` 推荐），
+不让界面出现空分类栏；目录/详情/播放照常报可读错误。
+
+### 实测结论（重要）
+
+| 探测对象 | 结果 |
+|---|---|
+| `https://ygdj7.com/` | 200，14917 字节，但页面里没有 `__NUXT_DATA__`，只有 Base64 中转脚本 |
+| `https://analyze.buxefaex.cc/` | 000（连接直接断） |
+| 中转页解出的镜像 `https://a4fa.sllgrlci.cc/` | 200，标题「野果短剧」，页面里写死 `https://api1.cghhqca.cc` |
+| `https://api1.cghhqca.cc/api/home/contentOptions` | **000（接口主机被阻断）** |
+
+所以这批的诚实结论：模块代码完整、合成层与全量套件通过，但**真实链路没跑通**——
+入口站点换了架构（不再提供 `_nuxt` 配置脚本），新接口主机在本机网络不可达。
+不满足双跑对比条件，Go 分支继续保留。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 模块数 | 23 → 24（影视 19） |
+| 模块代码 | 约 330 行 JS，五导出全 async |
+| 合成层 | 4 项通过 |
+| 全量模块套件 | 失败套件 0 |
+| registry | 24 条，三方一致 |
+
+### 验证
+
+```
+python3 scripts/check_manifest.py ../modules/yeguo        通过
+node --test test/modules/yeguo/parse.test.mjs             4 项通过
+./scripts/verify_modules.sh                               失败套件 0
+python3 scripts/check_registry.py                          三方一致
+node /tmp/probe_module.mjs ../modules/yeguo               categories 3 条（兜底）
+                                                          catalogPage 线路不可用
+```
+
 ## S7 第一批 · 黄果AI 站源模块（建包与合成层通过）
 
 版本 `1.7.9+88`。S7 是逐源迁移：建 zip 模块 → 双跑对比 → 切白名单 → 删旧分支。
@@ -113,6 +165,17 @@ node --test test/modules/huangguoai/parse.test.mjs         4 项通过
 ./scripts/verify_modules.sh                                失败套件 0
 curl https://huangguoai.com/                               000（网络阻断）
 ```
+
+### 出包
+
+CI run `48685774739`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.7.9+88-arm64-v8a.apk` |
+| sha256 | `883a8c1a8f2b1e4a814fa5d68bb3af85c925df648bceed916b9402301fccd988` |
+| 签名 | 与固定密钥库一致（证书字节命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S5 收口批 · stale-while-revalidate
 
