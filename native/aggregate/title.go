@@ -58,6 +58,8 @@ var noisePatterns = []string{
 	`(?i)[（(]?\b(19|20)[0-9]{2}\b[)）]?年?`,
 	// 清晰度与载体
 	`(?i)(hd|bd|web-dl|webrip|bluray)`,
+	// 站点把「剧名 / 短剧海报」当后缀拼在标题后，不是剧名的一部分
+	`(剧名|短剧海报|海报|详情)$`,
 }
 
 // 标题末尾的副标题分隔符：只保留主标题参与比较。
@@ -455,25 +457,32 @@ var chineseDigit = map[rune]string{
 }
 
 // StripNoise 剥掉结构性噪声，得到「主标题」。
+//
+// 副标题不在这里截断：截断会把「精灵宝可梦：时拉比…」和「精灵宝可梦：梦幻…」
+// 压成同一个键「精灵宝可梦」，两部不同的剧场版被并成一张卡。
+// 分隔符统一成「：」保留在键里，让 Match 用「短键 + 分隔符」判定这是同一部的副标题写法。
 func StripNoise(title string) string {
 	out := strings.TrimSpace(title)
 	if out == "" {
 		return ""
+	}
+	for _, separator := range subtitleSeparators {
+		out = strings.ReplaceAll(out, separator, subtitleMarker)
 	}
 	for pass := 0; pass < 2; pass++ {
 		for _, pattern := range compiledNoise() {
 			out = pattern.ReplaceAllString(out, "")
 		}
 	}
-	// 副标题只在「主标题足够长」时截断，避免把「A：B」这类整体标题切坏。
-	for _, separator := range subtitleSeparators {
-		if index := strings.Index(out, separator); index >= 4 {
-			out = out[:index]
-			break
-		}
-	}
 	return strings.TrimSpace(out)
 }
+
+// subtitleMarker 是副标题分隔符在键里的统一形态，同时充当「此处是副标题」的标记。
+// Normalize 会丢弃所有非字母数字字符，唯独保留它——否则「A：B」和「A」的键
+// 都会变成「ab」「a」，副标题判定就失效了。
+const subtitleMarker = "："
+
+const subtitleMarkerRune = '：'
 
 // Normalize 做繁简、数字与字符集归一化。
 func Normalize(title string) string {
@@ -491,6 +500,11 @@ func Normalize(title string) string {
 			r -= 0xFEE0
 		}
 		r = unicode.ToLower(r)
+		// 全角「：」在前一步已折成半角「:」，这里两种形态都要认。
+		if r == subtitleMarkerRune || r == ':' {
+			builder.WriteRune(subtitleMarkerRune)
+			continue
+		}
 		if unicode.IsLetter(r) || unicode.IsDigit(r) {
 			builder.WriteRune(r)
 		}
@@ -500,7 +514,7 @@ func Normalize(title string) string {
 
 // genericPattern 匹配不是剧名的占位标题：时间标记、状态词、纯数字等。
 // 这类文本被多源共用，若参与同名合并会把无关条目聚成一张卡。
-var genericPattern = regexp.MustCompile(`^(?:[0-9]+(?:个月|天|小时|分钟|年|月|周)[前后]?|全部|所有|完结|全集|大结局|预告|花絮|正在更新|暂无标题|未知|默认|更多|其他|热播|推荐|精选|_count\b.*)$`)
+var genericPattern = regexp.MustCompile(`^(?:[0-9]+(?:个月|天|小时|分钟|年|月|周)[前后]?|第?[0-9]+[集话期]|全部|所有|完结|全集|大结局|预告|花絮|正在更新|暂无标题|未知|默认|更多|其他|热播|推荐|精选|_count\b.*)$`)
 
 // IsGeneric 判断标题是否是不能作为聚合键的占位文本。
 func IsGeneric(title string) bool {
@@ -524,9 +538,10 @@ func Match(left, right string) bool {
 	if left == right {
 		return true
 	}
-	// 中文剧名里一字之差常是另一部（修仙/修神）。长度相同且只有一个 rune 不同时，
-	// 直接否决，避免 Jaro-Winkler 对长字符串的高分把这类误判放过去。
-	if len([]rune(left)) == len([]rune(right)) && len([]rune(left)) <= 12 {
+	// 一字之差常是另一部（修仙/修神、前篇/后篇、ZEZTZ/ZZZ）。
+	// 等长且只差一个 rune 时直接否决，不设长度上限：真实语料里
+	// 「IDOLiSH7…剧场总集篇前篇 / 后篇」有 14 个字，被长度上限放过而误合并。
+	if len([]rune(left)) == len([]rune(right)) {
 		diff := 0
 		ar, br := []rune(left), []rune(right)
 		for i := range ar {
@@ -541,6 +556,12 @@ func Match(left, right string) bool {
 			return false
 		}
 	}
+	// 副标题变体：长键恰好是「短键 + 副标题标记 + 内容」时判为同一部。
+	// 这一步必须排在长度守卫之前——副标题会让长度差超过 0.4 的阈值，
+	// 而这类差异是同一部剧的包装差别，不是另一部作品。
+	if strings.HasPrefix(left, right+subtitleMarker) || strings.HasPrefix(right, left+subtitleMarker) {
+		return true
+	}
 	// 长度差过大直接否决，避免「短标题被长标题包含」时的误合并。
 	short, long := left, right
 	if len(short) > len(long) {
@@ -550,8 +571,11 @@ func Match(left, right string) bool {
 		return false
 	}
 	// 前缀追加守卫：一个键是另一个的真前缀时判为不同作品。
-	// 同一部剧的写法差异（季数、画质、字幕、副标题）在 StripNoise / Normalize
-	// 阶段就抹平了；走到这里还多出一截内容的，通常是「秘史」「外传」这类另一部。
+	// 同一部剧的写法差异（季数、画质、字幕）在 StripNoise / Normalize 阶段就抹平了；
+	// 走到这里还多出一截内容的，通常是「秘史」「外传」这类另一部。
+	//
+	// 唯一例外是副标题：长键以「短键 + 副标题分隔符」开头时，
+	// 「总裁夫人：家族的秘密」和「总裁夫人」按设计是同一部。
 	if strings.HasPrefix(long, short) {
 		return false
 	}
