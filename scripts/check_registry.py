@@ -25,6 +25,9 @@ import zipfile
 REGISTRIES = ('registry-all.json', 'registry.json', 'registry-adult.json')
 PACK_FILES = ('manifest.json', 'main.js')
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import registry_health  # noqa: E402
+
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -85,6 +88,10 @@ def main() -> int:
                 f'{module_id}: 版本不一致（manifest {manifest.get("version")} / '
                 f'registry {entry.get("version")}）'
             )
+        if 'health' in entry:
+            problems.extend(registry_health.check_entry(module_id, entry['health']))
+        else:
+            problems.append(f'{module_id}: 缺 health 块（schema2 必填）')
 
         archive = dist_root / f"{entry['id']}-{entry['version']}.zip"
         if not archive.exists():
