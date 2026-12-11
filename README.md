@@ -57,6 +57,51 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S5 收口批 · stale-while-revalidate
+
+版本 `1.7.8+87`。三层缓存（内存 / 磁盘分源 / CDN）的前两层已经落地，这批把
+`refresh` 的等待方式改掉：先给旧数据，再在后台换新。
+
+### 做了什么
+
+| 改动 | 之前 | 之后 |
+|---|---|---|
+| `mode=refresh` | 同步等网络，首屏在弱网下转圈 | 有本地快照就立刻返回，`Cached=true` + `Stale=true` + 一行提示 |
+| 后台刷新 | 无 | `scheduleAggregateRefresh` 用 `force + Refine` 绕过两层缓存真拉一次 |
+| 结果结构 | 无 stale/warning | Go `nativeAggregateResult` 增加 `stale`、`warning`；Dart `AggregatePage` 同步解析 |
+| 前端提示 | 只显示失败源列表 | `AggregateFeedState.warning` 优先显示 Go 的 stale 提示 |
+
+短路条件收得很紧：只有**第一页、无搜索词、非 Refine** 的 refresh 才走快照。
+分页、搜索、后台补拉都得走网络，否则会把旧数据当成新结果一直翻页。
+
+`force + Refine` 是后台任务的两个关键标记：少了任何一个，后台请求又会命中结果缓存
+或再次进入快照短路，永远刷不到新数据。
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 新增 Go 测试 | 4 项（有快照 / 无快照 / force / refine） |
+| 新增字段 | Go 2 个、Dart 2 个 |
+| 改动文件 | 4（Go 结构 + 聚合、Dart 实体 + Notifier） |
+| 后台刷新上限 | 90 秒 |
+
+### 验证
+
+```
+go build ./...                     通过
+go vet ./core/ ./cache/ ./aggregate/ 通过
+go test ./core/ -run 'TestRefresh|TestForceMode|TestRefine|…'  ok 4 项
+dart format（改动文件）            通过
+check_parts / severity(132/132) /
+voodoo / audit_setstate / imports  全通过
+core 回归集                        ok 2.355s
+```
+
+`TestRefreshServesStaleAndSchedules` 的关键断言：首屏返回卡片、`Stale=true`、
+提示含「后台更新」、**计数 Transport 请求数 0**、后台调度恰好 1 次。
+另外三条分别锁住「没快照不凭空造卡片」「force 不端旧数据」「refine 不再调度一轮」。
+
 ## S5 第二批 · 磁盘分片总量预算 + 冷启动验收
 
 版本 `1.7.7+86`。上一批做的是内存层，这批给磁盘层补上**总量控制**，
@@ -108,6 +153,18 @@ go vet ./core/ ./cache/ ./aggregate/           通过
 go test ./core/ -run 'TestEnforceCatalogShard|TestColdStart|TestSaveCatalogShardsIndex'  ok 5 项
 go test ./core/ -run 'TestCatalog|TestInstant|TestAggregate|…'  ok 1.428s
 ```
+
+### 出包
+
+CI run `48671790594`：`checks` / `android (weft)` / `release` 全 success。
+首次拉取产物时 curl 超时（exit 28），加长超时重试后正常下载。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.7.7+86-arm64-v8a.apk` |
+| sha256 | `442559015fceb04e93f3cda7d50c6142e9d41788365fb9e84b32dbdd5c89ecd3` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S5 第一批 · 内存 LRU + instant 零网络验收
 
