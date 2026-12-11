@@ -1,7 +1,7 @@
 name: weft
 description: 澜影 · 聚合播放器（Flutter + Go）
 publish_to: none
-version: 1.7.10+89
+version: 1.7.11+90
 environment:
   sdk: '>=3.12.0 <4.0.0'
 
