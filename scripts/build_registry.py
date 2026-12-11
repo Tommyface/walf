@@ -23,6 +23,9 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import registry_health  # noqa: E402
+
 ID_PATTERN = re.compile(r"^[a-z0-9_\-]{1,32}$")
 ENTRY_BYTES = 4 << 20
 CAPABILITY_HINT = {
@@ -134,6 +137,9 @@ def main() -> int:
                         help="声明最低 App 版本，如 --min-app-version jinpai=0.4.0")
     parser.add_argument("--replaced-by", action="append", default=[], metavar="ID=TARGET",
                         help="声明退役后建议迁移到哪个模块")
+    parser.add_argument("--health", metavar="PATH",
+                        help="运行时观测文件（{id: {successRate, avgLatencyMs, checkedAt, failureDays}}）；"
+                             "不传则每条 health 为 unknown 默认值")
     options = parser.parse_args()
 
     root = pathlib.Path(options.modules)
@@ -211,6 +217,13 @@ def main() -> int:
             return 1
 
     entries.sort(key=lambda item: item["id"])
+    health = registry_health.load_health(options.health)
+    for entry in entries:
+        registry_health.merge_health(entry, health)
+    for entry in entries:
+        if entry["health"]["verdict"] == "retired_suggested" and entry["state"] != "retired":
+            print(f"[提醒] {entry['id']}: 连续 {entry['health']['failureDays']} 天成功率 "
+                  f"{entry['health']['successRate']}，建议下架（--state {entry['id']}=retired --reason …）")
     vod = [item for item in entries if not item["adult"]]
     adult = [item for item in entries if item["adult"]]
     outputs = {
