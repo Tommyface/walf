@@ -57,6 +57,63 @@ Flutter + Go 的多端短剧聚合播放器。站源的请求、解析、在线�
 4. `flutter analyze` 全量归零（本机只能验 `bridge_*` 与纯 Dart 层）。
 5. 恢复集中验证：静态检查 → 构建 → 自动化 → 真机走查，一次性执行。
 
+## S7 第一批 · 黄果AI 站源模块（建包与合成层通过）
+
+版本 `1.7.9+88`。S7 是逐源迁移：建 zip 模块 → 双跑对比 → 切白名单 → 删旧分支。
+这批只做**第一步**：模块建成并通过合成层，Go 侧分支一行没删。
+
+### 做了什么
+
+| 项 | 内容 |
+|---|---|
+| 新模块 | `modules/huangguoai/`，`api: 2`，五个导出全 async |
+| 分类 | 4 个固定 AI 分类（ai-duanju / ai-manju / ai-huanlian / ai-mogai） |
+| 目录 | `/api/videos/category/<id>?sort=hot&page=N&size=24`，递归收集卡片 JSON，多分类 `Promise.all` 并发 |
+| 详情 | `/detail/<id>/` 取标题，`<a href=/video/...>` 取分集，id 全部走 `host.dramaId` / `host.chapterId` |
+| 播放 | 页面内 `data-play-src` 与 media 字段提取 m3u8/mp4 |
+
+解析逻辑照搬 `native/core` 的 `parseHuangguoAIJSONCards`、`parseHuangguoAIEpisodes`、
+`parseAIVideoURL`，没有改写业务规则，也没有新增站源实现到主程序。
+
+### 为什么要留着 Go 分支
+
+设计文档的切换门槛是「双跑 3 天一致率 > 99%」才能切白名单。本机实测
+`huangguoai.com` 根路径返回 `000`（连接直接断），API 路径 12 秒超时——
+**网络层阻断**，拿不到真实响应，影子对比和真实 fixture 都做不了。
+
+所以这批的诚实结论是：
+
+| 环节 | 状态 |
+|---|---|
+| 模块编译 / 契约 | 通过 |
+| 合成层（空页面不崩、结构合法） | 4 项通过 |
+| 22+1 模块全量套件 | 失败套件 0 |
+| 真实 fixture | **未做**（网络阻断） |
+| 影子双跑对比 | **未做** |
+| 切白名单 / 删 Go 分支 | **未做** |
+
+### 数字
+
+| 项 | 值 |
+|---|---:|
+| 模块数 | 22 → 23（影视 17 → 18） |
+| 新模块导出 | 5 个 async |
+| registry | 23 条，三方一致 |
+| zip | `huangguoai-1.0.0.zip` 已打包 |
+
+### 验证
+
+```
+python3 scripts/check_manifest.py ../modules/huangguoai     通过
+python3 scripts/fill_module_digest.py …                    摘要已回填
+python3 scripts/build_registry.py …                        23 条写入
+python3 scripts/pack_modules.py …                          23 个失败 0
+python3 scripts/check_registry.py                          三方一致：通过
+node --test test/modules/huangguoai/parse.test.mjs         4 项通过
+./scripts/verify_modules.sh                                失败套件 0
+curl https://huangguoai.com/                               000（网络阻断）
+```
+
 ## S5 收口批 · stale-while-revalidate
 
 版本 `1.7.8+87`。三层缓存（内存 / 磁盘分源 / CDN）的前两层已经落地，这批把
@@ -101,6 +158,17 @@ core 回归集                        ok 2.355s
 `TestRefreshServesStaleAndSchedules` 的关键断言：首屏返回卡片、`Stale=true`、
 提示含「后台更新」、**计数 Transport 请求数 0**、后台调度恰好 1 次。
 另外三条分别锁住「没快照不凭空造卡片」「force 不端旧数据」「refine 不再调度一轮」。
+
+### 出包
+
+CI run `48681535924`：`checks` / `android (weft)` / `release` 全 success。
+
+| 项 | 值 |
+|---|---|
+| APK | `weft-1.7.8+87-arm64-v8a.apk` |
+| sha256 | `f2ae0f76c4acc3de657dec89982be3c2bcf3d51509574bc2f8e6d0a125b7d3dd` |
+| 签名 | 与固定密钥库一致（证书字节在 APK 内命中） |
+| 产物目录 | `/sdcard/Download/DSH-Go/APP/` |
 
 ## S5 第二批 · 磁盘分片总量预算 + 冷启动验收
 
