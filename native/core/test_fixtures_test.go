@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -55,11 +56,28 @@ func awaitSourceTask(t *testing.T, engine *nativeEngine, source string) nativeSo
 	return nativeSourceStatus{}
 }
 
+// readCoreSourceForTest 读一个源文件；name 可含 glob，一次读多个。
+//
+// C4 拆分把 app_runtime.go 拆成 app_runtime_*.go 后，IPC 登记表测试仍要
+// 扫描分发里的全部 case —— 只读单个文件会漏掉被拆到别处的分支，
+// 让「登记了但分发里没有」这类检查静默失效。
 func readCoreSourceForTest(t *testing.T, name string) string {
 	t.Helper()
-	b, err := os.ReadFile(name)
+	paths, err := filepath.Glob(name)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(b)
+	if len(paths) == 0 {
+		t.Fatalf("没有匹配 %q 的源文件", name)
+	}
+	var builder strings.Builder
+	for _, path := range paths {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		builder.Write(b)
+		builder.WriteString("\n")
+	}
+	return builder.String()
 }

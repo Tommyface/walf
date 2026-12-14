@@ -9,7 +9,7 @@ import (
 
 // TestIPCFacadeActionsAreDispatched 四个门面动作必须真的能被分发。
 func TestIPCFacadeActionsAreDispatched(t *testing.T) {
-	source := readCoreSourceForTest(t, "app_runtime.go")
+	source := readCoreSourceForTest(t, "app_runtime_*.go")
 	for _, action := range IPCFacadeActions() {
 		pattern := regexp.MustCompile(`case\s+"` + regexp.QuoteMeta(action) + `"`)
 		if !pattern.MatchString(source) {
@@ -21,7 +21,7 @@ func TestIPCFacadeActionsAreDispatched(t *testing.T) {
 // TestIPCInternalActionsAreRegistered 内部动作清单必须与实际分发一致，
 // 否则清单会变成一份「看起来像真的」的文档。
 func TestIPCInternalActionsAreRegistered(t *testing.T) {
-	source := readCoreSourceForTest(t, "app_runtime.go")
+	source := readCoreSourceForTest(t, "app_runtime_*.go")
 	declared := map[string]bool{}
 	for _, action := range append(
 		append(IPCFacadeActions(), IPCInternalActions()...),
