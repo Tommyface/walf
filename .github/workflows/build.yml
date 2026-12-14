@@ -217,17 +217,27 @@ jobs:
             apk_note="Android（未配置发布签名，当前为 debug 签名，仅供测试，不能覆盖正式版安装）："
           fi
           {
-            printf '%s\n\n' "版本 ${version}。澜影包含全部站源："
-            printf '%s\n' "- 澜影 weft：红果、韩小圈、鬼片、青空，以及黄豆、剧果、野果、帝果、黄果视频、黄果 AI、黄果旧版"
+            printf '%s\n\n' "版本 ${version}。"
+            # 站源说明必须与实际一致：bundledModules 为空数组，主程序不含任何
+            # 内置站源，写死「包含全部站源」会让用户装包后找不到片源。
+            printf '%s\n' "主程序不含内置站源。请在 App 内「站源模块」入口安装模块后使用。"
             printf '\n%s\n' "$apk_note"
             printf '%s\n' "- *-arm64-v8a.apk：绝大多数手机选这个"
             printf '%s\n' "- *-armeabi-v7a.apk：较老的 32 位手机"
             printf '%s\n' "- *-x86_64.apk：模拟器"
-            printf '\n%s\n' "iOS（未签名，需自行签名后才能安装）："
-            printf '%s\n' "- *-ios-unsigned.ipa：未签名 IPA，用 AltStore / Sideloadly / TrollStore 等工具自签后安装"
-            printf '%s\n' "- *-ios-unsigned-app.zip：未签名 Runner.app 压缩包，供自行签名 / 打包使用"
-            printf '\n%s\n' "Windows（解压后运行 weft.exe）："
-            printf '%s\n' "- *-windows-x64.zip：Windows 10/11 x64 完整包；构建机没有音频和图形设备，播放自检未通过，未做设备验收"
+            # iOS / Windows 作业当前 if: false，不会产出任何文件。
+            # 只在 release/ 里确实存在对应产物时才写进说明，避免承诺不存在的包。
+            if ls release/*-ios-unsigned.ipa >/dev/null 2>&1; then
+              printf '\n%s\n' "iOS（未签名，需自行签名后才能安装）："
+              printf '%s\n' "- *-ios-unsigned.ipa：未签名 IPA，用 AltStore / Sideloadly / TrollStore 等工具自签后安装"
+            fi
+            if ls release/*-ios-unsigned-app.zip >/dev/null 2>&1; then
+              printf '\n%s\n' "- *-ios-unsigned-app.zip：未签名 Runner.app 压缩包，供自行签名 / 打包使用"
+            fi
+            if ls release/*-windows-x64.zip >/dev/null 2>&1; then
+              printf '\n%s\n' "Windows（解压后运行 weft.exe）："
+              printf '%s\n' "- *-windows-x64.zip：Windows 10/11 x64 完整包；构建机没有音频和图形设备，播放自检未通过，未做设备验收"
+            fi
             printf '\n%s\n' "校验：SHA256SUMS.txt"
             if printf '%s\n' "${{ vars.ANDROID_CERT_SHA256 }}" | grep -q .; then
               printf '%s\n' "签名证书 SHA-256：${{ vars.ANDROID_CERT_SHA256 }}"

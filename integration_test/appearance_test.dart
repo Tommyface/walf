@@ -1,8 +1,8 @@
-import 'package:weft/app_bottom_navigation.dart';
-import 'package:weft/home_screen.dart';
-import 'package:weft/local_store.dart';
+import 'package:weft/ui/components/app_bottom_navigation.dart';
+import 'package:weft/ui/screens/home_screen.dart';
+import 'package:weft/data/local/local_store.dart';
 import 'package:weft/main.dart';
-import 'package:weft/settings_screen.dart';
+import 'package:weft/ui/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

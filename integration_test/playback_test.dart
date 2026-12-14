@@ -1,15 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:weft/core_bridge.dart';
-import 'package:weft/downloads_screen.dart';
-import 'package:weft/local_store.dart';
-import 'package:weft/media_library.dart';
-import 'package:weft/media_pipeline.dart';
+import 'package:weft/data/core_bridge.dart';
+import 'package:weft/ui/screens/downloads_screen.dart';
+import 'package:weft/data/local/local_store.dart';
+import 'package:weft/data/media_library.dart';
+import 'package:weft/data/media_pipeline.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:weft/main.dart';
-import 'package:weft/models.dart';
-import 'package:weft/player_screen.dart';
+import 'package:weft/domain/models.dart';
+import 'package:weft/ui/screens/player_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
