@@ -260,6 +260,9 @@ func (engine *nativeEngine) aggregateSourceItems(
 		}
 		src := source
 		if sourceBreakerOpen(src) {
+			// 无论有没有缓存可回填，跳过都要记：诊断页靠它区分
+			// 「这个源慢」和「这个源压根没被调用」。
+			recordSourceSkipped(src)
 			// 熔断不等于「这个源没有内容」：它只是暂时取不到。
 			// 首页/分类的第一页回填本地缓存，保证熔断期间列表不塌；
 			// 搜索与翻页没有可回填的缓存（nativeCached 存的是首页目录），
@@ -277,7 +280,6 @@ func (engine *nativeEngine) aggregateSourceItems(
 				}
 			}
 			skipped[src] = errSourceBreakerOpen.Error()
-			recordSourceSkipped(src)
 			if emit != nil {
 				emit.failed(src, errSourceBreakerOpen)
 			}

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -259,5 +260,51 @@ func TestDiagnosticsAction(t *testing.T) {
 
 	if _, err := nativeDispatch(nativeInput{Action: "diagnostics", Stage: "nope"}); err == nil {
 		t.Fatal("未知 stage 应报错")
+	}
+}
+
+// TestAggregateProducesMetrics 走真实聚合路径，确认埋点真的被采集到，
+// 而不只是 recordSourceCall 这类函数各自可用。
+func TestAggregateProducesMetrics(t *testing.T) {
+	resetAggregateMetrics()
+	resetSourceBreakers()
+	t.Cleanup(func() { resetAggregateMetrics(); resetSourceBreakers() })
+
+	transport := &countingTransport{}
+	engine := instantEngine(map[string][]nativeDrama{
+		"cached": {{ID: "cached:1", Source: "cached", SourceID: "1", Title: "缓存剧", Episodes: 10}},
+	}, transport)
+
+	// 熔断源走缓存回填：不发请求，但必须留下「被跳过」的痕迹，
+	// 否则诊断页会以为这个源从没被调用过。
+	for i := 0; i < sourceBreakerThreshold; i++ {
+		sourceBreakerRecord("cached", errors.New("boom"))
+	}
+	if _, err := engine.nativeAggregateCatalog(context.Background(), nativeInput{
+		Mode: "force", Refine: true, Sources: []string{"cached"},
+	}); err != nil {
+		t.Fatalf("聚合不应报错：%v", err)
+	}
+
+	snapshot := aggregateDiagnosticSnapshot()
+	if snapshot.Rounds != 1 {
+		t.Fatalf("应记到 1 轮聚合，got %d", snapshot.Rounds)
+	}
+	if len(snapshot.Sources) != 1 {
+		t.Fatalf("应有 1 个源的指标，got %d", len(snapshot.Sources))
+	}
+	item := snapshot.Sources[0]
+	if item.Source != "cached" {
+		t.Fatalf("源名不符：%s", item.Source)
+	}
+	if item.Skipped != 1 {
+		t.Fatalf("熔断跳过应计数，got %d", item.Skipped)
+	}
+	if !item.BreakerOpen {
+		t.Fatal("熔断状态应体现在快照里")
+	}
+	// 被跳过的源没有真实取数，耗时不该有值——否则诊断页会把它当成慢源。
+	if item.Calls != 0 {
+		t.Fatalf("被跳过的源不该有调用计数，got %d", item.Calls)
 	}
 }
