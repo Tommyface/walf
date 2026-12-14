@@ -113,7 +113,7 @@ func bridgeArg(vm *jsRuntime, typ reflect.Type, value jsValue) reflect.Value {
 	case typ == jsBytesType:
 		data, err := jsValueBytes(vm, value)
 		if err != nil {
-			panic(vm.NewTypeError("需要字符串或字节数组"))
+			panic(jsTypeError(vm, "需要字符串或字节数组"))
 		}
 		out.Set(reflect.ValueOf(jsBytes(data)))
 	case typ.Kind() == reflect.String:
@@ -125,7 +125,7 @@ func bridgeArg(vm *jsRuntime, typ reflect.Type, value jsValue) reflect.Value {
 		out.SetInt(value.ToInteger())
 	default:
 		if err := vm.ExportTo(value, out.Addr().Interface()); err != nil {
-			panic(vm.NewTypeError("参数类型不匹配"))
+			panic(jsTypeError(vm, "参数类型不匹配"))
 		}
 	}
 	return out

@@ -41,7 +41,7 @@ type jsTextResponse struct {
 }
 
 func moduleCompatMembers(p *jsProvider, instance *jsInstance) map[string]any {
-	vm := instance.vm
+	vm := instance.runtime()
 	return map[string]any{
 		// fetchText 走原 fetch，再把 Body 原样作为文本返回。
 		"fetchText": func(request jsTextRequest) jsTextResponse {
@@ -78,11 +78,11 @@ func moduleCompatMembers(p *jsProvider, instance *jsInstance) map[string]any {
 		// parseHtml 把 HTML 转成轻量 DOM 树，字段与站源模块期望的 tag/attrs/children/text 对齐。
 		"parseHtml": func(text string) jsValue {
 			if len(text) > moduleHTMLBytes {
-				panic(vm.NewTypeError("网页内容过大"))
+				panic(jsTypeError(vm, "网页内容过大"))
 			}
 			document, err := html.Parse(strings.NewReader(text))
 			if err != nil {
-				panic(vm.NewTypeError("网页无法解析"))
+				panic(jsTypeError(vm, "网页无法解析"))
 			}
 			return compatHTMLNode(vm, document)
 		},
@@ -124,7 +124,7 @@ func moduleCompatMembers(p *jsProvider, instance *jsInstance) map[string]any {
 			if !ok {
 				return jsNull()
 			}
-			return vm.ToValue(value)
+			return jsToValue(vm, value)
 		},
 		"cacheSet": func(key string, value jsValue, ttlMS int64) error {
 			store := moduleStorageFor(p.module.manifest.ID)
@@ -141,7 +141,7 @@ func moduleCompatMembers(p *jsProvider, instance *jsInstance) map[string]any {
 		"loadState": func(key string) jsValue {
 			store := moduleStorageFor(p.module.manifest.ID)
 			if value, ok := store.Get("state:" + key); ok {
-				return vm.ToValue(value)
+				return jsToValue(vm, value)
 			}
 			return jsNull()
 		},
@@ -224,12 +224,11 @@ func moduleFetchText(p *jsProvider, instance *jsInstance, request jsTextRequest)
 // req/http 用 FunctionCall 而非固定形参：options 的字段位置不固定、还带
 // headers 这类嵌套对象，固定形参表达不了。这是引擎特例，不参与反射桥。
 func installModuleGlobals(vm *jsRuntime, p *jsProvider, instance *jsInstance) {
-	global := vm.GlobalObject()
 	for _, name := range []string{"global", "window", "self"} {
-		if existing := global.Get(name); existing != nil && !jsIsUndefined(existing) {
+		if jsGlobalHas(vm, name) {
 			continue
 		}
-		_ = global.DefineDataProperty(name, global, jsFlagTrue, jsFlagTrue, jsFlagTrue)
+		jsDefineGlobalAlias(vm, name)
 	}
 	requestText := func(call jsCall) jsValue {
 		var url, method, body string
@@ -244,31 +243,31 @@ func installModuleGlobals(vm *jsRuntime, p *jsProvider, instance *jsInstance) {
 			case 0:
 				url = arg.String()
 			case 1:
-				options := arg.ToObject(vm)
-				if value := options.Get("method"); value != nil && !jsIsUndefined(value) {
+				options := jsToObject(vm, arg)
+				if value := jsGet(options, "method"); value != nil && !jsIsUndefined(value) {
 					method = strings.ToUpper(value.String())
 				}
-				if value := options.Get("body"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "body"); value != nil && !jsIsUndefined(value) {
 					body = value.String()
 				}
-				if value := options.Get("timeout"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "timeout"); value != nil && !jsIsUndefined(value) {
 					timeout = value.ToInteger()
 				}
-				if value := options.Get("headers"); value != nil && !jsIsUndefined(value) {
-					object := value.ToObject(vm)
-					for _, key := range object.Keys() {
-						if item := object.Get(key); item != nil && !jsIsUndefined(item) {
+				if value := jsGet(options, "headers"); value != nil && !jsIsUndefined(value) {
+					object := jsToObject(vm, value)
+					for _, key := range jsKeys(object) {
+						if item := jsGet(object, key); item != nil && !jsIsUndefined(item) {
 							headers[key] = item.String()
 						}
 					}
 				}
-				if value := options.Get("referer"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "referer"); value != nil && !jsIsUndefined(value) {
 					headers["Referer"] = value.String()
 				}
-				if value := options.Get("userAgent"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "userAgent"); value != nil && !jsIsUndefined(value) {
 					headers["User-Agent"] = value.String()
 				}
-				if value := options.Get("cookie"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "cookie"); value != nil && !jsIsUndefined(value) {
 					headers["Cookie"] = value.String()
 				}
 			}
@@ -284,8 +283,8 @@ func installModuleGlobals(vm *jsRuntime, p *jsProvider, instance *jsInstance) {
 		result.Set("finalUrl", response.FinalURL)
 		return result.Value()
 	}
-	_ = global.Set("req", requestText)
-	_ = global.Set("http", requestText)
+	jsSetGlobal(vm, "req", requestText)
+	jsSetGlobal(vm, "http", requestText)
 }
 
 // compatHTMLNode 把 html.Node 转成站源模块读取的普通对象。

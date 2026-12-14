@@ -31,7 +31,7 @@ import (
 // 反射桥转成引擎可调用的形态。这样换引擎只动 engine_value / engine_bind。
 func (p *jsProvider) hostObject(instance *jsInstance) jsValue {
 	id := p.module.manifest.ID
-	vm := instance.vm
+	vm := instance.runtime()
 	host := jsNewObject(vm)
 	// 模块可返回的封面域名白名单；为空时不限制。
 	allowedCoverHosts := allowedModuleCoverHosts()

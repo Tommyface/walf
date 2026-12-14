@@ -308,7 +308,7 @@ func moduleHostExtras(p *jsProvider, instance *jsInstance) map[string]any {
 				message = call.Argument(2).String()
 			}
 			if err := p.reportProgressEvent(instance.ctx, done, total, message); err != nil {
-				panic(jsGoError(instance.vm, err))
+				panic(jsGoError(instance.runtime(), err))
 			}
 			return jsUndefined()
 		},

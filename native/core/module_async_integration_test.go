@@ -4,8 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-
-	"github.com/dop251/goja"
 )
 
 // TestJSProviderAsyncExport 验证 api 2 的 async 导出能通过 jsProvider.call 正常返回。
@@ -82,7 +80,7 @@ func TestJSProviderExportError(t *testing.T) {
 func newTestJSProvider(manifest moduleManifest, code []byte) (*jsProvider, error) {
 	// 真实模块会被 CommonJS wrapper 包成 function(module, exports, host){...}。
 	wrapped := "(function(module, exports, host){\n" + string(code) + "\n})"
-	program, err := goja.Compile(manifest.ID, wrapped, false)
+	program, err := jsCompileLoose(manifest.ID, wrapped)
 	if err != nil {
 		return nil, err
 	}

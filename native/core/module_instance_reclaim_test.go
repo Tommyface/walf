@@ -3,15 +3,7 @@ package core
 import (
 	"testing"
 	"time"
-
-	"github.com/dop251/goja_nodejs/eventloop"
 )
-
-// newTestLoop 返回一个从未启动的 eventloop：StopNoWait 对未运行的 loop 无副作用，
-// 用它测回收逻辑不必真的跑 goja。
-func newTestLoop() *eventloop.EventLoop {
-	return eventloop.NewEventLoop()
-}
 
 // newReclaimInstance 造一个「已计入全局预算」的测试实例。
 //
@@ -19,7 +11,7 @@ func newTestLoop() *eventloop.EventLoop {
 // 否则 destroy 归还预算时会把计数减成负数。
 func newReclaimInstance(lastUsed time.Time) *jsInstance {
 	moduleLiveVMs.Add(1)
-	return &jsInstance{loop: newTestLoop(), lastUsed: lastUsed}
+	return &jsInstance{engine: &jsEngine{}, lastUsed: lastUsed}
 }
 
 func newReclaimProvider() *jsProvider {

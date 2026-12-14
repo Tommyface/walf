@@ -10,8 +10,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-
-	"github.com/dop251/goja"
 )
 
 var moduleIDPattern = regexp.MustCompile(`^[a-z0-9_\-]{1,32}$`)
@@ -23,7 +21,7 @@ var moduleUnknownCapabilityFatal = false
 
 type jsModule struct {
 	manifest moduleManifest
-	program  *goja.Program
+	program  *jsProgram
 	active   *jsProvider
 	warnings []string
 	// dir 是模块当前生效版本的目录，用于运行时定位该模块的 rules.json
@@ -218,7 +216,7 @@ func parseModule(raw, code []byte, directory string) (*jsModule, error) {
 	}
 	// CommonJS 包装：模块代码里用 module.exports，需要注入 module/exports/host。
 	wrapped := "(function(module, exports, host){" + string(code) + "\n})"
-	program, err := goja.Compile(manifest.ID, wrapped, true)
+	program, err := jsCompile(manifest.ID, wrapped)
 	if err != nil {
 		return nil, fmt.Errorf("模块脚本编译失败：%w", err)
 	}

@@ -7,8 +7,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/dop251/goja"
 )
 
 // api 2 的验收分两半：清单能接受这个版本号，以及「一个卡住的模块不拖累另一个」。
@@ -139,10 +137,10 @@ module.exports = { catalogPage: async function() { return { items: [], hasMore: 
 	}
 }
 
-func mustCompileModule(t *testing.T, id, code string) *goja.Program {
+func mustCompileModule(t *testing.T, id, code string) *jsProgram {
 	t.Helper()
 	wrapped := "(function(module, exports, host){\n" + code + "\n})"
-	program, err := goja.Compile(id, wrapped, false)
+	program, err := jsCompileLoose(id, wrapped)
 	if err != nil {
 		t.Fatalf("编译 %s 失败：%v", id, err)
 	}

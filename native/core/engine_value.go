@@ -1,3 +1,5 @@
+//go:build !moejs
+
 package core
 
 import (
@@ -143,4 +145,44 @@ func jsInvoke(vm *jsRuntime, function jsValue, args []jsValue) jsValue {
 // jsGoError 把 Go error 包成 JS 异常值。
 func jsGoError(vm *jsRuntime, err error) jsValue {
 	return vm.NewGoError(err)
+}
+
+// jsTypeError 构造一个可 panic 的 TypeError 值。
+//
+// 返回值刻意是 any：goja 下是 *goja.Object（panic 后由引擎转成 TypeError），
+// moejs 下是适配层自己的抛出值，由 NativeFunc 包装里的 recover 转成异常。
+func jsTypeError(vm *jsRuntime, message string) any {
+	return vm.NewTypeError(message)
+}
+
+// jsToObject 把 JS 值取成对象句柄；调用方保证该值是对象。
+func jsToObject(vm *jsRuntime, value jsValue) *jsObject {
+	return &jsObject{vm: vm, obj: value.ToObject(vm)}
+}
+
+// jsGet 读对象属性；属性不存在时 goja 返回 nil，与 jsIsUndefined 一起判空。
+func jsGet(object *jsObject, key string) jsValue {
+	return object.obj.Get(key)
+}
+
+// jsKeys 列出对象自身的可枚举键。
+func jsKeys(object *jsObject) []string {
+	return object.obj.Keys()
+}
+
+// jsGlobalHas 判断全局是否已有该属性。
+func jsGlobalHas(vm *jsRuntime, name string) bool {
+	value := vm.GlobalObject().Get(name)
+	return value != nil && !jsIsUndefined(value)
+}
+
+// jsDefineGlobalAlias 把 name 定义成指向全局对象自身的不可删属性。
+func jsDefineGlobalAlias(vm *jsRuntime, name string) {
+	global := vm.GlobalObject()
+	_ = global.DefineDataProperty(name, global, jsFlagTrue, jsFlagTrue, jsFlagTrue)
+}
+
+// jsSetGlobal 设置全局属性。
+func jsSetGlobal(vm *jsRuntime, name string, value any) {
+	_ = vm.GlobalObject().Set(name, jsToValue(vm, value))
 }
