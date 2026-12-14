@@ -16,7 +16,7 @@ func TestRetiredBuiltinSourcesAbsentFromModuleList(t *testing.T) {
 			t.Fatalf("退役内置源不应出现在模块清单：%q", item.ID)
 		}
 	}
-	for _, id := range []string{sourceHuangguoAI, sourceYeguo, sourceSorani, sourceChengguo} {
+	for _, id := range []string{"huangguoai", "yeguo", "sorani", "chengguo"} {
 		if isRetiredSource(id) {
 			t.Fatalf("内置源清单为空时 %q 不应被判为退役源", id)
 		}

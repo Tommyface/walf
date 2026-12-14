@@ -12,9 +12,9 @@ func TestWarmCatalogsSkipsUninstalledSources(t *testing.T) {
 		catalogStates: map[string]nativeCatalogState{},
 		sourceProbes:  map[string]nativeSourceProbe{},
 	}
-	results := engine.warmCatalogs(context.Background(), []string{sourceHuangguoAI, sourceYeguo}, false)
+	results := engine.warmCatalogs(context.Background(), []string{sourceHuangguoAI, "yeguo"}, false)
 	for _, item := range results {
-		if item.Source == sourceHuangguoAI || item.Source == sourceYeguo {
+		if item.Source == sourceHuangguoAI || item.Source == "yeguo" {
 			t.Fatalf("未安装的站源不应预热：%#v", item)
 		}
 	}

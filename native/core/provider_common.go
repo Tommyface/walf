@@ -20,30 +20,14 @@ import (
 )
 
 const (
+	// 仍在运行路径上的源名。A2.1 把站点知识下沉为 manifest 字段后，
+	// 这些常量连同 app_covers.go / network_dns_addresses.go / app_sources.go
+	// 里的站点特判一并移除。
 	sourceHuangguoAI    = "huangguoai"
 	sourceHuangguoVideo = "huangguo-video"
 	sourceHuangdou      = "huangdou"
 	sourceHongguo       = "hongguo"
-	sourceHuangju       = "huangju"
-	sourceYeguo         = "yeguo"
-	sourceDSD           = "dsd"
 	sourceCloudFront    = "cloudfront"
-	sourceSorani        = "sorani"
-	sourceGuipian       = "guipian"
-	sourceHanxiaoquan   = "hanxiaoquan"
-	// 新增站源（参考 zhenguojianTV v0.8.31）：E站动漫、河马剧场。
-	sourceEZDMW = "ezdmw"
-	sourceHema  = "hema"
-	// 橙果短剧：加密 JSON 接口站源。
-	sourceChengguo = "chengguo"
-	// 花魁短剧：Next.js 页面站源，入口域名 huakui1/2/3.com，剧集站在 huakui.net。
-	sourceHuakui = "huakui"
-	// 黄果主站：地址发布页 hgdhy11.com/way-home 指向 falpius.com（备用 whmxun.com）。
-	// 黄果官网：falpius.com / whmxun.com，接口走 cloudfront + 加密响应。
-	sourceHuangguoOfficial = "huangguo-official"
-	sourceHuangguoMain     = "huangguo-main"
-	sourceHuangguoSelected = "huangguo-selected"
-	sourceHuangguoWelfare  = "huangguo-welfare"
 
 	providerMaxBodyBytes = 20 * 1024 * 1024
 	providerTimeout      = 12 * time.Second
