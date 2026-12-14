@@ -47,9 +47,12 @@ python3 scripts/build_android.py --abi arm64-v8a                     # → dist/
 | `scripts/` | 构建、门禁、模块工具链（40+ 脚本，见下节） |
 | `.github/workflows/build.yml` | CI：checks + android/windows/macos 作业，是当前门禁口径权威来源 |
 | `docs/澜影-完成度分析与技术升级综合报告.md` | **本包核心报告**：完成度 8 维评分 + 可靠性/扩展性/性能升级评估 + P0/P1/P2 建议 |
-| `docs/站源模块制作规范.md` | 站源模块编写规范（556 行，含 manifest 字段、host 能力、测试要求） |
+| `docs/站源模块制作规范.md` | 站源模块编写规范（602 行，含 manifest 字段、host 能力、测试要求） |
 | `AGENTS.md` | 开发约定：单文件 ≤500 行、无时效信息、术语三选一、10+ 门禁脚本校验规则 |
-| `README.md` | 使用说明 + 优先级待办 + 平台状态（2631 行，含历史批次记录） |
+| `README.md` | 使用说明 + 优先级待办 + 平台状态 |
+| `DEVELOPMENT.md` | 架构、桥接层、状态层、设计系统、门禁（原 README 架构段） |
+| `CONTRIBUTING.md` | 分支与回退、本地验证、提交前门禁、装机走查 |
+| `CHANGELOG.md` | 逐批历史记录（原 README 的 S1–S7 / UI 修复 / B·P·U 落地） |
 
 **刻意不含**：`build/`（1.6G 编译缓存）、`dist/`（114M 历史产物）、`.git/`、历史 APK、密钥/签名文件、SDK。这些都不属于可交接源码。
 
