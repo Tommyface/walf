@@ -206,7 +206,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _profileEpoch = widget.handoff?.profileEpoch ?? widget.store.profileEpoch;
     final preferences = widget.store.playbackPreferences;
     // initState 里同步 patch provider 会在构建期改 state，Riverpod 抛
-    // StateNotifierListenerError；延到首帧后写入，播放偏好晚一帧生效无影响。
+    // 构建期修改 provider 的错误；延到首帧后写入，播放偏好晚一帧生效无影响。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _sessionOps.patch(
@@ -367,7 +367,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_closed) {
         // initState 里直接 _play 会在构建期改 PlayerSessionNotifier（beginOpen），
-        // Riverpod 抛 StateNotifierListenerError。延到首帧后开始播放，行为不变。
+        // Riverpod 会抛构建期修改 provider 的错误。延到首帧后开始播放，行为不变。
         if (_profileEpoch == widget.store.profileEpoch &&
             handoff?.cancelled != true) {
           _play(
@@ -390,7 +390,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final television = AppLayout.isTelevision(context);
     if (_television != television) {
       // didChangeDependencies 属构建期生命周期，同步 patch provider 会抛
-      // StateNotifierListenerError（与 initState 同理）；延到首帧后写入。
+      // 构建期修改 provider 的错误（与 initState 同理）；延到首帧后写入。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _sessionOps.patch(fullscreen: false);

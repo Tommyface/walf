@@ -148,7 +148,7 @@ void main() {
       // 让 provider 从该视图起步，保留原断言测真实代码路径。
       overrides.add(
         homeFeedProvider.overrideWith(
-          (ref) => HomeFeedNotifier()..patch(aggregateFirst: false),
+          () => HomeFeedNotifier(aggregateFirst: false),
         ),
       );
     }

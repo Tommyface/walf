@@ -76,10 +76,10 @@ void main() {
 
     for (final item in cases) {
       test(item.name, () {
-        final notifier = HomeFeedNotifier();
-        final before = snapshot(notifier.state);
-        item.act(notifier);
-        expect(snapshot(notifier.state), {...before, ...item.changed},
+        final h = _FeedHarness();
+        final before = snapshot(h.state);
+        item.act(h.notifier);
+        expect(snapshot(h.state), {...before, ...item.changed},
             reason: '${item.name} 不应波及其它字段');
       });
     }
@@ -87,46 +87,53 @@ void main() {
 
   group('清空语义', () {
     test('setError(null) 清错误，且不改其它字段', () {
-      final n = HomeFeedNotifier();
+      final h = _FeedHarness();
+      final n = h.notifier;
       n.setItems([drama('a')]);
       n.setError('炸了');
-      final before = snapshot(n.state);
+      final before = snapshot(h.state);
       n.setError(null);
-      expect(snapshot(n.state), {...before, 'error': null});
+      expect(snapshot(h.state), {...before, 'error': null});
     });
 
     test('patch(clearError: true) 与 setError(null) 等价', () {
-      final n = HomeFeedNotifier();
+      final h = _FeedHarness();
+      final n = h.notifier;
       n.setError('炸了');
       n.patch(clearError: true);
-      expect(n.state.error, isNull);
+      expect(h.state.error, isNull);
     });
 
     test('categoriesError 必须显式 clearCategoriesError 才能清空', () {
       // 这是 home_screen.dart 里 _categoriesError setter 的隐藏语义：
       // 它传的是 patch(categoriesError: value, clearCategoriesError: value == null)。
       // 收敛访问器时若漏掉后半句，「错误提示清不掉」会静默发生。
-      final n = HomeFeedNotifier();
+      final h = _FeedHarness();
+      final n = h.notifier;
       n.patch(categoriesError: '分类炸了');
       n.setItems([drama('a')]);
-      final before = snapshot(n.state);
+      final before = snapshot(h.state);
 
       n.patch(categoriesError: null);
-      expect(n.state.categoriesError, '分类炸了',
+      expect(h.state.categoriesError, '分类炸了',
           reason: 'categoriesError:null 表示「不改」，不是「清空」');
-      expect(snapshot(n.state), before);
+      expect(snapshot(h.state), before);
 
       n.patch(clearCategoriesError: true);
-      expect(snapshot(n.state), {...before, 'categoriesError': null});
+      expect(snapshot(h.state), {...before, 'categoriesError': null});
     });
   });
 
   group('批量与会话语义', () {
     test('patch 写多字段只通知一次', () {
-      final n = HomeFeedNotifier();
+      final h = _FeedHarness();
+      final n = h.notifier;
       var notified = 0;
-      n.addListener((_) => notified++);
-      notified = 0; // Riverpod 2.6 addListener 立即回放一次初始态
+      final listen = h.container.listen(
+        homeFeedProvider,
+        (previous, next) => notified++,
+      );
+      addTearDown(listen.close);
       n.patch(items: [drama('a')], loading: false, hasMore: false);
       expect(notified, 1);
     });
@@ -134,7 +141,8 @@ void main() {
     test('resetForSearch 保留 aggregateFirst=false，其余会话态全部归默认', () {
       // 上一轮把搜索里的 ref.invalidate 换成这个精确重置，就是为了不把
       // 用户选的「按站源浏览」冲回默认。重构时若改用全量重建，这里会红。
-      final n = HomeFeedNotifier(aggregateFirst: false);
+      final h = _FeedHarness(aggregateFirst: false);
+      final n = h.notifier;
       n.setItems([drama('a'), drama('b')]);
       n.patch(
         loading: false,
@@ -152,7 +160,7 @@ void main() {
       );
       n.resetForSearch();
 
-      expect(snapshot(n.state), {
+      expect(snapshot(h.state), {
         'items': <String>[],
         'loading': true,
         'loadingMore': false,
@@ -171,35 +179,41 @@ void main() {
     });
 
     test('resetForSearch 在默认视图下保持 true', () {
-      final n = HomeFeedNotifier();
+      final h = _FeedHarness();
+      final n = h.notifier;
       n.patch(selectionMode: true, submittedQuery: 'x');
       n.resetForSearch();
-      expect(n.state.aggregateFirst, isTrue);
-      expect(n.state.selectionMode, isFalse);
+      expect(h.state.aggregateFirst, isTrue);
+      expect(h.state.selectionMode, isFalse);
     });
 
     test('touch 触发通知但不改任何字段', () {
-      final n = HomeFeedNotifier();
+      final h = _FeedHarness();
+      final n = h.notifier;
       n.setItems([drama('a')]);
       n.patch(submittedQuery: 'x', selectionMode: true);
-      final before = snapshot(n.state);
+      final before = snapshot(h.state);
       var notified = 0;
-      n.addListener((_) => notified++);
-      notified = 0;
+      final listen = h.container.listen(
+        homeFeedProvider,
+        (previous, next) => notified++,
+      );
+      addTearDown(listen.close);
       n.touch();
       expect(notified, 1);
-      expect(snapshot(n.state), before);
+      expect(snapshot(h.state), before);
     });
 
     test('mergeItems 只更新命中 id，不追加新 id', () {
-      final n = HomeFeedNotifier();
+      final h = _FeedHarness();
+      final n = h.notifier;
       n.setItems([drama('a'), drama('b')]);
       n.mergeItems({
         'b': Drama(id: 'b', source: 'hongguo', title: '改过'),
         'z': drama('z'),
       });
-      expect(snapshot(n.state)['items'], ['a', 'b']);
-      expect(n.state.items[1].title, '改过');
+      expect(snapshot(h.state)['items'], ['a', 'b']);
+      expect(h.state.items[1].title, '改过');
     });
   });
 
@@ -259,4 +273,24 @@ class _FieldCase {
   final String name;
   final void Function(HomeFeedNotifier) act;
   final Map<String, Object?> changed;
+}
+
+class _FeedHarness {
+  _FeedHarness({bool? aggregateFirst}) {
+    container = ProviderContainer(
+      overrides: [
+        if (aggregateFirst != null)
+          homeFeedProvider.overrideWith(
+            () => HomeFeedNotifier(aggregateFirst: aggregateFirst),
+          ),
+      ],
+    );
+    addTearDown(container.dispose);
+    notifier = container.read(homeFeedProvider.notifier);
+  }
+
+  late final ProviderContainer container;
+  late final HomeFeedNotifier notifier;
+
+  HomeFeedState get state => container.read(homeFeedProvider);
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/bridge_errors.dart';
 import '../data/diary_service.dart';
@@ -84,11 +84,9 @@ class AggregateFeedState {
 /// 代次语义与 P2 的聚合链路一致：`_loadSeq` 每次请求自增，旧结果静默丢弃。
 /// 与屏幕侧的差别只有一处：`_inFlight` 不进状态——它是并发闸门，不是呈现值，
 /// 暴露给 UI 只会让「加载中」出现两次抖动。
-class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
-  AggregateFeedNotifier(this._catalog) : super(const AggregateFeedState());
-
+class AggregateFeedNotifier extends Notifier<AggregateFeedState> {
   /// 只依赖聚合一面：拿不到目录/榜单/搜索能力，权限写在类型上。
-  final CatalogAggregateGateway _catalog;
+  late CatalogAggregateGateway _catalog;
 
   int _loadSeq = 0;
   bool _inFlight = false;
@@ -102,10 +100,20 @@ class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
   /// 最近一次真正联网聚合的时间，供视图切换节流。
   DateTime get lastNetworkAt => _lastNetworkAt;
 
+  @override
+  AggregateFeedState build() {
+    _catalog = ref.watch(catalogProvider);
+    ref.onDispose(() {
+      _loadSeq++;
+      _stopEvents();
+    });
+    return const AggregateFeedState();
+  }
+
   void _startEvents(String groupId, int seq) {
     _events?.cancel();
     _events = _poller.start(groupId).listen((event) {
-      if (!mounted || seq != _loadSeq) return;
+      if (!ref.mounted || seq != _loadSeq) return;
       if (event.items.isEmpty && event.progressLabel.isEmpty) return;
       state = state.copyWith(
         items: mergeAggregated(state.items, event.items),
@@ -172,7 +180,7 @@ class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
         'partial=${result.partial} succeeded=${result.succeededSources}/'
         '${result.totalSources} failed=${result.failedSources} warning=${result.warning}',
       );
-      if (!mounted || seq != _loadSeq) return;
+      if (!ref.mounted || seq != _loadSeq) return;
       state = state.copyWith(
         // 增量事件已经把这一页的卡片铺进列表了：翻页时按 key 合并去重，
         // 不能直接拼接，否则同一部剧会出现两次。
@@ -199,7 +207,7 @@ class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
       }
     } catch (error) {
       DiaryService.add('[聚合首页] 失败 seq=$seq error=$error');
-      if (!mounted || seq != _loadSeq) return;
+      if (!ref.mounted || seq != _loadSeq) return;
       state = state.copyWith(
         error: error is AppFailure ? error.message : '$error',
         loading: false,
@@ -234,7 +242,7 @@ class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
         refine: true,
         sourcesTagged: true,
       );
-      if (!mounted || seq != _loadSeq || result.partial) return;
+      if (!ref.mounted || seq != _loadSeq || result.partial) return;
       state = state.copyWith(
         items: result.items,
         hasMore: result.hasMore,
@@ -244,7 +252,7 @@ class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
         streaming: false,
       );
     } catch (_) {
-      if (mounted && seq == _loadSeq) {
+      if (ref.mounted && seq == _loadSeq) {
         state = state.copyWith(streaming: false);
       }
     } finally {
@@ -269,16 +277,9 @@ class AggregateFeedNotifier extends StateNotifier<AggregateFeedState> {
   }
 
   bool get inFlight => _inFlight;
-
-  @override
-  void dispose() {
-    _loadSeq++;
-    _stopEvents();
-    super.dispose();
-  }
 }
 
-final aggregateFeedProvider = StateNotifierProvider.autoDispose
+final aggregateFeedProvider = NotifierProvider.autoDispose
     .family<AggregateFeedNotifier, AggregateFeedState, String>(
-      (ref, key) => AggregateFeedNotifier(ref.watch(catalogProvider)),
+      (key) => AggregateFeedNotifier(),
     );

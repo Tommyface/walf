@@ -1,11 +1,16 @@
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 简单列表状态：只有一份数据，没有分页。
 ///
 /// 模块列表、本地媒体、下载列表这类「一次取全、就地增删」的页面用它，
 /// 不需要分页状态机，但同样要摆脱 `setState`。
-class ListNotifier<T> extends StateNotifier<List<T>> {
-  ListNotifier([List<T> initial = const []]) : super(initial);
+class ListNotifier<T> extends Notifier<List<T>> {
+  ListNotifier([List<T> initial = const []]) : _initial = initial;
+
+  final List<T> _initial;
+
+  @override
+  List<T> build() => _initial;
 
   void replace(List<T> items) => state = items;
 

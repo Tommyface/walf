@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/bridge_errors.dart';
 import '../domain/models.dart';
@@ -72,30 +72,50 @@ class RankingsState {
 ///
 /// 代次语义与 P2 的聚合一致：`_generation` 每次请求自增，旧代次结果静默丢弃。
 /// `error` 按 severity 决定要不要冒泡到 UI：`silent` 只写日志。
-class RankingsNotifier extends StateNotifier<RankingsState> {
-  RankingsNotifier(
-    this._catalog, {
-    required bool Function(String source) allowsSource,
-    required bool Function() hideVip,
-  }) : _allowsSource = allowsSource,
-       _hideVip = hideVip,
-       super(const RankingsState());
+class RankingsNotifier extends Notifier<RankingsState> {
+  /// 生产入口走无参构造，依赖在 [build] 里从 provider 解析；
+  /// 测试可通过 [rankingsProvider] 的 overrideWith 显式注入桩与闭包。
+  RankingsNotifier({
+    CatalogRankingGateway? catalog,
+    bool Function(String source)? allowsSource,
+    bool Function()? hideVip,
+  }) : _catalogOverride = catalog,
+       _allowsSourceOverride = allowsSource,
+       _hideVipOverride = hideVip;
+
+  final CatalogRankingGateway? _catalogOverride;
+  final bool Function(String source)? _allowsSourceOverride;
+  final bool Function()? _hideVipOverride;
 
   /// 只依赖榜单一面：拿不到目录/聚合/搜索能力，权限写在类型上。
-  final CatalogRankingGateway _catalog;
+  late CatalogRankingGateway _catalog;
 
   /// 只依赖两个判据，不把整个 `LocalStore` 拖进来——测试可以直接传闭包。
-  final bool Function(String source) _allowsSource;
-  final bool Function() _hideVip;
+  late bool Function(String source) _allowsSource;
+  late bool Function() _hideVip;
 
   bool get hideVip => _hideVip();
 
   int _generation = 0;
 
   @override
-  void dispose() {
-    _generation++;
-    super.dispose();
+  RankingsState build() {
+    ref.onDispose(() => _generation++);
+    final catalog = _catalogOverride;
+    final allowsSource = _allowsSourceOverride;
+    final hideVip = _hideVipOverride;
+    if (catalog != null && allowsSource != null && hideVip != null) {
+      _catalog = catalog;
+      _allowsSource = allowsSource;
+      _hideVip = hideVip;
+    } else {
+      final store = ref.watch(storeProvider);
+      if (store == null) throw StateError('store 尚未初始化');
+      _catalog = ref.watch(catalogProvider);
+      _allowsSource = store.allowsSource;
+      _hideVip = () => store.hideVip;
+    }
+    return const RankingsState();
   }
 
   Future<void> initialize(String groupId) async {
@@ -195,12 +215,6 @@ class RankingsNotifier extends StateNotifier<RankingsState> {
 ///
 /// `autoDispose`：离开榜单页即释放，重进重新拉——排行榜是低频页，缓存反而会显示过期数据。
 final rankingsProvider =
-    StateNotifierProvider.autoDispose<RankingsNotifier, RankingsState>((ref) {
-      final store = ref.watch(storeProvider);
-      if (store == null) throw StateError('store 尚未初始化');
-      return RankingsNotifier(
-        ref.watch(catalogProvider),
-        allowsSource: store.allowsSource,
-        hideVip: () => store.hideVip,
-      );
-    });
+    NotifierProvider.autoDispose<RankingsNotifier, RankingsState>(
+      () => RankingsNotifier(),
+    );

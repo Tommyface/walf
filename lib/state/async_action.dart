@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/bridge_errors.dart';
 
@@ -19,10 +19,14 @@ class AsyncActionStatus {
 /// 动作控制器：把「置忙 → 执行 → 收错」这三步收进 `run`。
 ///
 /// 代次语义与聚合、榜单一致：`run` 自增 `_generation`，旧动作的结果不覆盖新状态。
-class AsyncActionController extends StateNotifier<AsyncActionStatus> {
-  AsyncActionController() : super(const AsyncActionStatus());
-
+class AsyncActionController extends Notifier<AsyncActionStatus> {
   int _generation = 0;
+
+  @override
+  AsyncActionStatus build() {
+    ref.onDispose(() => _generation++);
+    return const AsyncActionStatus();
+  }
 
   /// 执行一次动作。返回是否成功。
   ///
@@ -35,14 +39,16 @@ class AsyncActionController extends StateNotifier<AsyncActionStatus> {
   Future<bool> run(Future<void> Function() body) async {
     final generation = ++_generation;
     await Future<void>.delayed(Duration.zero);
-    if (generation != _generation) return false;
+    if (!ref.mounted || generation != _generation) return false;
     state = const AsyncActionStatus(busy: true);
     try {
       await body();
-      if (generation == _generation) state = const AsyncActionStatus();
+      if (ref.mounted && generation == _generation) {
+        state = const AsyncActionStatus();
+      }
       return true;
     } catch (error) {
-      if (generation != _generation) return false;
+      if (!ref.mounted || generation != _generation) return false;
       final silent =
           error is AppFailure && error.severity == FailureSeverity.silent;
       state = AsyncActionStatus(
@@ -74,18 +80,12 @@ class AsyncActionController extends StateNotifier<AsyncActionStatus> {
     _generation++;
     state = const AsyncActionStatus();
   }
-
-  @override
-  void dispose() {
-    _generation++;
-    super.dispose();
-  }
 }
 
 /// 按 key 分组的动作控制器。
 ///
 /// `autoDispose`：离开页面即释放，重进是干净状态。
-final asyncActionProvider = StateNotifierProvider.autoDispose
+final asyncActionProvider = NotifierProvider.autoDispose
     .family<AsyncActionController, AsyncActionStatus, String>(
-      (ref, key) => AsyncActionController(),
+      (key) => AsyncActionController(),
     );

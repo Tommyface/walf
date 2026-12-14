@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 通用分页列表状态。
 ///
@@ -51,8 +51,9 @@ class PagedFeedState<T> {
 ///
 /// 只做「代次 + 状态收口 + 错误分流」，取数逻辑由调用方通过 [fetch] 传入。
 /// 这样四处的状态机只写一遍，各自保留自己的业务差异。
-class PagedFeedNotifier<T> extends StateNotifier<PagedFeedState<T>> {
-  PagedFeedNotifier() : super(PagedFeedState<T>());
+class PagedFeedNotifier<T> extends Notifier<PagedFeedState<T>> {
+  @override
+  PagedFeedState<T> build() => PagedFeedState<T>();
 
   /// 开新代次并返回编号。
   int begin() {
@@ -62,7 +63,7 @@ class PagedFeedNotifier<T> extends StateNotifier<PagedFeedState<T>> {
   }
 
   /// 当前代次是否仍然有效。
-  bool alive(int generation) => mounted && generation == state.generation;
+  bool alive(int generation) => ref.mounted && generation == state.generation;
 
   void patch({
     List<T>? items,
@@ -154,16 +155,10 @@ class PagedFeedNotifier<T> extends StateNotifier<PagedFeedState<T>> {
       generation: state.generation,
     );
   }
-
-  @override
-  void dispose() {
-    begin();
-    super.dispose();
-  }
 }
 
 /// 按 key 分家族；`autoDispose` 离开页面即释放。
-final pagedFeedProvider = StateNotifierProvider.autoDispose
+final pagedFeedProvider = NotifierProvider.autoDispose
     .family<PagedFeedNotifier<Object?>, PagedFeedState<Object?>, String>(
-      (ref, key) => PagedFeedNotifier<Object?>(),
+      (key) => PagedFeedNotifier<Object?>(),
     );

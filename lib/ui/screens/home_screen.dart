@@ -111,7 +111,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _loadCategories();
     } else {
       // initState 里同步写 provider state 会在构建期触发 Riverpod 的
-      // StateNotifierListenerError；延到首帧之后，行为不变但构建期不再改 state。
+      // 构建期修改 provider 的错误；延到首帧之后，行为不变但构建期不再改 state。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _feed.setLoading(false);
       });

@@ -1,10 +1,9 @@
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/follow_state.dart';
 import '../domain/models.dart';
 import '../repository/app_repository.dart';
 import 'app_providers.dart';
-import './app_providers.dart';
 
 /// 详情页的加载状态。
 ///
@@ -40,12 +39,17 @@ class DetailState {
   );
 }
 
-class DetailNotifier extends StateNotifier<DetailState> {
-  DetailNotifier(this._repository) : super(const DetailState());
-
-  final AppRepository _repository;
+class DetailNotifier extends Notifier<DetailState> {
+  late AppRepository _repository;
 
   int _generation = 0;
+
+  @override
+  DetailState build() {
+    _repository = ref.watch(repositoryProvider);
+    ref.onDispose(() => _generation++);
+    return const DetailState();
+  }
 
   /// 当前代次，屏幕侧在副作用前校验。
   int get generation => _generation;
@@ -63,14 +67,14 @@ class DetailNotifier extends StateNotifier<DetailState> {
   }) async {
     final generation = ++_generation;
     // DetailScreen 在 initState 里调用 load：同步置 loading 等于在构建期改
-    // provider，Riverpod 会抛 StateNotifierListenerError。让出一个事件循环，
+    // provider，Riverpod 会抛构建期修改错误。让出一个事件循环，
     // 构建结束后再写状态；generation 校验保证期间的新调用不会被旧请求覆盖。
     await Future<void>.delayed(Duration.zero);
-    if (generation != _generation) return null;
+    if (!ref.mounted || generation != _generation) return null;
     state = state.copyWith(loading: true, clearError: true);
     try {
       final detail = await _repository.detail(drama);
-      if (!mounted ||
+      if (!ref.mounted ||
           generation != _generation ||
           profileEpoch != currentEpoch()) {
         return null;
@@ -83,7 +87,7 @@ class DetailNotifier extends StateNotifier<DetailState> {
       );
       return state.detail;
     } catch (error) {
-      if (!mounted || generation != _generation) return null;
+      if (!ref.mounted || generation != _generation) return null;
       state = state.copyWith(error: error.toString(), loading: false);
       _repository.catalogUpdates.publish(
         _repository.catalogUpdates.current(drama),
@@ -94,7 +98,7 @@ class DetailNotifier extends StateNotifier<DetailState> {
   }
 
   /// 当前代次是否仍然有效（屏幕侧在副作用前校验）。
-  bool get alive => mounted;
+  bool get alive => ref.mounted;
 
   /// 追剧、评分等本地改动后覆盖详情，并把新数据广播出去。
   void replaceDrama(Drama updated) {
@@ -110,16 +114,10 @@ class DetailNotifier extends StateNotifier<DetailState> {
     if (state.episodePage == page) return;
     state = state.copyWith(episodePage: page);
   }
-
-  @override
-  void dispose() {
-    _generation++;
-    super.dispose();
-  }
 }
 
 /// 详情页状态：按剧 id 分家族，`autoDispose` 离开即释放。
-final detailStateProvider = StateNotifierProvider.autoDispose
+final detailStateProvider = NotifierProvider.autoDispose
     .family<DetailNotifier, DetailState, String>(
-      (ref, dramaId) => DetailNotifier(ref.watch(repositoryProvider)),
+      (dramaId) => DetailNotifier(),
     );

@@ -61,8 +61,8 @@ void main() {
 
     test('provider 工厂从 store 读回视图模式', () {
       final source = File(notifierPath).readAsStringSync();
-      final factory = source.substring(source.indexOf('final homeFeedProvider'));
-      expect(factory.contains('store?.aggregateFirst'), isTrue);
+      final build = source.substring(source.indexOf('HomeFeedState build()'));
+      expect(build.contains('store?.aggregateFirst'), isTrue);
     });
 
     test('搜索重置保留 aggregateFirst，不再 invalidate 整个 provider', () {

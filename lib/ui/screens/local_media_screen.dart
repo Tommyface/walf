@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/page_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import '../../state/app_providers.dart';
 import '../../state/async_action.dart';
 import '../../state/list_notifier.dart';
@@ -39,8 +38,8 @@ class _LocalMediaScreenState extends ConsumerState<LocalMediaScreen> {
       appContainer.read(libraryProvider) ??
       MediaLibrary(widget.repository, widget.store);
   static final _listProvider =
-      StateNotifierProvider.autoDispose<ListNotifier<DownloadJob>, List<DownloadJob>>(
-        (ref) => ListNotifier<DownloadJob>(),
+      NotifierProvider.autoDispose<ListNotifier<DownloadJob>, List<DownloadJob>>(
+        () => ListNotifier<DownloadJob>(),
       );
 
   ListNotifier<DownloadJob> get _list => ref.read(_listProvider.notifier);

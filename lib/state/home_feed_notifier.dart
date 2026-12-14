@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local/local_store.dart';
 import '../domain/models.dart';
@@ -82,10 +82,21 @@ class HomeFeedState {
   );
 }
 
-class HomeFeedNotifier extends StateNotifier<HomeFeedState> {
-  /// [aggregateFirst] 由工厂从 LocalStore 注入；测试里直接 new 时保持默认 true。
-  HomeFeedNotifier({bool aggregateFirst = true})
-      : super(HomeFeedState(aggregateFirst: aggregateFirst));
+class HomeFeedNotifier extends Notifier<HomeFeedState> {
+  /// [aggregateFirst] 由测试或覆盖入口显式注入；为 null 时从 LocalStore 读回。
+  HomeFeedNotifier({this.aggregateFirst});
+
+  final bool? aggregateFirst;
+
+  @override
+  HomeFeedState build() {
+    final explicit = aggregateFirst;
+    if (explicit != null) return HomeFeedState(aggregateFirst: explicit);
+    // 发现页视图模式是用户偏好，冷启动从 LocalStore 读回。
+    // store 由 main() 在 runApp 前注入：首页构建时必然非空，空值是测试隔离场景。
+    final store = ref.read(storeProvider);
+    return HomeFeedState(aggregateFirst: store?.aggregateFirst ?? true);
+  }
 
   /// 开新代次并返回它的编号。
   int bumpGeneration() {
@@ -188,17 +199,7 @@ class HomeFeedNotifier extends StateNotifier<HomeFeedState> {
       ],
     );
   }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
 }
 
 final homeFeedProvider =
-    StateNotifierProvider<HomeFeedNotifier, HomeFeedState>((ref) {
-  // 发现页视图模式是用户偏好，冷启动从 LocalStore 读回。
-  // store 由 main() 在 runApp 前注入：首页构建时必然非空，空值是测试隔离场景。
-  final store = ref.read(storeProvider);
-  return HomeFeedNotifier(aggregateFirst: store?.aggregateFirst ?? true);
-});
+    NotifierProvider<HomeFeedNotifier, HomeFeedState>(HomeFeedNotifier.new);

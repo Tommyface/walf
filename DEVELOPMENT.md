@@ -192,15 +192,25 @@ Notifier 的依赖用两个闭包（`allowsSource` / `hideVip`）注入，不拖
 | `grep -rn "LanController.current\|MediaLibrary.current" lib/` | **0** |
 | 两个静态单例字段 | 已删 |
 | `setState` 总数 | 284 → **86**（收口后） |
-### Riverpod 3.x 的 legacy 路径
+### Riverpod 3.x：状态层已迁到 `Notifier`
 
 3.0 把 `StateNotifier` / `StateNotifierProvider` / `StateProvider` 移出主入口，放进了
 `package:flutter_riverpod/legacy.dart`。只 import 主入口会直接编译失败——报的是
 `Undefined name 'state'`，看起来像代码写错，实际是类没解析到。
 
-现有 9 个 `extends StateNotifier` 暂时保持：改造要把构造参数（如 `HomeFeedNotifier` 的
-`aggregateFirst`）搬到 provider 层，属独立批次。它们所在的 13 个文件显式 import `legacy.dart`。
+D4 已把 9 个 `extends StateNotifier` 全部改写为 `Notifier` / `NotifierProvider`，迁移要点：
 
+- 初始状态与依赖解析进 `build()`；原构造参数（如 `HomeFeedNotifier` 的 `aggregateFirst`、
+  测试里的榜单闭包）改由 `overrideWith` 注入，或从 `ref.watch` 的 provider 读取。
+- 生命周期收尾改用 `ref.onDispose`；异步回调在写 `state` 前检查 `ref.mounted`——
+  3.x 的 `Notifier` 在 provider 销毁后写 `state` 会抛 `UnmountedRefException`，
+  而旧 `StateNotifier` 不会，所以必须有「异步回调 + 提前 dispose」的测试兜底。
+- 代次语义仍保留手写 generation：`ref.mounted` 只能判断 dispose，
+  防不住「同一 provider 内旧请求覆盖新状态」。
+- 测试通过 `ProviderContainer` + `container.listen` 读取状态与计数通知，
+  `Notifier` 不再有 `addListener`，也不能脱离 container 直接 `new`。
+
+目前 legacy 入口只剩 `app_providers.dart` 的 4 个 `StateProvider`（store/device/lan/library）。
 **新写状态一律用 `Notifier` / `AsyncNotifier`，不要再新增 `StateNotifier`。** legacy 是过渡路径，
 Riverpod 4 之前会一直有效，但不会再有新能力。
 

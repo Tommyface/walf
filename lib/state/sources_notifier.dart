@@ -1,10 +1,9 @@
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/models.dart';
 import '../data/source_status.dart';
 import '../repository/app_repository.dart';
 import 'app_providers.dart';
-import './app_providers.dart';
 
 /// 站源管理页的轮询状态。
 ///
@@ -35,11 +34,15 @@ class SourcesState {
   int countOf(String sourceId) => statuses[sourceId]?.count ?? 0;
 }
 
-class SourcesNotifier extends StateNotifier<SourcesState> {
-  SourcesNotifier(this._repository) : super(const SourcesState());
-
-  final AppRepository _repository;
+class SourcesNotifier extends Notifier<SourcesState> {
+  late AppRepository _repository;
   int _polling = 0;
+
+  @override
+  SourcesState build() {
+    _repository = ref.watch(repositoryProvider);
+    return const SourcesState();
+  }
 
   /// 拉一次全量状态。一次 IPC 取全部，逐源并发会把常驻 worker 池占满。
   Future<void> refresh(
@@ -56,7 +59,7 @@ class SourcesNotifier extends StateNotifier<SourcesState> {
       final statuses = await _repository.sourceStatuses([
         for (final source in sources) source.id,
       ]);
-      if (epoch != currentEpoch()) return;
+      if (!ref.mounted || epoch != currentEpoch()) return;
       final next = <String, SourceStatus>{};
       final errors = Map<String, String>.from(state.errors);
       for (final source in sources) {
@@ -76,7 +79,7 @@ class SourcesNotifier extends StateNotifier<SourcesState> {
         expandedHealth: state.expandedHealth,
       );
     } catch (error) {
-      if (epoch != currentEpoch()) return;
+      if (!ref.mounted || epoch != currentEpoch()) return;
       state = SourcesState(
         statuses: state.statuses,
         errors: {
@@ -122,7 +125,7 @@ class SourcesNotifier extends StateNotifier<SourcesState> {
               operation,
               drama: drama,
             );
-      if (epoch != currentEpoch()) return false;
+      if (!ref.mounted || epoch != currentEpoch()) return false;
       state = SourcesState(
         statuses: {...state.statuses, source.id: status},
         errors: state.errors,
@@ -132,7 +135,7 @@ class SourcesNotifier extends StateNotifier<SourcesState> {
       );
       return true;
     } catch (error) {
-      if (epoch != currentEpoch()) return false;
+      if (!ref.mounted || epoch != currentEpoch()) return false;
       state = SourcesState(
         statuses: state.statuses,
         errors: {...state.errors, source.id: error.toString()},
@@ -157,7 +160,7 @@ class SourcesNotifier extends StateNotifier<SourcesState> {
   }
 }
 
-final sourcesProvider = StateNotifierProvider.autoDispose
+final sourcesProvider = NotifierProvider.autoDispose
     .family<SourcesNotifier, SourcesState, String>(
-      (ref, key) => SourcesNotifier(ref.watch(repositoryProvider)),
+      (key) => SourcesNotifier(),
     );

@@ -42,7 +42,7 @@ void main() {
       // 进入）；让 provider 以 aggregateFirst=false 起步，保留原断言测真实路径。
       overrides.add(
         homeFeedProvider.overrideWith(
-          (ref) => HomeFeedNotifier()..patch(aggregateFirst: false),
+          () => HomeFeedNotifier(aggregateFirst: false),
         ),
       );
     }

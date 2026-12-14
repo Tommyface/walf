@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 播放器的呈现状态。
 ///
@@ -82,8 +82,9 @@ class PlayerSessionState {
   );
 }
 
-class PlayerSessionNotifier extends StateNotifier<PlayerSessionState> {
-  PlayerSessionNotifier() : super(const PlayerSessionState());
+class PlayerSessionNotifier extends Notifier<PlayerSessionState> {
+  @override
+  PlayerSessionState build() => const PlayerSessionState();
 
   /// 一次写多条，避免连续 setter 触发多次重建。
   void patch({
@@ -149,6 +150,6 @@ class PlayerSessionNotifier extends StateNotifier<PlayerSessionState> {
 }
 
 final playerSessionProvider =
-    StateNotifierProvider.autoDispose<PlayerSessionNotifier, PlayerSessionState>(
-      (ref) => PlayerSessionNotifier(),
+    NotifierProvider.autoDispose<PlayerSessionNotifier, PlayerSessionState>(
+      () => PlayerSessionNotifier(),
     );

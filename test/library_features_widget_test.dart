@@ -57,8 +57,7 @@ void main() {
       // 新首页默认走聚合视图，故显式让 homeFeedProvider 以 browseView 起步。
       overrides.add(
         homeFeedProvider.overrideWith(
-          (ref) => HomeFeedNotifier()
-            ..patch(aggregateFirst: false, showRecommendations: false),
+          () => HomeFeedNotifier(aggregateFirst: false),
         ),
       );
     }

@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/page_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter/services.dart';
 
 import '../../ui/components/app_layout.dart';
@@ -51,8 +50,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   late final DownloadCollectionUpdater _updater;
   late final int _epoch;
   static final _listProvider =
-      StateNotifierProvider.autoDispose<ListNotifier<DownloadJob>, List<DownloadJob>>(
-        (ref) => ListNotifier<DownloadJob>(),
+      NotifierProvider.autoDispose<ListNotifier<DownloadJob>, List<DownloadJob>>(
+        () => ListNotifier<DownloadJob>(),
       );
 
   ListNotifier<DownloadJob> get _list => ref.read(_listProvider.notifier);

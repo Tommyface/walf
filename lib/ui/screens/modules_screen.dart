@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 import '../../data/core_bridge.dart';
 import '../../data/diary_service.dart';
@@ -83,8 +82,8 @@ class _ModulesScreenState extends ConsumerState<ModulesScreen> {
   }
 
   static final _listProvider =
-      StateNotifierProvider.autoDispose<ListNotifier<SourceModule>, List<SourceModule>>(
-        (ref) => ListNotifier<SourceModule>(),
+      NotifierProvider.autoDispose<ListNotifier<SourceModule>, List<SourceModule>>(
+        () => ListNotifier<SourceModule>(),
       );
 
   ListNotifier<SourceModule> get _list => ref.read(_listProvider.notifier);

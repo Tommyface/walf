@@ -7,7 +7,7 @@ extension HomeNav on _HomeScreenState {
   }) async {
     final group = _group;
     // 本方法在 initState 里被直接调用：bumpCategoryGeneration() 会
-    // 同步 patch provider，等于构建期改 state，Riverpod 抛 StateNotifierListenerError。
+    // 同步 patch provider，等于构建期改 state，Riverpod 会抛构建期修改 provider 的错误。
     // 让出首个事件循环再用 setter bump generation，构建已结束；期间若又有新调用，
     // 它的 generation 更大，本请求靠下面的校验退出，不会覆盖新状态。
     await Future<void>.delayed(Duration.zero);

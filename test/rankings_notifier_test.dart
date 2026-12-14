@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weft/data/bridge_errors.dart';
 import 'package:weft/data/ranking_models.dart';
@@ -33,6 +34,30 @@ class _Catalog implements CatalogGateway {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Harness {
+  _Harness(_Catalog catalog) {
+    container = ProviderContainer(
+      overrides: [
+        rankingsProvider.overrideWith(
+          () => RankingsNotifier(
+            catalog: catalog,
+            allowsSource: (_) => true,
+            hideVip: () => false,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(rankingsProvider, (previous, next) {});
+    notifier = container.read(rankingsProvider.notifier);
+  }
+
+  late final ProviderContainer container;
+  late final RankingsNotifier notifier;
+
+  RankingsState get state => container.read(rankingsProvider);
+}
+
 void main() {
   final boards = [
     const RankingBoard(id: 'r1', name: '热播', source: 'hongguo', description: '日榜'),
@@ -51,27 +76,27 @@ void main() {
           warning: '',
         ),
       );
-      final n = RankingsNotifier(catalog, allowsSource: (_) => true, hideVip: () => false);
-      await n.initialize('g1');
-      expect(n.state.boards.length, 2);
-      expect(n.state.board?.id, 'r1');
-      expect(n.state.loading, isFalse);
-      expect(n.state.hasMore, isTrue);
-      expect(n.state.updated, '刚刚更新');
-      expect(n.state.error, isNull);
+      final h = _Harness(catalog);
+      await h.notifier.initialize('g1');
+      expect(h.state.boards.length, 2);
+      expect(h.state.board?.id, 'r1');
+      expect(h.state.loading, isFalse);
+      expect(h.state.hasMore, isTrue);
+      expect(h.state.updated, '刚刚更新');
+      expect(h.state.error, isNull);
     });
 
     test('切榜单调 select 后清空条目与分页', () async {
       final catalog = _Catalog(boards: boards, page: const RankingPage(
         items: [], page: 1, hasMore: false, updatedText: '', warning: '',
       ));
-      final n = RankingsNotifier(catalog, allowsSource: (_) => true, hideVip: () => false);
-      await n.initialize('g1');
-      n.select(boards[1]);
-      expect(n.state.board?.id, 'r2');
-      expect(n.state.items, isEmpty);
-      expect(n.state.page, 1);
-      expect(n.state.hasMore, isFalse);
+      final h = _Harness(catalog);
+      await h.notifier.initialize('g1');
+      h.notifier.select(boards[1]);
+      expect(h.state.board?.id, 'r2');
+      expect(h.state.items, isEmpty);
+      expect(h.state.page, 1);
+      expect(h.state.hasMore, isFalse);
     });
 
     test('代次隔离：旧请求结果不覆盖新状态', () async {
@@ -81,14 +106,14 @@ void main() {
           items: [], page: 1, hasMore: false, updatedText: '', warning: '',
         ),
       );
-      final n = RankingsNotifier(catalog, allowsSource: (_) => true, hideVip: () => false);
-      await n.initialize('g1');
+      final h = _Harness(catalog);
+      await h.notifier.initialize('g1');
       catalog.gate = Completer<void>();
-      final first = n.load(force: true);   // 挂起
-      n.select(boards[1]);                 // 新代次
+      final first = h.notifier.load(force: true);   // 挂起
+      h.notifier.select(boards[1]);                 // 新代次
       catalog.gate!.complete();
       await first;
-      expect(n.state.board?.id, 'r2', reason: '旧请求不应把 board 改回 r1');
+      expect(h.state.board?.id, 'r2', reason: '旧请求不应把 board 改回 r1');
     });
 
     test('silent 级失败不冒泡到 error', () async {
@@ -97,10 +122,10 @@ void main() {
         failure: AppFailure('榜单解析失败', code: 'parse_failed',
             severity: FailureSeverity.silent),
       );
-      final n = RankingsNotifier(catalog, allowsSource: (_) => true, hideVip: () => false);
-      await n.initialize('g1');
-      expect(n.state.error, isNull);
-      expect(n.state.loading, isFalse);
+      final h = _Harness(catalog);
+      await h.notifier.initialize('g1');
+      expect(h.state.error, isNull);
+      expect(h.state.loading, isFalse);
     });
 
     test('blocking 级失败写入 error', () async {
@@ -108,9 +133,25 @@ void main() {
         boards: boards,
         failure: AppFailure('榜单解析失败', code: 'parse_failed'),
       );
-      final n = RankingsNotifier(catalog, allowsSource: (_) => true, hideVip: () => false);
-      await n.initialize('g1');
-      expect(n.state.error, contains('榜单解析失败'));
+      final h = _Harness(catalog);
+      await h.notifier.initialize('g1');
+      expect(h.state.error, contains('榜单解析失败'));
+    });
+
+    test('请求未完成时页面退出：结果丢弃且不抛异常', () async {
+      final catalog = _Catalog(
+        boards: boards,
+        page: const RankingPage(
+          items: [], page: 1, hasMore: false, updatedText: '', warning: '',
+        ),
+      );
+      final h = _Harness(catalog);
+      await h.notifier.initialize('g1');
+      catalog.gate = Completer<void>();
+      final pending = h.notifier.load(force: true);
+      h.container.dispose();
+      catalog.gate!.complete();
+      await pending;
     });
   });
 }

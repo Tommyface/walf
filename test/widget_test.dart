@@ -38,8 +38,7 @@ void main() {
       // 以 aggregateFirst=false 起步显式进入它，保留原断言、测真实代码路径。
       overrides.add(
         homeFeedProvider.overrideWith(
-          (ref) => HomeFeedNotifier()
-            ..patch(aggregateFirst: false),
+          () => HomeFeedNotifier(aggregateFirst: false),
         ),
       );
     }
