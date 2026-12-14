@@ -18,7 +18,7 @@ import "strings"
 
 // ipcFacadeActions 是 Flutter 唯一应该调用的动作。
 var ipcFacadeActions = []string{
-	"catalog", "detail", "stream", "aggregate", "module", "download", "catalogCache", "sourceJob", "cover", "sourceBatch", "ranking",
+	"catalog", "detail", "stream", "aggregate", "module", "download", "catalogCache", "sourceJob", "cover", "sourceBatch", "ranking", "diagnostics",
 }
 
 // ipcInternalActions 是仍然暴露、但视为内部实现的动作。

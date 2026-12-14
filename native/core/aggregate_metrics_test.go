@@ -218,3 +218,46 @@ func TestSnapshotEmptySources(t *testing.T) {
 		t.Fatal("快照应带生成时间")
 	}
 }
+
+// TestDiagnosticsAction 验证诊断门面真的能通过分发拿到快照。
+func TestDiagnosticsAction(t *testing.T) {
+	resetAggregateMetrics()
+	resetSourceBreakers()
+	t.Cleanup(func() { resetAggregateMetrics(); resetSourceBreakers() })
+
+	previous := nativeState.engine
+	nativeState.engine = &nativeEngine{}
+	t.Cleanup(func() { nativeState.engine = previous })
+
+	recordSourceCall("demo", "t1", 120*time.Millisecond, 3, nil)
+
+	value, err := nativeDispatch(nativeInput{Action: "diagnostics"})
+	if err != nil {
+		t.Fatalf("诊断动作不应报错：%v", err)
+	}
+	snapshot, ok := value.(diagnosticSnapshot)
+	if !ok {
+		t.Fatalf("应返回诊断快照，got %T", value)
+	}
+	if len(snapshot.Sources) != 1 || snapshot.Sources[0].Source != "demo" {
+		t.Fatalf("快照应含 demo 源，got %v", snapshot.Sources)
+	}
+
+	// reset 只清埋点，不动熔断状态：熔断自愈有 2 分钟窗口，清掉会掩盖问题。
+	for i := 0; i < sourceBreakerThreshold; i++ {
+		sourceBreakerRecord("demo", errors.New("boom"))
+	}
+	if _, err := nativeDispatch(nativeInput{Action: "diagnostics", Stage: "reset"}); err != nil {
+		t.Fatalf("reset 不应报错：%v", err)
+	}
+	if !sourceBreakerOpen("demo") {
+		t.Fatal("reset 不应清掉熔断状态")
+	}
+	if got := aggregateDiagnosticSnapshot(); len(got.Sources) != 0 {
+		t.Fatalf("reset 后埋点应清空，got %v", got.Sources)
+	}
+
+	if _, err := nativeDispatch(nativeInput{Action: "diagnostics", Stage: "nope"}); err == nil {
+		t.Fatal("未知 stage 应报错")
+	}
+}

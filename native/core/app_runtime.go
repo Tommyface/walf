@@ -731,6 +731,23 @@ func nativeDispatch(input nativeInput) (any, error) {
 		default:
 			return nil, errors.New("源批量操作无效")
 		}
+	// 诊断门面：只读内存埋点快照，供诊断页展示与用户上报。
+	//
+	// 不带 source、不联网、不写盘，因此不归入任何源授权分类。
+	// 走门面而不是内部动作：ipcInternalActions 已被 TestIPCInternalActionsDoNotGrow
+	// 锁在 17 个上限，新功能只能进门面。
+	case "diagnostics":
+		switch strings.ToLower(strings.TrimSpace(input.Stage)) {
+		case "", "metrics":
+			return aggregateDiagnosticSnapshot(), nil
+		case "reset":
+			// 给「复现一次再对比」用：清空累计值重新观察。
+			// 只清埋点，不动熔断状态——熔断自愈有 2 分钟窗口，清掉会掩盖问题。
+			resetAggregateMetrics()
+			return map[string]any{"ok": true}, nil
+		default:
+			return nil, errors.New("诊断操作无效")
+		}
 	case "probeSources":
 		items := engine.probeSources(ctx, input.Sources, input.Force)
 		return map[string]any{"items": items}, nil
