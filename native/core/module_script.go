@@ -12,34 +12,6 @@ import (
 	"github.com/dop251/goja_nodejs/eventloop"
 )
 
-// moduleInvoker 把 exports[name] 包成统一调用，进出都是 JSON 字符串。
-//
-// api 1 模块导出同步函数，api 2 模块导出 async 函数（返回 Promise）。
-// 调用方只传一个回调：同步结果立即回调，Promise 结果在 resolve/reject 时回调。
-// Go 侧在 eventloop 上运行这段代码，因此 JS 的 await / Promise.all 可以真正并发。
-var moduleInvoker = goja.MustCompile("module-invoker", `(function(exports) {
-	return function(name, encoded, callback) {
-		var target = exports[name];
-		if (typeof target !== "function") throw new Error("模块未导出函数 " + name);
-		var result;
-		try {
-			result = target.apply(exports, JSON.parse(encoded));
-		} catch (error) {
-			callback(null, String(error && error.message ? error.message : error));
-			return;
-		}
-		if (result && typeof result.then === "function") {
-			result.then(function(value) {
-				callback(JSON.stringify(value === undefined ? null : value), null);
-			}, function(error) {
-				callback(null, String(error && error.message ? error.message : error));
-			});
-			return;
-		}
-		callback(JSON.stringify(result === undefined ? null : result), null);
-	};
-})`, true)
-
 type jsInstance struct {
 	vm     *goja.Runtime
 	invoke goja.Callable
@@ -48,6 +20,9 @@ type jsInstance struct {
 	dead   uint32
 	// lastUsed 是最近一次归还空闲池的时刻，用于按空闲时长淘汰。
 	lastUsed time.Time
+	// invocation 是本次调用的上下文，供 host.catalogContext 读取。
+	// 只在派发前写入、在同一个 eventloop 线程里读，无需加锁。
+	invocation moduleInvocation
 }
 
 func (i *jsInstance) retire()      { atomic.StoreUint32(&i.dead, 1) }
@@ -91,6 +66,11 @@ type jsProvider struct {
 	slots   chan struct{}
 	idle    chan *jsInstance
 	dataDir string // 动态域名等需要落盘的能力使用
+	// seen 记录本轮目录/搜索已经返回过的 id，供 host.isKnown 查询。
+	seen moduleSeenSet
+	// progress 是 host.reportProgress 的节流器：模块逐条上报会把
+	// 事件队列挤满，把它压到 100ms 一条。
+	progress moduleProgressThrottle
 }
 
 func newJSProvider(module *jsModule) *jsProvider {
@@ -116,6 +96,7 @@ func (p *jsProvider) call(ctx context.Context, function string, result any, argu
 	if err != nil {
 		return err
 	}
+	invocation := moduleInvocationFor(function, arguments)
 	// 先回收长期没人用的空闲实例，再决定要不要新建。
 	p.reclaimIdle(time.Now())
 	// 本模块池子干净了，但占着全局预算的往往是别的模块的空闲实例：
@@ -128,7 +109,7 @@ func (p *jsProvider) call(ctx context.Context, function string, result any, argu
 		if err != nil {
 			return err
 		}
-		err = p.callOnInstance(callCtx, instance, function, result, encoded)
+		err = p.callOnInstance(callCtx, instance, function, result, encoded, invocation)
 		if errors.Is(err, errModuleLoopDead) {
 			instance.retire()
 			continue
@@ -138,7 +119,7 @@ func (p *jsProvider) call(ctx context.Context, function string, result any, argu
 	return errModuleLoopDead
 }
 
-func (p *jsProvider) callOnInstance(callCtx context.Context, instance *jsInstance, function string, result any, encoded []byte) error {
+func (p *jsProvider) callOnInstance(callCtx context.Context, instance *jsInstance, function string, result any, encoded []byte, invocation moduleInvocation) error {
 	// 只有 loop 仍存活时才把实例放回空闲池；超时后 loop 已 Terminate，
 	// 放回池里会让下一次调用拿到死实例。
 	reusable := false
@@ -154,6 +135,7 @@ func (p *jsProvider) callOnInstance(callCtx context.Context, instance *jsInstanc
 		}
 	}()
 	instance.ctx = callCtx
+	instance.invocation = invocation
 
 	type callbackResult struct {
 		jsonText string
@@ -421,18 +403,28 @@ func (p *jsProvider) Categories(ctx context.Context, force bool) ([]jsCategory, 
 }
 
 func (p *jsProvider) CatalogPage(ctx context.Context, page int, category string) ([]Drama, bool, error) {
+	// 第一页是新的一轮：先清空再调用，这样模块在 page 1 里问 isKnown
+	// 拿到的是「本轮还没见过」，而不是上一轮的残留。
+	if page <= 1 {
+		p.seen.reset()
+	}
 	var result jsDramaPage
 	if err := p.call(ctx, "catalogPage", &result, page, category); err != nil {
 		return nil, false, err
 	}
+	p.recordSeen(result.Items)
 	return result.Items, result.HasMore, nil
 }
 
 func (p *jsProvider) Search(ctx context.Context, page int, query string) ([]Drama, bool, error) {
+	if page <= 1 {
+		p.seen.reset()
+	}
 	var result jsDramaPage
 	if err := p.call(ctx, "search", &result, page, query); err != nil {
 		return nil, false, err
 	}
+	p.recordSeen(result.Items)
 	return result.Items, result.HasMore, nil
 }
 

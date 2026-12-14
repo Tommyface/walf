@@ -24,6 +24,12 @@ const (
 	eventKindCandidate = "candidate"
 	// eventKindDone 表示整轮取数结束，前端可以停掉轮询。
 	eventKindDone = "done"
+	// eventKindProgress 是模块自己上报的细粒度进度（host.reportProgress）。
+	//
+	// 与 eventKindSource 的区别：source 是「这一路源整体返回了」，由宿主
+	// 产生；progress 是「这个源内部解析到第几条」，由模块产生。前者驱动
+	// 列表铺卡，后者只驱动进度文案，所以单独一种 kind，不混用 done/total。
+	eventKindProgress = "progress"
 )
 
 // nativeEventQueueMax 是队列上限。
@@ -45,6 +51,8 @@ type nativeEvent struct {
 	// Done / Total 是本轮进度，前端拼「3/12 个源已返回」。
 	Done  int `json:"done"`
 	Total int `json:"total"`
+	// Message 是模块上报进度时附带的说明（kind=progress 时可能有值）。
+	Message string `json:"message,omitempty"`
 	// Items 是这一路源贡献的聚合卡片（kind=source）。
 	Items []nativeAggregateItem `json:"items,omitempty"`
 	// Candidates 是补全完的换源候选（kind=candidate）。

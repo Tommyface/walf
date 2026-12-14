@@ -2,7 +2,7 @@
  * 由 `scripts/gen_host_mock.py` 生成，不要手改。
  *
  * 能力集取自 `native/core/module_host.go` 与 `module_compat.go` 的注册名，
- * 共 51 项。手写 mock 一定会漏，漏一个就让模块抛 `host.xxx is not a function`，
+ * 共 58 项。手写 mock 一定会漏，漏一个就让模块抛 `host.xxx is not a function`，
  * 看起来像模块缺陷，实际是测试环境不全。
  */
 import crypto from 'node:crypto';
@@ -24,6 +24,7 @@ export function makeHost(source) {
     bytes: (data) => Array.from(Buffer.from(String(data ?? ''), 'utf8')),
     cacheGet: (key) => store.get(key) ?? '',
     cacheSet: (key, value) => { store.set(key, value); },
+    catalogContext: () => ({ action: '', page: 0, category: '', query: '', sourceId: '', aggregate: false, groupId: '' }),
     coverAllowed: () => true,
     discoveredHosts: () => [],
     dynamicHosts: () => [],
@@ -40,8 +41,10 @@ export function makeHost(source) {
     hexEncode: (data) => Buffer.from(String(data), 'utf8').toString('hex'),
     hkdfSha256: () => Buffer.alloc(32, 2).toString('hex'),
     hmacSha256: (key, data) => crypto.createHmac('sha256', String(key)).update(String(data)).digest('hex'),
+    isKnown: () => false,
     loadState: () => store.get('__state') ?? '',
     log: () => {},
+    maxPages: () => 50,
     md5: (data) => crypto.createHash('md5').update(String(data), 'utf8').digest('hex'),
     parseHtml: () => null,
     parseUrl: (url) => { try { const u = new URL(url); return { scheme: u.protocol.replace(':', ''), host: u.hostname, port: u.port, path: u.pathname, query: u.search }; } catch { return null; } },
@@ -50,8 +53,12 @@ export function makeHost(source) {
     preserveIntegers: (value) => value,
     randomBytes: (size) => Array.from(Buffer.alloc(size ?? 16, 1)),
     reportDiscoveredHosts: () => {},
+    reportProgress: () => {},
+    reserve: (request) => ({ ok: true, host: '', lane: String(request?.lane ?? ''), waitMs: 0 }),
     resolveDNS: () => [],
+    resolveRedirects: (url) => ({ final: String(url), chain: [String(url)], status: 0 }),
     resolveUrl: (base, rel) => { try { return new URL(rel, base).href; } catch { return ''; } },
+    retries: () => 2,
     saveState: (value) => { store.set('__state', value); },
     select: (htmlText, selector, primitive, arg) => { const p = String(primitive ?? 'text'); if (p === 'texts' || p === 'attrs') return []; if (p === 'count') return 0; if (p === 'exists') return false; return ''; },
     selectRule: (htmlText, ruleName) => '',
@@ -112,6 +119,7 @@ export const hostCapabilityNames = [
   'bytes',
   'cacheGet',
   'cacheSet',
+  'catalogContext',
   'console',
   'coverAllowed',
   'crypto',
@@ -130,8 +138,10 @@ export const hostCapabilityNames = [
   'hexEncode',
   'hkdfSha256',
   'hmacSha256',
+  'isKnown',
   'loadState',
   'log',
+  'maxPages',
   'md5',
   'parse',
   'parseHtml',
@@ -141,8 +151,12 @@ export const hostCapabilityNames = [
   'preserveIntegers',
   'randomBytes',
   'reportDiscoveredHosts',
+  'reportProgress',
+  'reserve',
   'resolveDNS',
+  'resolveRedirects',
   'resolveUrl',
+  'retries',
   'saveState',
   'select',
   'selectRule',

@@ -256,6 +256,14 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 			moduleStorageFor(id).Delete(key)
 		},
 	}
+	// 新增能力（catalogContext / isKnown / reportProgress / reserve /
+	// resolveRedirects / retries / maxPages）放在独立文件里，
+	// 这里只做合并：同名不覆盖，保证早期扁平能力语义不变。
+	for name, value := range moduleHostExtras(p, instance) {
+		if _, exists := members[name]; !exists {
+			members[name] = value
+		}
+	}
 	// 站源模块协议兼容层：只补本文件未定义的键，不覆盖已有实现。
 	for name, value := range moduleCompatMembers(p, instance) {
 		if _, exists := members[name]; !exists {
@@ -328,6 +336,11 @@ func moduleCBC(key, iv, data []byte) (cipher.Block, []byte, []byte, error) {
 
 // fetch 执行 JS 侧发起的请求，复用现有 HTTP 栈与限速器。
 func (p *jsProvider) fetch(ctx context.Context, request jsFetchRequest) (jsFetchResponse, error) {
+	// 后台请求把标记挂到 ctx 上：限速器据此走后台退避表、并让出前台，
+	// 与「后台翻页任务」用同一套语义，不再另立一套优先级。
+	if request.Background {
+		ctx = context.WithValue(ctx, backgroundCatalogKey{}, true)
+	}
 	// 发布页等共享入口：命中缓存直接返回，避免多个源重复拉同一个 URL。
 	//
 	// 只有声明了 cacheKey 的请求才计入命中率分母：没声明的请求本来就不查缓存，

@@ -66,6 +66,12 @@ func (engine *nativeEngine) aggregateSourceItems(
 			continue
 		}
 		tasks = append(tasks, aggregate.Task{Name: src, Run: func(callCtx context.Context) error {
+			// 把本轮 groupId 挂到 ctx：模块的 host.reportProgress 要带着它
+			// 上报，前端才能只认自己这一轮。挂 ctx 而不是全局变量，同进程
+			// 并发两轮聚合时不会互相串台。
+			if emit != nil {
+				callCtx = withAggregateGroup(callCtx, emit.groupID)
+			}
 			input := nativeInput{Source: src, Page: page, Category: category, Query: query}
 			// 计时只包住真实取数：排队等待不计入，否则排在慢源后面的
 			// 健康源会显得也慢，诊断页分不清谁真的有问题。

@@ -19,6 +19,7 @@ class NativeProgressEvent {
     this.error = '',
     this.done = 0,
     this.total = 0,
+    this.message = '',
     this.items = const [],
     this.candidates = const [],
   });
@@ -33,6 +34,7 @@ class NativeProgressEvent {
         error: json['error'] as String? ?? '',
         done: intValue(json['done']),
         total: intValue(json['total']),
+        message: json['message'] as String? ?? '',
         items: [
           for (final row in json['items'] as List? ?? const [])
             AggregatedDrama.fromJson(Map<String, dynamic>.from(row as Map)),
@@ -53,6 +55,11 @@ class NativeProgressEvent {
   final String error;
   final int done;
   final int total;
+
+  /// 模块自定义进度附带的说明（`host.reportProgress` 的第三个参数）。
+  ///
+  /// 只有 kind=progress 时可能有值；source/candidate/done 一律为空。
+  final String message;
   final List<AggregatedDrama> items;
   final List<Map<String, dynamic>> candidates;
 

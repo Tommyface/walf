@@ -24,6 +24,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = {
     ROOT / 'native/core/module_host.go': 'members := map[string]any{',
     ROOT / 'native/core/module_compat.go': 'return map[string]any{',
+    # 后续补齐的能力单独放在 module_host_ext.go，扫描范围必须跟上：
+    # 少扫一个文件，mock 里就少这一批能力，模块测试会抛
+    # 「host.xxx is not a function」——看起来像模块缺陷，实际是测试环境不全。
+    ROOT / 'native/core/module_host_ext.go': 'return map[string]any{',
 }
 PATTERN = re.compile(r'^\s*"([a-zA-Z][a-zA-Z0-9]*)":\s*')
 
@@ -143,6 +147,18 @@ REAL: dict[str, str] = {
         " }"
     ),
     'selectRule': "(htmlText, ruleName) => ''",
+    # 目录上下文与站点策略：桩返回「最保守」的值。
+    # catalogContext 给空动作而不是抛错——模块拿它做分支，抛错会让整条
+    # 链路挂在一次调试用的查询上。
+    'catalogContext': "() => ({ action: '', page: 0, category: '', query: '', sourceId: '', aggregate: false, groupId: '' })",
+    'isKnown': "() => false",
+    'reportProgress': "() => {}",
+    # reserve 桩恒返回可发：测试环境不模拟退避，模块走的是「正常放行」分支。
+    'reserve': "(request) => ({ ok: true, host: '', lane: String(request?.lane ?? ''), waitMs: 0 })",
+    # resolveRedirects 桩把入参原样当最终地址，链只有一跳。
+    'resolveRedirects': "(url) => ({ final: String(url), chain: [String(url)], status: 0 })",
+    'retries': "() => 2",
+    'maxPages': "() => 50",
 }
 
 # 由模块 id 决定的：dramaId / chapterId / source

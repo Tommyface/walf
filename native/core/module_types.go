@@ -84,7 +84,7 @@ type moduleManifest struct {
 	LegacyCover *moduleLegacyCover `json:"legacyCover,omitempty"`
 	// CoverMirrors 声明封面图床的互备镜像：某个 host 被打掉时换另一个再试。
 	// 原先写死在 app_covers.go 的 nativeCoverMirrorHosts 里（adjykj.com 三镜像）。
-	CoverMirrors  map[string][]string `json:"coverMirrors,omitempty"`
+	CoverMirrors map[string][]string `json:"coverMirrors,omitempty"`
 	// Assets 声明随模块分发的本地媒体文件（相对模块目录的路径）。
 	// 只有列在这里的文件，resolveMedia 才能通过 asset 字段读取；
 	// 未声明的路径一律拒绝。示例/离线模块靠它提供可播内容，不访问外部服务。
@@ -195,6 +195,9 @@ type jsFetchRequest struct {
 	CacheKey string `json:"cacheKey"`
 	// CacheTTLSec 是缓存有效期（秒）；0 表示使用应用默认时长。
 	CacheTTLSec int `json:"cacheTtlSec"`
+	// Background 为真时这次请求走后台队列：让出前台带宽、只在前台空闲
+	// 时才发。模块做定时刷新/预取这类「不急」的请求时用。
+	Background bool `json:"background"`
 }
 
 type jsFetchResponse struct {
