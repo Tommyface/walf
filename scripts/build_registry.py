@@ -108,6 +108,40 @@ def with_zip(entry: dict, base_url: str) -> dict:
     return entry
 
 
+def signature_payload(module_id: str, version: str, main_sha256: str) -> bytes:
+    """签名覆盖的规范串，必须与 native/core/module_cloud_update.go 的
+    moduleSignaturePayload 逐字节一致：id 小写去空白 | version 去空白 | 摘要小写去空白。"""
+    return (
+        module_id.strip().lower() + "|" +
+        version.strip() + "|" +
+        main_sha256.strip().lower()
+    ).encode("utf-8")
+
+
+def sign_entries(entries: list[dict], key_path: pathlib.Path) -> None:
+    """用 Ed25519 私钥给每条条目签名，写入 entry['signature']（标准 base64）。
+
+    客户端在公钥已注入时强制验签（verifyRegistryEntrySignature），
+    签名覆盖 id|version|mainSha256：清单被劫持时攻击者改不了摘要而不被发现。
+    """
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives import serialization
+    except ImportError as error:
+        raise SystemExit(f"[失败] 签名需要 cryptography：pip install cryptography（{error}）")
+    raw = key_path.read_bytes()
+    try:
+        key = serialization.load_pem_private_key(raw, password=None)
+    except Exception as error:  # noqa: BLE001 - 私钥格式多样，统一报给用户
+        raise SystemExit(f"[失败] 无法读取私钥 {key_path}：{error}")
+    if not isinstance(key, Ed25519PrivateKey):
+        raise SystemExit("[失败] 私钥必须是 Ed25519")
+    import base64
+    for entry in entries:
+        payload = signature_payload(entry["id"], entry["version"], entry["mainSha256"])
+        entry["signature"] = base64.b64encode(key.sign(payload)).decode("ascii")
+
+
 def dump(path: pathlib.Path, list_name: str, description: str, entries) -> str:
     payload = {
         "name": list_name,
@@ -140,6 +174,9 @@ def main() -> int:
     parser.add_argument("--health", metavar="PATH",
                         help="运行时观测文件（{id: {successRate, avgLatencyMs, checkedAt, failureDays}}）；"
                              "不传则每条 health 为 unknown 默认值")
+    parser.add_argument("--signing-key", metavar="PEM",
+                        help="Ed25519 私钥（PEM）。给每条写入 signature；"
+                             "客户端在公钥已注入时强制验签，不传则不签名（兼容旧清单）")
     options = parser.parse_args()
 
     root = pathlib.Path(options.modules)
@@ -220,6 +257,11 @@ def main() -> int:
     health = registry_health.load_health(options.health)
     for entry in entries:
         registry_health.merge_health(entry, health)
+    if options.signing_key:
+        # 签名必须在所有字段定稿之后：签名覆盖 id|version|mainSha256，
+        # 但条目一旦再被改动，签名就对不上了。
+        sign_entries(entries, pathlib.Path(options.signing_key))
+        print(f"[签名] 已用 {options.signing_key} 签发 {len(entries)} 条")
     for entry in entries:
         if entry["health"]["verdict"] == "retired_suggested" and entry["state"] != "retired":
             print(f"[提醒] {entry['id']}: 连续 {entry['health']['failureDays']} 天成功率 "

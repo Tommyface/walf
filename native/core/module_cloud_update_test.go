@@ -116,3 +116,81 @@ func TestCheckModuleUpdatesDisabledReturnsEmpty(t *testing.T) {
 		t.Fatalf("关闭状态应返回空列表，得到 %d", len(items))
 	}
 }
+
+// TestVerifyRegistryEntrySignature 覆盖注册表安装的签名闸：
+// 公钥为空时兼容旧清单；公钥就位后，缺签名、格式错、任一字段被篡改都必须拒绝。
+func TestVerifyRegistryEntrySignature(t *testing.T) {
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := moduleRegistryEntry{
+		ID:         "hongguo",
+		Version:    "1.2.3",
+		MainSha256: "abcdef0123456789",
+	}
+	payload := moduleSignaturePayload(entry.ID, entry.Version, entry.MainSha256)
+	entry.Signature = base64.StdEncoding.EncodeToString(ed25519.Sign(priv, []byte(payload)))
+
+	oldKey := nativeModuleUpdatePubKey
+	defer func() { nativeModuleUpdatePubKey = oldKey }()
+
+	// 公钥为空：旧清单没有 signature 字段也必须装得上。
+	nativeModuleUpdatePubKey = ""
+	if err := verifyRegistryEntrySignature(moduleRegistryEntry{ID: "hongguo", Version: "1.2.3"}); err != nil {
+		t.Fatalf("公钥为空时应兼容旧清单：%v", err)
+	}
+
+	nativeModuleUpdatePubKey = base64.StdEncoding.EncodeToString(pub)
+	if err := verifyRegistryEntrySignature(entry); err != nil {
+		t.Fatalf("正确签名应通过：%v", err)
+	}
+
+	// 缺签名：公钥已注入却没签名，说明清单不是发布方签发的。
+	missing := entry
+	missing.Signature = ""
+	if err := verifyRegistryEntrySignature(missing); err == nil {
+		t.Fatal("缺签名应拒绝安装")
+	}
+
+	// 格式非法。
+	malformed := entry
+	malformed.Signature = "not-base64!!"
+	if err := verifyRegistryEntrySignature(malformed); err == nil {
+		t.Fatal("签名格式非法应拒绝安装")
+	}
+	short := entry
+	short.Signature = base64.StdEncoding.EncodeToString([]byte("too-short"))
+	if err := verifyRegistryEntrySignature(short); err == nil {
+		t.Fatal("签名长度不对应拒绝安装")
+	}
+
+	// 三元组任一字段被篡改都必须失败——这正是「清单被劫持」的场景。
+	for name, mutate := range map[string]func(*moduleRegistryEntry){
+		"篡改摘要": func(e *moduleRegistryEntry) { e.MainSha256 = "0000000000000000" },
+		"篡改版本": func(e *moduleRegistryEntry) { e.Version = "9.9.9" },
+		"篡改标识": func(e *moduleRegistryEntry) { e.ID = "evil" },
+	} {
+		tampered := entry
+		mutate(&tampered)
+		if err := verifyRegistryEntrySignature(tampered); err == nil {
+			t.Fatalf("%s 后签名仍通过，验签无效", name)
+		}
+	}
+
+	// 换一个公钥：签名对不上。
+	otherPub, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nativeModuleUpdatePubKey = base64.StdEncoding.EncodeToString(otherPub)
+	if err := verifyRegistryEntrySignature(entry); err == nil {
+		t.Fatal("公钥不匹配应拒绝安装")
+	}
+
+	// 公钥本身非法：不能退化成放行。
+	nativeModuleUpdatePubKey = "not-a-key"
+	if err := verifyRegistryEntrySignature(entry); err == nil {
+		t.Fatal("公钥非法应拒绝安装，不能放行")
+	}
+}

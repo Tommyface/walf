@@ -37,7 +37,8 @@ type moduleRegistryEntry struct {
 	ReplacedBy    string `json:"replacedBy"`
 
 	// Signature 是发布方对该条目 (id|version|mainSha256) 的 Ed25519 签名（base64）。
-	// 只在云更新路径校验；普通 registry 安装不依赖它，保持旧清单兼容。
+	// 公钥已注入时，普通 registry 安装与云更新都会强制校验（见 verifyRegistryEntrySignature）；
+	// 公钥为空时两者都跳过，保持旧清单兼容。
 	Signature string `json:"signature,omitempty"`
 
 	// schema 2 的健康度观测。缺失表示这份清单还没跑过观测，按 unknown 处理。

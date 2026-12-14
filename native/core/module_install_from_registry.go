@@ -70,6 +70,13 @@ func (engine *nativeEngine) InstallFromRegistry(request registryInstallRequest) 
 	if !ok {
 		return moduleStatus{}, fmt.Errorf("清单里没有「%s」", request.ModuleID)
 	}
+	// 签名闸必须在下载之前：清单本身与包都走 HTTPS + sha256 校验，
+	// 但 sha256 来自同一份清单——清单被劫持时，攻击者可以把 mainSha256
+	// 换成自己那份代码的摘要，两道闸一起失效。签名覆盖 id|version|mainSha256，
+	// 私钥不在攻击者手里，篡改清单就装不上。
+	if err := verifyRegistryEntrySignature(entry); err != nil {
+		return moduleStatus{}, err
+	}
 	isAdult := entry.Adult != nil && *entry.Adult
 	if isAdult && !request.IncludeAdult {
 		return moduleStatus{}, errors.New("成人源未解锁，请先在设置中开启")

@@ -35,6 +35,44 @@ func cloudUpdateEnabled() bool {
 	return strings.TrimSpace(nativeModuleUpdateURL) != "" && strings.TrimSpace(nativeModuleUpdatePubKey) != ""
 }
 
+// registrySignatureRequired 判断注册表安装是否强制验签。
+//
+// 只看公钥、不看更新地址：注册表安装是用户自己填清单地址，与云更新是否启用无关。
+// 公钥为空时保持旧清单兼容——存量清单没有 signature 字段，强制验签会让它们全部装不上。
+func registrySignatureRequired() bool {
+	return strings.TrimSpace(nativeModuleUpdatePubKey) != ""
+}
+
+// verifyRegistryEntrySignature 校验清单条目的发布方签名。
+//
+// 为什么需要：清单与模块包都走 HTTPS + sha256，但 sha256 写在同一份清单里。
+// 清单被劫持时，攻击者可以把 mainSha256 换成自己那份代码的摘要，两道闸一起失效。
+// 签名覆盖 id|version|mainSha256，私钥不在攻击者手里，篡改清单就装不上。
+//
+// 与云更新的 verifyUpdateSignature 共用同一套载荷与公钥，发布方只需签一次。
+func verifyRegistryEntrySignature(entry moduleRegistryEntry) error {
+	if !registrySignatureRequired() {
+		return nil
+	}
+	pub, err := decodeUpdatePublicKey(nativeModuleUpdatePubKey)
+	if err != nil {
+		return err
+	}
+	signatureText := strings.TrimSpace(entry.Signature)
+	if signatureText == "" {
+		return fmt.Errorf("模块 %s 缺少发布方签名，已拒绝安装", entry.ID)
+	}
+	signature, err := base64.StdEncoding.DecodeString(signatureText)
+	if err != nil || len(signature) != ed25519.SignatureSize {
+		return fmt.Errorf("模块 %s 的签名格式无效，已拒绝安装", entry.ID)
+	}
+	payload := moduleSignaturePayload(entry.ID, entry.Version, entry.MainSha256)
+	if !ed25519.Verify(pub, []byte(payload), signature) {
+		return fmt.Errorf("模块 %s 的签名校验失败，清单可能被篡改，已拒绝安装", entry.ID)
+	}
+	return nil
+}
+
 // moduleUpdateCandidate 是一条待更新建议，签名随候选一起返回，
 // 由 apply 阶段在真正下载安装前校验，避免把校验时机提前到只拿清单的 check 阶段。
 type moduleUpdateCandidate struct {
