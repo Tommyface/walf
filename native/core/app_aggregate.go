@@ -239,6 +239,9 @@ func (engine *nativeEngine) aggregateSourceItems(
 	out := make(map[string][]nativeDrama, len(sources))
 	var mu sync.Mutex
 	tasks := make([]aggregate.Task, 0, len(sources))
+	// traceID 贯穿本轮所有源的埋点：诊断页看到一个慢源时，能顺着它找出
+	// 同一轮里其它源的表现，判断是「这个源慢」还是「整轮都慢」。
+	traceID := newAggregateTraceID()
 	// 熔断打开的源在这里就剔除，不进 tasks：只有不进 Fanout 才真正省下
 	// worker 名额与 30 秒超时预算——放进任务里再 fail-fast 仍会占住名额等调度。
 	//
@@ -274,6 +277,7 @@ func (engine *nativeEngine) aggregateSourceItems(
 				}
 			}
 			skipped[src] = errSourceBreakerOpen.Error()
+			recordSourceSkipped(src)
 			if emit != nil {
 				emit.failed(src, errSourceBreakerOpen)
 			}
@@ -281,7 +285,12 @@ func (engine *nativeEngine) aggregateSourceItems(
 		}
 		tasks = append(tasks, aggregate.Task{Name: src, Run: func(callCtx context.Context) error {
 			input := nativeInput{Source: src, Page: page, Category: category, Query: query}
+			// 计时只包住真实取数：排队等待不计入，否则排在慢源后面的
+			// 健康源会显得也慢，诊断页分不清谁真的有问题。
+			started := time.Now()
+			observeVMPeak()
 			result, err := engine.aggregateCatalogOnce(callCtx, src, input)
+			recordSourceCall(src, traceID, time.Since(started), len(result.Items), err)
 			// 先记熔断再分流：熔断统计要看到「没实现 search」这类非故障，
 			// 由 countsAsSourceFailure 统一判断，这里不重复判断。
 			sourceBreakerRecord(src, err)
@@ -483,6 +492,10 @@ func aggregateMode(mode string) string {
 }
 
 func (engine *nativeEngine) nativeAggregateCatalog(ctx context.Context, input nativeInput) (result nativeAggregateResult, err error) {
+	// 整轮端到端耗时（含排队与合并），与单源取数耗时分开统计：
+	// 两者差得多说明瓶颈在调度或合并，而不是源本身。
+	roundStarted := time.Now()
+	defer func() { recordAggregateRound(time.Since(roundStarted)) }()
 	// instant：只读缓存，绝不联网。首屏用它拿到零延迟的第一帧。
 	if aggregateMode(input.Mode) == "instant" {
 		cached := engine.nativeAggregateCached(input)
@@ -494,9 +507,11 @@ func (engine *nativeEngine) nativeAggregateCatalog(ctx context.Context, input na
 	if !input.Refine && strings.TrimSpace(input.Query) == "" {
 		key := aggregateCacheKey(input)
 		if hit, ok := aggregateResultCached(key); ok {
+			recordCacheLookup(true)
 			hit.Cached = true
 			return hit, nil
 		}
+		recordCacheLookup(false)
 		defer func() {
 			if err == nil {
 				aggregateResultRemember(key, result)

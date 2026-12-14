@@ -239,9 +239,9 @@ func TestAggregateBreakerNoBackfillForSearchOrPaging(t *testing.T) {
 	t.Cleanup(resetSourceBreakers)
 
 	for _, tc := range []struct {
-		name             string
-		page             int
-		query            string
+		name  string
+		page  int
+		query string
 	}{
 		{"搜索", 1, "关键词"},
 		{"翻页", 2, ""},

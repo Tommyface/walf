@@ -329,10 +329,15 @@ func moduleCBC(key, iv, data []byte) (cipher.Block, []byte, []byte, error) {
 // fetch 执行 JS 侧发起的请求，复用现有 HTTP 栈与限速器。
 func (p *jsProvider) fetch(ctx context.Context, request jsFetchRequest) (jsFetchResponse, error) {
 	// 发布页等共享入口：命中缓存直接返回，避免多个源重复拉同一个 URL。
+	//
+	// 只有声明了 cacheKey 的请求才计入命中率分母：没声明的请求本来就不查缓存，
+	// 算成「未命中」会把命中率压低到没有参考价值。
 	if key := strings.TrimSpace(request.CacheKey); key != "" {
 		if cached, ok := moduleFetchCacheGet(key); ok {
+			recordCacheLookup(true)
 			return cached, nil
 		}
+		recordCacheLookup(false)
 	}
 	target := strings.TrimSpace(request.URL)
 	if !isProviderHTTPMediaURL(target) {

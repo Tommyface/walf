@@ -1,0 +1,220 @@
+package core
+
+import (
+	"errors"
+	"testing"
+	"time"
+)
+
+func TestAggregateTraceIDUnique(t *testing.T) {
+	seen := map[string]bool{}
+	for i := 0; i < 1000; i++ {
+		id := newAggregateTraceID()
+		if id == "" {
+			t.Fatal("traceID 不应为空")
+		}
+		if seen[id] {
+			t.Fatalf("traceID 重复：%s", id)
+		}
+		seen[id] = true
+	}
+}
+
+func TestFormatUint(t *testing.T) {
+	cases := map[uint64]string{0: "0", 1: "1", 9: "9", 10: "10", 12345: "12345", 1 << 40: "1099511627776"}
+	for value, want := range cases {
+		if got := formatUint(value); got != want {
+			t.Fatalf("formatUint(%d) = %q，want %q", value, got, want)
+		}
+	}
+}
+
+func TestRecordSourceCallAccumulates(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	recordSourceCall("demo", "t1", 100*time.Millisecond, 5, nil)
+	recordSourceCall("demo", "t2", 300*time.Millisecond, 3, nil)
+
+	snapshot := aggregateDiagnosticSnapshot()
+	if len(snapshot.Sources) != 1 {
+		t.Fatalf("应有 1 个源，got %d", len(snapshot.Sources))
+	}
+	item := snapshot.Sources[0]
+	if item.Calls != 2 || item.Items != 8 {
+		t.Fatalf("调用与条目应累计：calls=%d items=%d", item.Calls, item.Items)
+	}
+	if item.AvgMS != 200 {
+		t.Fatalf("平均耗时应为 200ms，got %d", item.AvgMS)
+	}
+	if item.MaxMS != 300 || item.LastMS != 300 {
+		t.Fatalf("最大/最近耗时应为 300ms，got max=%d last=%d", item.MaxMS, item.LastMS)
+	}
+	if item.SuccessRate != 1 {
+		t.Fatalf("全成功时成功率应为 1，got %v", item.SuccessRate)
+	}
+	if item.LastTraceID != "t2" {
+		t.Fatalf("应保留最近一次 traceID，got %q", item.LastTraceID)
+	}
+}
+
+func TestRecordSourceCallCountsFailure(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	recordSourceCall("demo", "t1", 50*time.Millisecond, 0, errors.New("boom"))
+	recordSourceCall("demo", "t2", 50*time.Millisecond, 4, nil)
+
+	item := aggregateDiagnosticSnapshot().Sources[0]
+	if item.Failures != 1 || item.Calls != 2 {
+		t.Fatalf("失败应计数：failures=%d calls=%d", item.Failures, item.Calls)
+	}
+	if item.SuccessRate != 0.5 {
+		t.Fatalf("成功率应为 0.5，got %v", item.SuccessRate)
+	}
+	// 失败后成功一次，LastError 应被清掉——否则诊断页会一直显示过期错误。
+	if item.LastError != "" {
+		t.Fatalf("成功后 LastError 应清空，got %q", item.LastError)
+	}
+}
+
+func TestSnapshotSortsBySlowest(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	recordSourceCall("fast", "t", 10*time.Millisecond, 1, nil)
+	recordSourceCall("slow", "t", 900*time.Millisecond, 1, nil)
+	recordSourceCall("mid", "t", 100*time.Millisecond, 1, nil)
+
+	sources := aggregateDiagnosticSnapshot().Sources
+	if len(sources) != 3 {
+		t.Fatalf("应有 3 个源，got %d", len(sources))
+	}
+	// 诊断页第一眼要看到最慢的源。
+	want := []string{"slow", "mid", "fast"}
+	for i, name := range want {
+		if sources[i].Source != name {
+			t.Fatalf("应按平均耗时降序，want %v got %s", want, sources[i].Source)
+		}
+	}
+}
+
+func TestSnapshotSortsByNameWhenEqualLatency(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	// 耗时相同时按源名排序，保证两次快照可比（否则诊断页刷新会跳来跳去）。
+	recordSourceCall("zeta", "t", 100*time.Millisecond, 1, nil)
+	recordSourceCall("alpha", "t", 100*time.Millisecond, 1, nil)
+
+	sources := aggregateDiagnosticSnapshot().Sources
+	if sources[0].Source != "alpha" || sources[1].Source != "zeta" {
+		t.Fatalf("耗时相同应按源名排序，got %s/%s", sources[0].Source, sources[1].Source)
+	}
+}
+
+func TestCacheHitRateWithoutLookups(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	// 从未查询过缓存时必须是 -1 而不是 0：0 会被显示成「命中率 0%」，
+	// 与「没有数据」混淆。
+	snapshot := aggregateDiagnosticSnapshot()
+	if snapshot.CacheHitRate != -1 {
+		t.Fatalf("无查询时命中率应为 -1，got %v", snapshot.CacheHitRate)
+	}
+}
+
+func TestCacheHitRate(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	recordCacheLookup(true)
+	recordCacheLookup(true)
+	recordCacheLookup(false)
+	recordCacheLookup(false)
+
+	snapshot := aggregateDiagnosticSnapshot()
+	if snapshot.CacheHitRate != 0.5 {
+		t.Fatalf("命中率应为 0.5，got %v", snapshot.CacheHitRate)
+	}
+	if snapshot.CacheHits != 2 || snapshot.CacheMisses != 2 {
+		t.Fatalf("命中/未命中计数不符：%d/%d", snapshot.CacheHits, snapshot.CacheMisses)
+	}
+}
+
+func TestSnapshotReportsBreakerState(t *testing.T) {
+	resetAggregateMetrics()
+	resetSourceBreakers()
+	t.Cleanup(func() { resetAggregateMetrics(); resetSourceBreakers() })
+
+	recordSourceCall("broken", "t", 10*time.Millisecond, 0, errors.New("boom"))
+	recordSourceSkipped("broken")
+	for i := 0; i < sourceBreakerThreshold; i++ {
+		sourceBreakerRecord("broken", errors.New("boom"))
+	}
+
+	snapshot := aggregateDiagnosticSnapshot()
+	item := snapshot.Sources[0]
+	// 熔断状态实时查询，不缓存在埋点里：它随时间自愈，存快照会与当下不符。
+	if !item.BreakerOpen {
+		t.Fatal("熔断中的源应在快照里标出")
+	}
+	if item.Skipped != 1 {
+		t.Fatalf("跳过次数应为 1，got %d", item.Skipped)
+	}
+	if snapshot.BreakerSkips != 1 {
+		t.Fatalf("总跳过次数应为 1，got %d", snapshot.BreakerSkips)
+	}
+	if len(snapshot.BreakerOpen) != 1 || snapshot.BreakerOpen[0] != "broken" {
+		t.Fatalf("打开列表应含 broken，got %v", snapshot.BreakerOpen)
+	}
+}
+
+func TestSnapshotReportsVMPeak(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	observeVMPeak()
+	snapshot := aggregateDiagnosticSnapshot()
+	if snapshot.VMPeak < 0 {
+		t.Fatalf("VM 峰值不应为负，got %d", snapshot.VMPeak)
+	}
+	if snapshot.VMBudget != moduleGlobalVMBudget {
+		t.Fatalf("应带出 VM 预算供对照，got %d", snapshot.VMBudget)
+	}
+}
+
+func TestRecordAggregateRound(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	recordAggregateRound(100 * time.Millisecond)
+	recordAggregateRound(300 * time.Millisecond)
+
+	snapshot := aggregateDiagnosticSnapshot()
+	if snapshot.Rounds != 2 {
+		t.Fatalf("轮次应为 2，got %d", snapshot.Rounds)
+	}
+	if snapshot.RoundAvgMS != 200 {
+		t.Fatalf("整轮平均应为 200ms，got %d", snapshot.RoundAvgMS)
+	}
+	if snapshot.RoundMaxMS != 300 {
+		t.Fatalf("整轮最大应为 300ms，got %d", snapshot.RoundMaxMS)
+	}
+}
+
+func TestSnapshotEmptySources(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	snapshot := aggregateDiagnosticSnapshot()
+	// 没有数据时 Sources 应为 nil 而不是空切片：JSON 省略字段比输出 [] 更省，
+	// 诊断页按「无数据」处理即可。
+	if snapshot.Sources != nil {
+		t.Fatalf("无数据时 Sources 应为 nil，got %v", snapshot.Sources)
+	}
+	if snapshot.GeneratedAt == "" {
+		t.Fatal("快照应带生成时间")
+	}
+}
