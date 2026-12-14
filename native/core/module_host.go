@@ -23,35 +23,18 @@ import (
 	"regexp"
 	"strings"
 	"time"
-
-	"github.com/dop251/goja"
 )
 
 // hostObject 构造注入到 JS 的 host 对象。
-func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
+//
+// 成员表里不出现任何引擎类型：字节类能力统一写 jsBytes，由 bindMembers 的
+// 反射桥转成引擎可调用的形态。这样换引擎只动 engine_value / engine_bind。
+func (p *jsProvider) hostObject(instance *jsInstance) jsValue {
 	id := p.module.manifest.ID
 	vm := instance.vm
-	host := vm.NewObject()
+	host := jsNewObject(vm)
 	// 模块可返回的封面域名白名单；为空时不限制。
 	allowedCoverHosts := allowedModuleCoverHosts()
-
-	bytesOf := func(value goja.Value) []byte {
-		if text, ok := value.Export().(string); ok {
-			return []byte(text)
-		}
-		var data []byte
-		if err := vm.ExportTo(value, &data); err != nil {
-			panic(vm.NewTypeError("需要字符串或字节数组"))
-		}
-		return append([]byte(nil), data...)
-	}
-	bytesValue := func(data []byte) goja.Value {
-		array, err := vm.New(vm.Get("Uint8Array"), vm.ToValue(vm.NewArrayBuffer(data)))
-		if err != nil {
-			panic(err)
-		}
-		return array
-	}
 
 	members := map[string]any{
 		"source":  id,
@@ -78,25 +61,25 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 		"coverAllowed": func(url string) bool {
 			return moduleCoverHostAllowed(url, allowedCoverHosts)
 		},
-		"base64Encode": func(data goja.Value) string {
-			return base64.StdEncoding.EncodeToString(bytesOf(data))
+		"base64Encode": func(data jsBytes) string {
+			return base64.StdEncoding.EncodeToString(data)
 		},
-		"base64Decode": func(text string) (goja.Value, error) {
+		"base64Decode": func(text string) (jsBytes, error) {
 			data, err := base64.StdEncoding.DecodeString(strings.TrimSpace(text))
 			if err != nil {
 				return nil, errors.New("Base64 内容无效")
 			}
-			return bytesValue(data), nil
+			return data, nil
 		},
-		"md5": func(data goja.Value) goja.Value {
-			sum := md5.Sum(bytesOf(data))
-			return bytesValue(sum[:])
+		"md5": func(data jsBytes) jsBytes {
+			sum := md5.Sum(data)
+			return sum[:]
 		},
-		"sha256": func(data goja.Value) goja.Value {
-			sum := sha256.Sum256(bytesOf(data))
-			return bytesValue(sum[:])
+		"sha256": func(data jsBytes) jsBytes {
+			sum := sha256.Sum256(data)
+			return sum[:]
 		},
-		"randomBytes": func(size int) (goja.Value, error) {
+		"randomBytes": func(size int) (jsBytes, error) {
 			if size < 0 || size > 1024 {
 				return nil, errors.New("随机字节数无效")
 			}
@@ -104,43 +87,42 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 			if _, err := rand.Read(data); err != nil {
 				return nil, err
 			}
-			return bytesValue(data), nil
+			return data, nil
 		},
-		"aesCbcEncrypt": func(key, iv, data goja.Value) (goja.Value, error) {
-			block, vector, plain, err := moduleCBC(bytesOf(key), bytesOf(iv), bytesOf(data))
+		"aesCbcEncrypt": func(key, iv, data jsBytes) (jsBytes, error) {
+			block, vector, plain, err := moduleCBC(key, iv, data)
 			if err != nil {
 				return nil, err
 			}
 			cipher.NewCBCEncrypter(block, vector).CryptBlocks(plain, plain)
-			return bytesValue(plain), nil
+			return plain, nil
 		},
-		"aesCbcDecrypt": func(key, iv, data goja.Value) (goja.Value, error) {
-			block, vector, sealed, err := moduleCBC(bytesOf(key), bytesOf(iv), bytesOf(data))
+		"aesCbcDecrypt": func(key, iv, data jsBytes) (jsBytes, error) {
+			block, vector, sealed, err := moduleCBC(key, iv, data)
 			if err != nil {
 				return nil, err
 			}
 			cipher.NewCBCDecrypter(block, vector).CryptBlocks(sealed, sealed)
-			return bytesValue(sealed), nil
+			return sealed, nil
 		},
-		"hmacSha256": func(key, data goja.Value) goja.Value {
-			mac := hmac.New(sha256.New, bytesOf(key))
-			_, _ = mac.Write(bytesOf(data))
-			return bytesValue(mac.Sum(nil))
+		"hmacSha256": func(key, data jsBytes) jsBytes {
+			mac := hmac.New(sha256.New, key)
+			_, _ = mac.Write(data)
+			return mac.Sum(nil)
 		},
-		"gzip": func(data goja.Value) (goja.Value, error) {
+		"gzip": func(data jsBytes) (jsBytes, error) {
 			var buffer bytes.Buffer
 			writer := gzip.NewWriter(&buffer)
-			if _, err := writer.Write(bytesOf(data)); err != nil {
+			if _, err := writer.Write(data); err != nil {
 				return nil, err
 			}
 			if err := writer.Close(); err != nil {
 				return nil, err
 			}
-			return bytesValue(buffer.Bytes()), nil
+			return buffer.Bytes(), nil
 		},
-		"gunzip": func(data goja.Value) (goja.Value, error) {
-			raw := bytesOf(data)
-			reader, err := gzip.NewReader(bytes.NewReader(raw))
+		"gunzip": func(data jsBytes) (jsBytes, error) {
+			reader, err := gzip.NewReader(bytes.NewReader(data))
 			if err != nil {
 				return nil, errors.New("gzip 数据无效")
 			}
@@ -149,24 +131,24 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 			if err != nil {
 				return nil, err
 			}
-			return bytesValue(plain), nil
+			return plain, nil
 		},
-		"ecdhP256KeyPair": func() (*goja.Object, error) {
+		"ecdhP256KeyPair": func() (jsValue, error) {
 			private, err := ecdh.P256().GenerateKey(rand.Reader)
 			if err != nil {
 				return nil, err
 			}
-			pair := vm.NewObject()
-			_ = pair.Set("privateKey", bytesValue(private.Bytes()))
-			_ = pair.Set("publicKey", bytesValue(private.PublicKey().Bytes()))
-			return pair, nil
+			pair := jsNewObject(vm)
+			pair.Set("privateKey", jsBytes(private.Bytes()))
+			pair.Set("publicKey", jsBytes(private.PublicKey().Bytes()))
+			return pair.Value(), nil
 		},
-		"ecdhP256": func(privateKey, publicKey goja.Value) (goja.Value, error) {
-			private, err := ecdh.P256().NewPrivateKey(bytesOf(privateKey))
+		"ecdhP256": func(privateKey, publicKey jsBytes) (jsBytes, error) {
+			private, err := ecdh.P256().NewPrivateKey(privateKey)
 			if err != nil {
 				return nil, errors.New("ECDH 私钥无效")
 			}
-			public, err := ecdh.P256().NewPublicKey(bytesOf(publicKey))
+			public, err := ecdh.P256().NewPublicKey(publicKey)
 			if err != nil {
 				return nil, errors.New("ECDH 公钥无效")
 			}
@@ -174,39 +156,39 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 			if err != nil {
 				return nil, errors.New("ECDH 协商失败")
 			}
-			return bytesValue(secret), nil
+			return secret, nil
 		},
-		"hkdfSha256": func(secret, salt, info goja.Value, length int) (goja.Value, error) {
+		"hkdfSha256": func(secret, salt, info jsBytes, length int) (jsBytes, error) {
 			if length < 1 || length > 1024 {
 				return nil, errors.New("HKDF 长度无效")
 			}
-			key, err := hkdf.Key(sha256.New, bytesOf(secret), bytesOf(salt), string(bytesOf(info)), length)
+			key, err := hkdf.Key(sha256.New, secret, salt, string(info), length)
 			if err != nil {
 				return nil, err
 			}
-			return bytesValue(key), nil
+			return key, nil
 		},
-		"aesGcmSeal": func(key, nonce, plain, extra goja.Value) (goja.Value, error) {
-			aead, vector, err := moduleGCM(bytesOf(key), bytesOf(nonce))
+		"aesGcmSeal": func(key, nonce, plain, extra jsBytes) (jsBytes, error) {
+			aead, vector, err := moduleGCM(key, nonce)
 			if err != nil {
 				return nil, err
 			}
-			return bytesValue(aead.Seal(nil, vector, bytesOf(plain), bytesOf(extra))), nil
+			return aead.Seal(nil, vector, plain, extra), nil
 		},
-		"aesGcmOpen": func(key, nonce, sealed, extra goja.Value) (goja.Value, error) {
-			aead, vector, err := moduleGCM(bytesOf(key), bytesOf(nonce))
+		"aesGcmOpen": func(key, nonce, sealed, extra jsBytes) (jsBytes, error) {
+			aead, vector, err := moduleGCM(key, nonce)
 			if err != nil {
 				return nil, err
 			}
-			plain, err := aead.Open(nil, vector, bytesOf(sealed), bytesOf(extra))
+			plain, err := aead.Open(nil, vector, sealed, extra)
 			if err != nil {
 				return nil, errors.New("AES-GCM 校验失败")
 			}
-			return bytesValue(plain), nil
+			return plain, nil
 		},
-		"sha1": func(data goja.Value) goja.Value {
-			sum := sha1.Sum(bytesOf(data))
-			return bytesValue(sum[:])
+		"sha1": func(data jsBytes) jsBytes {
+			sum := sha1.Sum(data)
+			return sum[:]
 		},
 		"resolveDNS": func(name string) ([]string, error) {
 			return resolveModuleDNS(instance.ctx, name)
@@ -242,8 +224,8 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 			dynamicHostsStore.Unlock()
 			return persistDynamicHosts(p.dataDir, id, &snapshot)
 		},
-		"utf8":  func(data goja.Value) string { return string(bytesOf(data)) },
-		"bytes": func(text string) goja.Value { return bytesValue([]byte(text)) },
+		"utf8":  func(data jsBytes) string { return string(data) },
+		"bytes": func(text string) jsBytes { return jsBytes(text) },
 		// 模块私有存储：跨调用保留，按模块隔离，带 TTL 与配额。
 		"storageGet": func(key string) string {
 			value, _ := moduleStorageFor(id).Get(key)
@@ -270,6 +252,10 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 			members[name] = value
 		}
 	}
+	// 扁平成员先过一遍反射桥：字节类能力签名里的 jsBytes 在这里变成"字符串或
+	// Uint8Array 都接受"的可调用值。命名空间在绑定之后构造，直接引用已绑定的
+	// 函数，避免同一能力被包装两次。
+	members = bindMembers(vm, members)
 	// 命名空间：同类能力聚成一个对象，模块可以写 host.crypto.md5 / host.parse.json。
 	// 扁平写法（host.md5）继续保留——已导入的模块在用，删掉等于让它们全部失效。
 	members["crypto"] = map[string]any{
@@ -313,11 +299,9 @@ func (p *jsProvider) hostObject(instance *jsInstance) *goja.Object {
 		},
 	}
 	for name, value := range members {
-		if err := host.Set(name, value); err != nil {
-			panic(err)
-		}
+		host.Set(name, value)
 	}
-	return host
+	return host.Value()
 }
 
 // tagPattern 剥离 HTML 标签，供 host.parse.text 使用。

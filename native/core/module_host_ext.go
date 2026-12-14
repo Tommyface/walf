@@ -7,8 +7,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/dop251/goja"
 )
 
 // 本文件补齐 host 的七项「宿主知道得更准」的能力：
@@ -302,17 +300,17 @@ func moduleHostExtras(p *jsProvider, instance *jsInstance) map[string]any {
 		//
 		// 不做成回调（宿主回调进 JS）是既有约束：跨 FFI 的回调生命周期
 		// 难验证，事件轮询已经很成熟，这一条复用它。
-		"reportProgress": func(call goja.FunctionCall) goja.Value {
+		"reportProgress": func(call jsCall) jsValue {
 			done := int(call.Argument(0).ToInteger())
 			total := int(call.Argument(1).ToInteger())
 			message := ""
-			if len(call.Arguments) > 2 && !goja.IsUndefined(call.Argument(2)) {
+			if len(call.Arguments) > 2 && !jsIsUndefined(call.Argument(2)) {
 				message = call.Argument(2).String()
 			}
 			if err := p.reportProgressEvent(instance.ctx, done, total, message); err != nil {
-				panic(instance.vm.NewGoError(err))
+				panic(jsGoError(instance.vm, err))
 			}
-			return goja.Undefined()
+			return jsUndefined()
 		},
 		// reserve 查询这一跳要不要现在发。
 		//
