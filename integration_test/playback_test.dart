@@ -10,7 +10,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:weft/main.dart';
 import 'package:weft/domain/models.dart';
 import 'package:weft/ui/screens/player_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

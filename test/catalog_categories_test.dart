@@ -7,7 +7,7 @@ import 'package:weft/main.dart';
 import 'package:weft/domain/models.dart';
 import 'package:weft/data/ranking_models.dart';
 import 'package:weft/ui/components/widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

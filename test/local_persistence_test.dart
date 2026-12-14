@@ -6,7 +6,7 @@ import 'package:weft/data/local/local_store.dart';
 import 'package:weft/domain/models.dart';
 import 'package:weft/data/playback_preferences.dart';
 import 'package:weft/ui/screens/profiles_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'fixtures.dart';
 import 'test_sources.dart';

@@ -11,7 +11,7 @@ import 'package:weft/state/home_feed_notifier.dart';
 import 'package:weft/ui/components/app_layout.dart';
 import 'package:weft/ui/components/saved_library.dart';
 import 'package:weft/ui/components/widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'test_sources.dart';

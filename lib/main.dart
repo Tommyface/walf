@@ -1,13 +1,12 @@
 import 'dart:io';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/moving_scope.dart';
 import 'app/page_route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
@@ -323,6 +322,14 @@ class DuanjuApp extends StatelessWidget {
     darkTheme: AppTheme.dark,
     themeMode: AppTheme.mode(store?.themeMode ?? 'light'),
     builder: (context, child) {
+      // media_kit_video / video_player / file_picker 仍编译在
+      // package:flutter/material.dart 上。它们内部的 Theme / Localizations
+      // 查找走旧继承链，在 material_ui 的树里会拿不到值（MaterialLocalizations
+      // 缺失会直接抛错）。桥一次把两套 ThemeData 与 delegate 对齐。
+      //
+      // 这是官方标注为「临时迁移工具」的类，等上述包迁到 material_ui 后应删除。
+      // ignore: deprecated_member_use
+      child = MaterialUiCompatibilityBridge(child: child!);
       final mode = store?.displayMode ?? 'auto';
       final tv = mode == 'television' || mode == 'auto' && television;
       final theme = Theme.of(context);
@@ -349,7 +356,7 @@ class DuanjuApp extends StatelessWidget {
                     ): ActivateIntent(),
                     SingleActivator(LogicalKeyboardKey.goBack): DismissIntent(),
                   },
-                  child: FocusTraversalGroup(child: child!),
+                  child: FocusTraversalGroup(child: child),
                 ),
               ),
             ),

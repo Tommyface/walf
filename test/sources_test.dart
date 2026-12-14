@@ -7,7 +7,7 @@ import 'package:weft/domain/models.dart';
 import 'package:weft/data/source_status.dart';
 import 'package:weft/data/source_module.dart';
 import 'package:weft/ui/screens/sources_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

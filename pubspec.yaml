@@ -3,13 +3,15 @@ description: 澜影 · 聚合播放器（Flutter + Go）
 publish_to: none
 version: 1.7.14+93
 environment:
-  sdk: '>=3.12.0 <4.0.0'
+  sdk: '>=3.13.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # Material 组件已从 flutter 框架拆成独立包（3.47 起）。
+  material_ui: ^1.13.0
   video_player: ^2.9.2
   ffi: ^2.2.0
   media_kit: 1.2.6
@@ -45,6 +47,10 @@ dependency_overrides:
 
 flutter:
   config:
+    # iOS/macOS 仍走 CocoaPods：media_kit / ffmpeg_kit 这条插件链没有验证过 SPM。
+    # 3.50 起关闭会持续提示「Enabling Swift Package Manager will be required in a
+    # future version of Flutter.」——这是预期提示，不是配置错误。等真做 iOS 发版
+    # （D6）时在 macOS 上打开并跑通构建，再把这个开关去掉。
     enable-swift-package-manager: false
   uses-material-design: true
   assets:

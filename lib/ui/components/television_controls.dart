@@ -8,7 +8,7 @@ import '../../ui/components/remote_widgets.dart';
 import '../../ui/components/video_enhancement_settings.dart';
 import '../../ui/components/widgets.dart';
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import './remote_1.dart';
 

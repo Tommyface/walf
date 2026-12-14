@@ -10,7 +10,7 @@ import 'package:weft/ui/components/player_menu.dart';
 import 'package:weft/ui/screens/player_screen.dart';
 import 'package:weft/data/playback_preferences.dart';
 import 'package:weft/ui/components/television_controls.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'test_sources.dart';
 import 'package:media_kit/media_kit.dart';

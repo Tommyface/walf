@@ -1,7 +1,7 @@
 import 'package:weft/data/local/local_store.dart';
 import 'package:weft/ui/components/source_gate_dialog.dart';
 import 'package:weft/ui/components/source_gate_taps.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:weft/data/core_bridge.dart';
 import 'package:weft/domain/models.dart';
 import 'package:weft/ui/components/widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/local/local_store.dart';
 import '../../ui/components/app_layout.dart';

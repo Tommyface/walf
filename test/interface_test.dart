@@ -10,7 +10,7 @@ import 'package:weft/data/local/local_store.dart';
 import 'package:weft/main.dart';
 import 'package:weft/domain/models.dart';
 import 'package:weft/ui/components/widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'test_sources.dart';
 import 'package:shared_preferences/shared_preferences.dart';
