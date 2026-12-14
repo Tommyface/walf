@@ -1,5 +1,15 @@
 part of 'modules_screen.dart';
 
+/// 模块清单的默认地址，编译期注入，默认留空。
+///
+/// 留空是刻意的：仓库里原先硬编码的 `tommyfac.ccwu.cc` 是第三方域名，
+/// 归属、可用性与长期维护方都未经确认。发布版预置一个没人负责的地址，
+/// 等于把「装包后有没有源可用」押在别人身上——地址一挂，新用户装完就是空壳。
+///
+/// 确认归属后由构建方注入，不必改代码：
+///   flutter build apk --dart-define=WEFT_REGISTRY_URL=https://<已确认的地址>/registry.json
+const defaultRegistryURL = String.fromEnvironment('WEFT_REGISTRY_URL');
+
 extension Modules1 on _ModulesScreenState {
 
 
@@ -44,9 +54,7 @@ extension Modules1 on _ModulesScreenState {
   }
 
   Future<void> _installFromUrl() async {
-    final controller = TextEditingController(
-      text: 'https://tommyfac.ccwu.cc/tomguo/registry.json',
-    );
+    final controller = TextEditingController(text: defaultRegistryURL);
     final formKey = GlobalKey<FormState>();
     final result = await showDialog<_RegistryInput>(
       context: context,
@@ -67,6 +75,7 @@ extension Modules1 on _ModulesScreenState {
                 ),
                 validator: (value) {
                   final text = value?.trim() ?? '';
+                  if (text.isEmpty) return '请填写模块清单地址';
                   if (!text.startsWith('https://')) return '必须使用 HTTPS 地址';
                   if (Uri.tryParse(text)?.host.isEmpty ?? true) return '地址无效';
                   return null;
@@ -74,7 +83,9 @@ extension Modules1 on _ModulesScreenState {
               ),
               const SizedBox(height: 8),
               Text(
-                '可用地址：tommyfac / tommyface / tommyfa .ccwu.cc/tomguo/registry.json',
+                defaultRegistryURL.isEmpty
+                    ? '请向模块发布方索取清单地址；主程序不预置任何站源。'
+                    : '清单地址由构建方通过 --dart-define=WEFT_REGISTRY_URL 注入。',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
