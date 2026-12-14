@@ -70,6 +70,9 @@ RETAINED: dict[str, str] = {
     'screens/merge_queue_screen.dart': '合并队列首屏加载标记（列表在 library.merges）',
     'screens/playback_launch_screen.dart': '播放启动页的跳转提示（业务态已迁 AsyncAction）',
     'screens/starred_screen.dart': '收藏页监听 store 变化后的局部刷新（列表数据源是 store.starred）',
+    # 诊断页是一次性快照：拉一次、渲染、复制，清空即丢弃，没有任何跨组件共享。
+    # 迁进 Notifier 只会多一层间接；它也不是列表业务态（无分页/无增量）。
+    'screens/diagnostics_screen.dart': '诊断快照的加载标记与错误提示（一次性读取，刷新即丢弃）',
 }
 
 # 业务态字段：这些出现在 setState 里说明状态该进 Notifier。

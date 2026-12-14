@@ -179,6 +179,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => DiaryService.showDiaryDialog(context),
               ),
+              ListTile(
+                key: const ValueKey('diagnostics-setting'),
+                leading: const Icon(Icons.speed_rounded),
+                title: const Text('聚合诊断'),
+                subtitle: const Text('查看各站源耗时、成功率与缓存命中率'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.push(
+                  context,
+                  WeftPageRoute<void>(
+                    builder: (_) =>
+                        DiagnosticsScreen(repository: widget.repository),
+                  ),
+                ),
+              ),
               SectionHeader(title: '缓存与存储', topGap: 8),
               if (widget.store.canDownload)
                 ListTile(

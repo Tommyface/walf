@@ -202,6 +202,13 @@ abstract class AppRepository
   /// 远程剧集快照：只读远端索引，不下载站源文件。
   Future<Map<String, dynamic>> catalogSnapshotInfo() async =>
       throw AppFailure('当前环境不支持剧集快照', severity: FailureSeverity.blocking);
+  /// 诊断快照：每源耗时/成功率、缓存命中率、VM 峰值、熔断状态。
+  /// 只读内存埋点，不联网、不写盘。
+  Future<Map<String, dynamic>> diagnostics() async =>
+      throw AppFailure('当前环境不支持诊断', severity: FailureSeverity.blocking);
+  /// 清空埋点累计值，用于「复现一次再对比」。不动熔断状态。
+  Future<void> resetDiagnostics() async =>
+      throw AppFailure('当前环境不支持诊断', severity: FailureSeverity.blocking);
   /// 按启用站源同步快照到本机剧库缓存。
   Future<bool> syncCatalogSnapshot(List<String> sources) async =>
       throw AppFailure('当前环境不支持剧集快照', severity: FailureSeverity.blocking);

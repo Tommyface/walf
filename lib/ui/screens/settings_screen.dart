@@ -11,6 +11,7 @@ import '../../state/async_action.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/theme/design_tokens.dart';
 import '../../ui/screens/lan_screen.dart';
+import '../../ui/screens/diagnostics_screen.dart';
 import '../../ui/screens/modules_screen.dart';
 import '../../ui/screens/profiles_screen.dart';
 import '../../ui/screens/resource_settings_screen.dart';

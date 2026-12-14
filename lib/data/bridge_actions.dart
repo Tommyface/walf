@@ -47,6 +47,7 @@ abstract final class BridgeAction {
   static const catalogCache = 'catalogCache';
   static const sourceBatch = 'sourceBatch';
   static const ranking = 'ranking';
+  static const diagnostics = 'diagnostics';
   static const catalogSnapshotInfo = 'catalogSnapshotInfo';
   static const syncCatalogSnapshot = 'syncCatalogSnapshot';
   static const modules = 'modules';
@@ -387,6 +388,10 @@ abstract final class BridgePayload {
 
   static Map<String, dynamic> catalogSnapshotInfo() =>
       {'action': BridgeAction.catalogCache, 'stage': 'info'};
+
+  /// 诊断快照：只读内存埋点，不带 source、不联网、不写盘。
+  static Map<String, dynamic> diagnostics({String stage = 'metrics'}) =>
+      {'action': BridgeAction.diagnostics, 'stage': stage};
 
   static Map<String, dynamic> syncCatalogSnapshot(List<String> sources) => {
     'action': BridgeAction.catalogCache,

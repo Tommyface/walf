@@ -213,6 +213,18 @@ mixin NativeActions {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  /// 诊断快照：每源耗时/成功率、缓存命中率、VM 峰值、熔断状态。
+  Future<Map<String, dynamic>> diagnostics() async {
+    final data = await bridgeCall(BridgePayload.diagnostics());
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  /// 清空埋点累计值，用于「复现一次再对比」。
+  /// 不动熔断状态——熔断自愈有 2 分钟窗口，清掉会掩盖问题。
+  Future<void> resetDiagnostics() async {
+    await bridgeCall(BridgePayload.diagnostics(stage: 'reset'));
+  }
+
   Future<bool> syncCatalogSnapshot(List<String> sources) async {
     final data = await bridgeCall(BridgePayload.syncCatalogSnapshot(sources));
     return data == true;
