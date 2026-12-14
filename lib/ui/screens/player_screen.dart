@@ -59,6 +59,7 @@ part 'player_lifecycle.dart';
 part 'player_progress.dart';
 part 'player_video.dart';
 part 'player_access.dart';
+part 'player_derived.dart';
 
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({
@@ -104,28 +105,8 @@ class PlayerScreen extends ConsumerStatefulWidget {
 }
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen>
+  // 派生只读状态见 player_derived.dart（同库 extension）。
     with WidgetsBindingObserver {
-  bool get _showFullscreen => _sessionState.fullscreen;
-
-  PlayerSessionNotifier get _sessionOps =>
-      ref.read(playerSessionProvider.notifier);
-  PlayerSessionState get _sessionState => ref.read(playerSessionProvider);
-
-  bool get _loading => _sessionState.loading;
-  String? get _error => _sessionState.error;
-  String get _loadingMessage => _sessionState.loadingMessage;
-  bool get _localFailure => _sessionState.localFailure;
-  bool get _fullscreen => _sessionState.fullscreen;
-  bool get _panelOpen => _sessionState.panelOpen;
-  int get _mobileTab => _sessionState.mobileTab;
-  double get _speed => _sessionState.speed;
-  int get _requestedQuality => _sessionState.requestedQuality;
-  bool get _autoAdvance => _sessionState.autoAdvance;
-  bool get _danmakuEnabled => _sessionState.danmakuEnabled;
-  bool get _preloadEnabled => _sessionState.preloadEnabled;
-  int? get _firstFrameMs => _sessionState.firstFrameMs;
-  String? get _saveWarning => _sessionState.saveWarning;
-  double get _aspectRatio => _sessionState.aspectRatio;
 
   late final WeftPlayer _player;
   late final VideoController? _video;
