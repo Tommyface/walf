@@ -2027,4 +2027,5 @@ pending 进出 / 健康面板展开。`lan_manual` 的 `_busy`/`_error` 也收�
 `resource_settings`（11→8）、`local_media`（10→6）、`lan_devices`（9→4）、`downloads`（9→8）。
 
 `test/async_action_test.dart` 5 例：成功 / blocking 失败 / silent 失败 / 代次隔离 / clear。
-| 榜单 Notifier 测试 | 5/5（初始化、切榜单、代次隔离、silent 不冒泡、blocking 写入） |
+
+- 榜单 Notifier 测试 5/5（初始化、切榜单、代次隔离、silent 不冒泡、blocking 写入）
