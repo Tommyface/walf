@@ -36,6 +36,13 @@ FIELD = re.compile(
     r'Duration |Timer|TextEditingController|ScrollController|[\w<>?]+ )'
     r'[^;{]*;\s*$'
 )
+# Flutter 框架按名字调用的生命周期方法。搬进 extension 会变成普通方法，
+# 框架不再调用，组件静默失效（与 @override 同类问题，但源码里常漏标）。
+LIFECYCLE = re.compile(
+    r'^\s*(?:@override\s*)?(?:void|Widget|Future<void>|bool)\s+'
+    r'(initState|dispose|build|didChangeDependencies|didUpdateWidget|'
+    r'didChangeAppLifecycleState|deactivate|activate|reassemble)\s*\('
+)
 
 
 def label(path: Path) -> str:
@@ -70,6 +77,15 @@ def scan(path: Path) -> list[str]:
             nxt = lines[index + 1].strip() if index + 1 < len(lines) else ''
             issues.append(
                 f'{label(path)}:{index + 1}  @override 在 extension 内：{nxt[:50]}'
+            )
+        # 漏标 @override 的生命周期方法同样是坑：搬进 extension 后框架不再调用，
+        # 而旧版只查 @override 字面量，这种写法完全检测不到。
+        # player_screen.dart 的 initState/dispose/didChangeDependencies 全都没标。
+        lifecycle = LIFECYCLE.match(line)
+        if lifecycle:
+            issues.append(
+                f'{label(path)}:{index + 1}  生命周期方法在 extension 内（框架不会再调用）：'
+                f'{lifecycle.group(1)}'
             )
         if 'covariant' in stripped and not stripped.startswith('//'):
             issues.append(f'{label(path)}:{index + 1}  covariant 在 extension 内')

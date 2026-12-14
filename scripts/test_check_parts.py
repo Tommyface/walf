@@ -26,13 +26,17 @@ class LineCountTests(unittest.TestCase):
 
 class ScanScopeTests(unittest.TestCase):
     def test_go_sources_are_scanned(self):
-        """Go 源文件必须在门禁范围内 —— 这是本次扩展的核心。"""
+        """Go 源文件必须在门禁范围内 —— 这是本次扩展的核心。
+
+        不锚定具体文件名：app_runtime.go 已被 C4 拆成 app_runtime_*.go，
+        锚定文件名会让这条测试在拆分完成后反而失败。
+        """
         paths = check_parts.handwritten_sources()
         go = [p for p in paths if p.suffix == '.go']
         self.assertTrue(go, 'native/**/*.go 必须被扫描')
         self.assertTrue(
-            any(p.name == 'app_runtime.go' for p in go),
-            '已知超长文件应在扫描范围内',
+            any(p.parent.name == 'core' for p in go),
+            'native/core 下的源文件应在扫描范围内',
         )
 
     def test_generated_dart_is_excluded(self):
@@ -81,6 +85,63 @@ class ThreeProhibitionsTests(unittest.TestCase):
             )
             issues = check_parts.scan(path)
         self.assertTrue(any('covariant' in item for item in issues), issues)
+
+    def test_unannotated_lifecycle_in_extension_is_reported(self):
+        """漏标 @override 的生命周期方法同样必须报出。
+
+        旧版只查 @override 字面量，而 player_screen.dart 的
+        initState/dispose/didChangeDependencies 全都没标 —— 搬进 extension 后
+        框架不再调用，组件静默失效，门禁却一片绿。
+        """
+        import tempfile
+        for method in ('initState', 'dispose', 'didChangeDependencies', 'build'):
+            with self.subTest(method=method):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / 'sample.dart'
+                    body = 'Widget' if method == 'build' else 'void'
+                    path.write_text(
+                        'extension Foo on _FooState {\n'
+                        f'  {body} {method}() {{}}\n'
+                        '}\n',
+                        encoding='utf-8',
+                    )
+                    issues = check_parts.scan(path)
+                self.assertTrue(
+                    any('生命周期' in item for item in issues),
+                    f'{method} 未被检出：{issues}',
+                )
+
+    def test_annotated_lifecycle_is_reported_once(self):
+        """带 @override 的生命周期方法不该重复报两次。"""
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'sample.dart'
+            path.write_text(
+                'extension Foo on _FooState {\n'
+                '  @override\n'
+                '  void initState() {}\n'
+                '}\n',
+                encoding='utf-8',
+            )
+            issues = check_parts.scan(path)
+        lifecycle = [item for item in issues if '生命周期' in item]
+        self.assertEqual(len(lifecycle), 1, issues)
+
+    def test_ordinary_methods_are_not_reported(self):
+        """普通方法搬进 extension 是既定模式，不该误报。"""
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'sample.dart'
+            path.write_text(
+                'extension Foo on _FooState {\n'
+                '  void _loadCategories() {}\n'
+                '  Future<void> _refresh() async {}\n'
+                '  Widget _catalog() => const SizedBox();\n'
+                '}\n',
+                encoding='utf-8',
+            )
+            issues = check_parts.scan(path)
+        self.assertEqual(issues, [])
 
 
 class MainTests(unittest.TestCase):
