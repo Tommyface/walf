@@ -292,3 +292,43 @@ func TestAggregateBreakerEmitsOneEventPerSource(t *testing.T) {
 		t.Fatalf("两个源应恰好推 2 条事件，got %d（超过 total 说明同一源推了两条）", done)
 	}
 }
+
+// TestAggregateCatalogEndToEndBreaker 走完整的 nativeAggregateCatalog 入口，
+// 确认熔断在真实聚合路径上生效，而不只是 aggregateSourceItems 单元层。
+//
+// 用 Refine + force 绕开结果缓存与 stale 短路，确保真的进到取数环节。
+func TestAggregateCatalogEndToEndBreaker(t *testing.T) {
+	resetSourceBreakers()
+	t.Cleanup(resetSourceBreakers)
+
+	transport := &countingTransport{}
+	engine := instantEngine(map[string][]nativeDrama{
+		"cached": {{ID: "cached:1", Source: "cached", SourceID: "1", Title: "缓存剧", Episodes: 10}},
+	}, transport)
+
+	for i := 0; i < sourceBreakerThreshold; i++ {
+		sourceBreakerRecord("cached", errors.New("boom"))
+	}
+
+	result, err := engine.nativeAggregateCatalog(context.Background(), nativeInput{
+		Mode: "force", Refine: true, Sources: []string{"cached"},
+	})
+	if err != nil {
+		t.Fatalf("熔断不该让整轮聚合报错：%v", err)
+	}
+	// 熔断期间首页仍有内容：来自本地缓存回填。
+	if len(result.Items) != 1 {
+		t.Fatalf("熔断期间应回填缓存，got %d 张卡", len(result.Items))
+	}
+	// 被跳过的源不占名额也不发请求。
+	if got := transport.count(); got != 0 {
+		t.Fatalf("熔断源不该发起请求，实际 %d 次", got)
+	}
+	// 回填出内容的源不算失败：否则前端「5/5 已返回」与列表长度对不上。
+	if _, ok := result.FailedSources["cached"]; ok {
+		t.Fatalf("回填出内容的源不该进 FailedSources，got %v", result.FailedSources)
+	}
+	if result.SucceededSources != 1 {
+		t.Fatalf("SucceededSources 应为 1，got %d", result.SucceededSources)
+	}
+}
