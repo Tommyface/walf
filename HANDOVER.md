@@ -13,7 +13,7 @@
 cd weft
 
 # 2. 环境版本（务必对齐，见 CI .github/workflows/build.yml）
-#    Flutter 3.47.4 stable / Dart 3.13.x / Go 1.24.1+ / Python 3.10+
+#    Flutter 3.50.3 stable / Dart 3.14.3 / Go 1.24.1+ / Python 3.10+
 flutter --version && go version && python3 --version
 
 # 3. 拉取依赖（锁文件存在，建议加 --enforce-lockfile）
@@ -176,7 +176,7 @@ python3 scripts/check_registry.py
 
 ## 八、交接检查清单（接手人第一周）
 
-- [ ] 环境版本对齐（Flutter 3.47.4 / Go 1.24.1+ / Python 3.10+），`flutter pub get --enforce-lockfile` 成功
+- [ ] 环境版本对齐（Flutter 3.50.3 / Go 1.24.1+ / Python 3.10+），`flutter pub get --enforce-lockfile` 成功
 - [ ] Go 核心编译成功，`flutter run` 起得来
 - [ ] 四项硬门禁全绿（go test -race / dart analyze lib / check_provider_freeze / unittest）
 - [ ] 红果模块能安装并解析出内容（数据目录 modules/ 下）

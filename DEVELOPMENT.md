@@ -209,6 +209,21 @@ Notifier 的依赖用两个闭包（`allowsSource` / `hideVip`）注入，不拖
 脚本同时守第二件事：白名单文件里出现 `_items` / `_boards` / `_loading` / `_generation`
 这类业务字段也直接失败——防止后续开发把迁走的状态写回 `setState`。
 
+## UI 库：Material 分包
+
+组件来自独立包 `package:material_ui/material_ui.dart`，**不是** `package:flutter/material.dart`。
+后者从 3.47 起只是「保留的旧实现 + `@Deprecated`」，用它写新代码等于给自己加一条永久告警。
+新文件照抄 `material_ui`；`dart fix --apply --code=migrate_design_widgets` 只用来帮老文件搬家。
+
+**两套实现并存有一个坑**：`media_kit_video` / `video_player` / `file_picker` 仍编译在旧
+`material.dart` 上，它们内部查 `Theme.of` / `MaterialLocalizations.of` 走的是旧继承链，在
+`material_ui` 的树里取不到值（后者缺失会直接抛错，前者会静默退到默认主题）。所以
+`lib/main.dart` 的 `MaterialApp.builder` 里套了一层 `MaterialUiCompatibilityBridge`。
+
+这个桥是官方标注的**临时**工具。三个包迁到 `material_ui` 之后，连同那行
+`// ignore: deprecated_member_use` 一起删掉——届时 `dart analyze lib` 会重新报出它，
+提醒收尾。
+
 ## 设计系统与路由
 
 **设计基线**：`design-ref/prototype-v3.html`（10 屏 HTML 原型，随源码入库；即交接附件 `ui.html`，v1/v2/v3 三层叠加，最终生效态为 v3 悬浮胶囊版）。
