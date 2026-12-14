@@ -34,18 +34,21 @@
    校验：`python3 scripts/check_voodoo.py`（0 违规才算过）。
 2. **关键操作有验证步骤**：每个脚本、每个站源改动都配一条可执行的验收命令，写进 README。
 3. **质量任务有反馈环**：站源改动必须跑 `./scripts/verify_modules.sh`；fixture 断言对写站源的 agent 隐藏。
-   脚本先跑 `test/modules/contract.test.mjs`（177 项契约，覆盖全部 22 个模块），再跑各模块的 parse 断言
-   （22 × 4 项，共 89 项）。
-   host mock 由 `scripts/gen_host_mock.py` 从 Go 注册表生成，**不要手写**——手写必漏能力。
+   脚本先跑 `test/modules/contract.test.mjs`（每模块 9 项契约），再跑各模块的 parse 断言。
+   模块根目录由 `test/modules/modules_root.mjs` 统一解析（`WEFT_MODULES_DIR` → 仓库内 `modules/`
+   → 仓库外并列 `../modules/`），**不要在测试或脚本里手写 `../../modules` 路径**。
+   本仓库当前只随包 1 个模块（`hongguo`），`test/modules/` 下有 25 个测试目录——
+   后者依赖私有模块仓库，缺仓库时这些测试无法运行。
+   host mock 由 `scripts/gen_host_mock.py` 从 Go 注册表生成（当前 60 个能力），**不要手写**——手写必漏能力。
    模块测试分两层：
    - **合成层**（`gen_module_fixture.py` → `parse.test.mjs`）：空页面输入，验「不崩」。
    - **真实层**（`capture_fixture.mjs` → `real.test.mjs`）：真实站点响应，验「解析出多少条」。
      采集：`node scripts/capture_fixture.mjs <id>...`；生成断言：`node scripts/gen_real_test.mjs <id>...`。
      条数锁下界（基线 50%）不锁等值——站点每天更新，写死条数明天就挂。
-     12 个模块有真实层（站点可达的），其余只有合成层。手写测试放 `.handwritten` 标记，生成器跳过。
+     手写测试放 `.handwritten` 标记，生成器跳过。
 4. **不写解释性注释**；常量与协议字段的「为什么」写在常量文件的文档注释里。
 5. **失败必标 severity**：每个 `AppFailure` 都要给 `severity`（blocking / retryable / degraded / silent）。
-   校验：`python3 scripts/check_severity.py`（130/130 才算过）。
+   校验：`python3 scripts/check_severity.py`（137/137 才算过）。
 6. **part 拆分三禁**：`extension` 里不能有实例字段、不能有 `@override`、不能有 `covariant`。
    校验：`python3 scripts/check_parts.py`（`dart format` 查不出这三类，只能靠它）。
 7. **业务态不进 setState**：列表、加载、错误、代次、播放状态必须走 Notifier；
@@ -53,7 +56,9 @@
    校验：`python3 scripts/audit_setstate.py`（未登记即失败）。
 8. **注册表三方一致**：模块目录、zip 包、registry 的 `mainSha256` 必须对齐。
    校验：`python3 scripts/check_registry.py`（任一方不一致即失败）。
-   补包用 `python3 scripts/pack_modules.py ../modules --out ../push-tomguo-modules/dist`。
+   缺模块/registry 目录**默认失败**——没校验过就不能是绿灯；确属私有仓库未检出时
+   加 `--allow-missing` 显式跳过（会打印可 grep 的「跳过」字样）。
+   补包用 `python3 scripts/pack_modules.py <模块根> --out <dist 目录>`。
 9. **import 规范**：`lib/` 根目录只允许 `main.dart`；相对路径不许绕路
    （`lib/data/x.dart` 里写 `../data/y.dart` 应改成 `./y.dart`）；不许断链。
    校验：`python3 scripts/check_imports.py`。
