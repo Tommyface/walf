@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
-	"strings"
 )
 
 var nonPublicCDNNetworks = []netip.Prefix{
@@ -18,13 +17,8 @@ var nonPublicCDNNetworks = []netip.Prefix{
 }
 
 func protectedCDNHost(host string) bool {
-	host = strings.ToLower(strings.TrimSuffix(host, "."))
-	for _, domain := range []string{"tuafjz.cn", "zdmhyg.cn", "lkkwip.cn", "bnfuiu.cn"} {
-		if host == domain || strings.HasSuffix(host, "."+domain) {
-			return true
-		}
-	}
-	return false
+	// CDN 保护名单已下沉到 manifest（protectedCdn），宿主不再硬编码域名。
+	return moduleProtectedCdn(host)
 }
 
 func validateCDNAddresses(addresses []string) error {

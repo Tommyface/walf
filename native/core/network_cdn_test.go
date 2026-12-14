@@ -12,6 +12,25 @@ import (
 )
 
 func TestCDNKeyEOFUsesVerifiedDNSAndKeepsMediaIdentity(t *testing.T) {
+	// CDN 保护名单已下沉到 manifest：宿主只对「模块声明过的域名」走
+	// DoH + 钉 IP。这里注册一个声明 protectedCdn 的模块夹具，验证的是
+	// 宿主通用逻辑，而不是某几个硬编码域名。
+	saved := moduleRegistry.modules
+	defer func() { moduleRegistry.modules = saved }()
+	moduleRegistry.modules = map[string]*jsModule{
+		"cdn-fixture": {manifest: moduleManifest{
+			ID: "cdn-fixture", Name: "CDN 夹具", Version: "1.0.0",
+			Runtime: moduleRuntimeJS, API: 2,
+			ProtectedCdn: []string{"tuafjz.cn"},
+		}},
+	}
+	if !protectedCDNHost("tp.tuafjz.cn") {
+		t.Fatal("模块声明的 protectedCdn 未生效")
+	}
+	if protectedCDNHost("example.com") {
+		t.Fatal("未声明的域名不应被当作受保护 CDN")
+	}
+
 	var direct, lookups atomic.Int32
 	server := httptest.NewTLSServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if request.Host != "tp.tuafjz.cn" || request.TLS.ServerName != "tp.tuafjz.cn" || request.URL.RequestURI() != "/videos/synthetic/crypt.key?signature=a%2Fb" || request.Header.Get("Referer") != "https://huangguoai.com/watch/synthetic/" {

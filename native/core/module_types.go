@@ -69,9 +69,48 @@ type moduleManifest struct {
 	AllowEmptyCatalog bool     `json:"allowEmptyCatalog"`
 	// CoverHosts 声明该源的封面图床域名。列在这里的域名由宿主直接走
 	// DoH 解析 + 钉 IP，省掉一次必然超时的直连；未列的仍先直连再回退。
-	CoverHosts    []string `json:"coverHosts,omitempty"`
-	Retired       bool     `json:"retired,omitempty"`
-	RetiredReason string   `json:"retiredReason,omitempty"`
+	CoverHosts []string `json:"coverHosts,omitempty"`
+	// CoverReferers 声明「封面域名 → Referer」的映射。原先这些是写死在
+	// app_covers.go 里的站点特判（zdmhyg.cn / pic.tuafjz.cn / tideember.cc 等），
+	// 属于站点知识而非宿主逻辑，下沉为 manifest 字段后由模块自述。
+	// 未声明任何条目时，宿主回落到「用该源 base URL 的根路径作 Referer」。
+	CoverReferers []moduleCoverReferer `json:"coverReferers,omitempty"`
+	// ProtectedCdn 声明该源需要钉 IP 保护的 CDN 域名。原先写死在
+	// network_dns_addresses.go 的 protectedCDNHost 里。
+	ProtectedCdn []string `json:"protectedCdn,omitempty"`
+	// LegacyCover 声明该源历史遗留封面的修复规则。原先写死在
+	// provider_legacy_cover.go 里（硬编码 pic.zdmhyg.cn / zzzzznnn.lkkwip.cn），
+	// 且只对 cloudfront 源生效。未声明则不做任何修复，封面地址原样使用。
+	LegacyCover *moduleLegacyCover `json:"legacyCover,omitempty"`
+	// CoverMirrors 声明封面图床的互备镜像：某个 host 被打掉时换另一个再试。
+	// 原先写死在 app_covers.go 的 nativeCoverMirrorHosts 里（adjykj.com 三镜像）。
+	CoverMirrors  map[string][]string `json:"coverMirrors,omitempty"`
+	Retired       bool                `json:"retired,omitempty"`
+	RetiredReason string              `json:"retiredReason,omitempty"`
+}
+
+// moduleCoverReferer 是单条封面 Referer 规则。
+//
+// Match 里的域名按「相等或为其子域」匹配（与 protectedCDNHost 同一语义）。
+// Referer 为空时取该源 base URL 的根路径；非空时原样使用。
+type moduleCoverReferer struct {
+	Match   []string `json:"match"`
+	Referer string   `json:"referer,omitempty"`
+}
+
+// moduleLegacyCover 是遗留封面的修复规则。
+//
+// 历史站源在库里存的是相对路径（如 `upload/xxx.jpg`），需要补成 CDN 绝对地址；
+// 部分旧数据还带着已下线的 CDN 域名，需要先剥掉再按前缀重新拼接。
+type moduleLegacyCover struct {
+	// Base 是兜底 CDN 根地址，前缀都不命中时使用。
+	Base string `json:"base"`
+	// PrefixHosts 是「路径前缀 → CDN 根地址」映射，按前缀长度降序匹配，
+	// 保证 `upload_01/` 优先于 `upload/`。
+	PrefixHosts map[string]string `json:"prefixHosts,omitempty"`
+	// StripHosts 里的域名视为已下线：命中时剥掉 scheme+host，
+	// 把剩余路径交给前缀规则重新拼接。
+	StripHosts []string `json:"stripHosts,omitempty"`
 }
 
 // moduleCapabilityNames 是 capabilities 的中文说明，供界面展示。
@@ -84,6 +123,7 @@ var moduleCapabilityNames = map[string]string{
 	"cover":           "封面",
 	"metadata":        "补充信息",
 	"catalogState":    "目录状态",
+	"vipMetadata":     "VIP 资料补齐",
 }
 
 // JS 侧结构：与 core 的 Drama/Chapter/providerMedia 对应。

@@ -20,25 +20,18 @@ import (
 	"time"
 )
 
-// 黄果海报有多个镜像 host，配置里写了 5 个但实测只有 3 个能取到图：
-// pic.adjykj.com / new.adjykj.com / image.adjykj.com 返回同一张密文，
-// pic.aluxvl.cn 连不通，huangguoai.com 返回 404。
-// 同一串 auth_key 跨 host 有效，所以某个 host 被打掉时换一个再试即可。
-var nativeCoverMirrorHosts = map[string][]string{
-	"pic.adjykj.com":   {"new.adjykj.com", "image.adjykj.com"},
-	"new.adjykj.com":   {"pic.adjykj.com", "image.adjykj.com"},
-	"image.adjykj.com": {"pic.adjykj.com", "new.adjykj.com"},
-}
-
 // nativeCoverMirrorAddresses 按镜像顺序给出候选地址，第一个是原地址。
+//
+// 镜像关系原先硬编码在此（黄果海报的 adjykj.com 三镜像，实测只有 3 个能取到图），
+// 现已下沉为 manifest 的 coverMirrors 字段：哪些 host 互备、谁先谁后都是站点知识。
 func nativeCoverMirrorAddresses(address string) []string {
 	parsed, err := url.Parse(address)
 	if err != nil || parsed.Host == "" {
 		return []string{address}
 	}
 	host := strings.ToLower(parsed.Hostname())
-	mirrors, ok := nativeCoverMirrorHosts[host]
-	if !ok {
+	mirrors := moduleCoverMirrors(host)
+	if len(mirrors) == 0 {
 		return []string{address}
 	}
 	out := make([]string, 0, len(mirrors)+1)
@@ -149,22 +142,15 @@ func newNativeCoverCache(directory string, downloader *Downloader) *nativeCoverC
 }
 
 func nativeCoverReferer(downloader *Downloader, source, address string) string {
-	if source == sourceCloudFront {
-		if parsed, err := url.Parse(address); err == nil && (strings.HasSuffix(strings.ToLower(parsed.Hostname()), ".zdmhyg.cn") || strings.EqualFold(parsed.Hostname(), "pic.tuafjz.cn")) {
-			return downloader.providerBaseURL(sourceHuangguoAI) + "/"
+	// 站点知识已下沉到 manifest（coverReferers）。宿主只做通用匹配，
+	// 不再按源名硬编码 zdmhyg.cn / tideember.cc 之类的域名。
+	if referer, matched := moduleCoverRefererFor(source, address); matched {
+		if referer != "" {
+			return referer
 		}
-	}
-	if source == sourceHuangdou {
-		if parsed, err := url.Parse(address); err == nil && (strings.EqualFold(parsed.Hostname(), "tideember.cc") || strings.EqualFold(parsed.Hostname(), "xqjurgek.top")) {
-			return parsed.Scheme + "://" + parsed.Host + "/home"
+		if fallback := moduleCoverRefererFallbackReferer(address); fallback != "" {
+			return fallback
 		}
-		downloader.providerMu.Lock()
-		host := downloader.providerHosts[source]
-		downloader.providerMu.Unlock()
-		if host == "" {
-			host = downloader.providerBaseURL(source)
-		}
-		return host + "/home"
 	}
 	return downloader.providerBaseURL(source) + "/"
 }

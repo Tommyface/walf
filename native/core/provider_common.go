@@ -20,14 +20,12 @@ import (
 )
 
 const (
-	// 仍在运行路径上的源名。A2.1 把站点知识下沉为 manifest 字段后，
-	// 这些常量连同 app_covers.go / network_dns_addresses.go / app_sources.go
-	// 里的站点特判一并移除。
-	sourceHuangguoAI    = "huangguoai"
-	sourceHuangguoVideo = "huangguo-video"
-	sourceHuangdou      = "huangdou"
+	// 仍在运行路径上的源名。站点知识（封面 Referer / CDN 保护 / VIP 补齐 /
+	// 遗留封面修复）已下沉为 manifest 字段，这三个常量不再被任何站点特判引用：
+	//   - hongguo：hongguo_shared.go 的共享解析 + 推荐/目录缓存
+	//   - huangguo-video：network_browser.go / network_media.go 的请求基址
 	sourceHongguo       = "hongguo"
-	sourceCloudFront    = "cloudfront"
+	sourceHuangguoVideo = "huangguo-video"
 
 	providerMaxBodyBytes = 20 * 1024 * 1024
 	providerTimeout      = 12 * time.Second

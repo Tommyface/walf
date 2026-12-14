@@ -17,7 +17,7 @@ func TestModuleCatalogPersistsToLocalShard(t *testing.T) {
 	saved := moduleRegistry.modules
 	defer func() { moduleRegistry.modules = saved }()
 	manifest := moduleManifest{
-		ID: sourceHuangguoAI, Name: "快照测试", Version: "1.0.0",
+		ID: "huangguoai", Name: "快照测试", Version: "1.0.0",
 		Runtime: moduleRuntimeJS, API: 1, Adult: boolPtr(false),
 		Capabilities: []string{"catalog"}, MainSha256: "",
 	}
@@ -30,17 +30,17 @@ func TestModuleCatalogPersistsToLocalShard(t *testing.T) {
 		t.Fatal(err)
 	}
 	moduleRegistry.modules = map[string]*jsModule{
-		sourceHuangguoAI: {manifest: manifest, active: provider},
+		"huangguoai": {manifest: manifest, active: provider},
 	}
 
-	result, err := engine.nativeCatalog(context.Background(), nativeInput{Source: sourceHuangguoAI, Page: 1})
+	result, err := engine.nativeCatalog(context.Background(), nativeInput{Source: "huangguoai", Page: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(result.Items) != 1 || result.Items[0].ID != "huangguoai:snap1" {
 		t.Fatalf("模块目录结果不符：%+v", result.Items)
 	}
-	if got := len(engine.catalogs[sourceHuangguoAI]); got != 1 {
+	if got := len(engine.catalogs["huangguoai"]); got != 1 {
 		t.Fatalf("模块目录未落入本地剧库，got %d", got)
 	}
 	if err := engine.flushCatalogSave(); err != nil {
@@ -56,7 +56,7 @@ func TestModuleCatalogPersistsToLocalShard(t *testing.T) {
 	if !restarted.loadCatalogShards() {
 		t.Fatal("冷启动未恢复任何分片")
 	}
-	if got := len(restarted.catalogs[sourceHuangguoAI]); got != 1 {
+	if got := len(restarted.catalogs["huangguoai"]); got != 1 {
 		t.Fatalf("冷启动未恢复模块源快照，got %d", got)
 	}
 }

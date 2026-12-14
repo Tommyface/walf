@@ -7,7 +7,7 @@ import (
 )
 
 func nativeNeedsExtraMetadata(drama nativeDrama) bool {
-	return drama.Source == sourceHuangdou && (drama.Heat == "" || drama.VIP == nil)
+	return moduleVipMetadata(drama.Source) && (drama.Heat == "" || drama.VIP == nil)
 }
 
 func (engine *nativeEngine) nativeExtraMetadata(ctx context.Context, drama nativeDrama) (nativeDrama, error) {

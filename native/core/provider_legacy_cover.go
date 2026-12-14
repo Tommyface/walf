@@ -1,47 +1,14 @@
 package core
 
-import (
-	"net/url"
-	"strings"
-)
-
-func legacyCoverURL(value any) string {
-	address := strings.TrimSpace(coverPathFromAny(value))
-	if address == "" {
-		return ""
-	}
-	if strings.HasPrefix(address, "//") {
-		address = "https:" + address
-	}
-	parsed, err := url.Parse(address)
-	if err != nil || parsed.User != nil {
-		return ""
-	}
-	if parsed.IsAbs() {
-		if validNativeCoverURL(parsed) {
-			return address
-		}
-		return ""
-	}
-	if strings.Contains(address, "..") || strings.Contains(address, "://") {
-		return ""
-	}
-	address = strings.TrimLeft(address, "/")
-	if strings.HasPrefix(address, "upload/") || strings.HasPrefix(address, "upload_01/") {
-		return "https://pic.zdmhyg.cn/" + address
-	}
-	return "https://zzzznnn.lkkwip.cn/" + address
-}
+// 遗留封面修复已下沉到 manifest（legacyCover）。原实现硬编码了
+// pic.zdmhyg.cn / zzzzznnn.lkkwip.cn / sjljsla.lkkwip.cn 三个域名并只对
+// cloudfront 源生效——那是站点知识，宿主不该知道。现在由模块自述规则，
+// 宿主只做通用拼接；未声明 legacyCover 的源封面地址原样使用。
 
 func repairLegacyCoverURL(drama nativeDrama) string {
-	if sourceFromDramaID(drama.ID) != sourceCloudFront && drama.Source != sourceCloudFront {
-		return drama.Cover
+	source := drama.Source
+	if source == "" {
+		source = sourceFromDramaID(drama.ID)
 	}
-	address, err := url.Parse(drama.Cover)
-	media, _ := url.Parse(defaultCDNURL)
-	if err == nil && strings.EqualFold(address.Hostname(), media.Hostname()) {
-		address.Scheme, address.Host = "", ""
-		return legacyCoverURL(address.String())
-	}
-	return legacyCoverURL(drama.Cover)
+	return repairModuleLegacyCover(source, drama.Cover)
 }

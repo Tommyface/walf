@@ -30,9 +30,9 @@ func TestScheduleCatalogSaveDebounces(t *testing.T) {
 
 func TestStaleCatalogServedBeforeNetwork(t *testing.T) {
 	engine := &nativeEngine{directory: t.TempDir(), catalogs: map[string][]nativeDrama{}, catalogStates: map[string]nativeCatalogState{}}
-	key := nativeCatalogKey(sourceHuangguoAI, "")
+	key := nativeCatalogKey("huangguoai", "")
 	engine.mu.Lock()
-	engine.catalogs[key] = []nativeDrama{{ID: key + ":1", Source: sourceHuangguoAI, Title: "旧快照"}}
+	engine.catalogs[key] = []nativeDrama{{ID: key + ":1", Source: "huangguoai", Title: "旧快照"}}
 	engine.catalogStates[key] = nativeCatalogState{
 		Page: 1, UpdatedAt: time.Now().Add(-time.Hour),
 	}

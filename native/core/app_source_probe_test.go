@@ -43,7 +43,7 @@ func TestProbeSourcesHidesUnreachableSource(t *testing.T) {
 // 内置源已清空，未安装的站源应被入口拒绝，而不是返回空目录。
 func TestUnknownSourceCatalogIsRejected(t *testing.T) {
 	engine := &nativeEngine{catalogs: map[string][]nativeDrama{}, catalogStates: map[string]nativeCatalogState{}, sourceProbes: map[string]nativeSourceProbe{}}
-	_, err := engine.nativeCatalog(context.Background(), nativeInput{Source: sourceHuangguoAI, Page: 1})
+	_, err := engine.nativeCatalog(context.Background(), nativeInput{Source: "huangguoai", Page: 1})
 	if err == nil {
 		t.Fatal("未安装的站源应被拒绝")
 	}
