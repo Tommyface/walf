@@ -11,7 +11,7 @@
   python3 scripts/build_registry.py modules/ --out dist/ --base-url ... --check   # CI 校验产物是否最新
 
 规则：
-  - manifest 必须含 id / name / version / runtime / api / adult；main.js ≤ 4 MB；
+  - manifest 必须含 id / name / version / runtime / api(单值或数组) / adult；main.js ≤ 4 MB；
   - mainSha256 必须与 main.js 实际字节一致，不一致直接失败（先跑 fill_module_digest.py）；
   - 输出按 id 排序，保证同输入产出同字节（可放进 git 比对）。
 """
@@ -25,6 +25,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import registry_health  # noqa: E402
+from module_api_slots import parse_api_slots, select_api_slot  # noqa: E402
 
 ID_PATTERN = re.compile(r"^[a-z0-9_\-]{1,32}$")
 ENTRY_BYTES = 4 << 20
@@ -64,8 +65,7 @@ def read_module(directory: pathlib.Path):
         raise ValueError(f"{module_id}: 缺少名称")
     if manifest.get("runtime") != "js":
         raise ValueError(f"{module_id}: runtime 必须是 js")
-    if manifest.get("api") not in (1, 2):
-        raise ValueError(f"{module_id}: api 必须是 1 或 2")
+    api_slots = parse_api_slots(manifest)
     adult = manifest.get("adult")
     if not isinstance(adult, bool):
         raise ValueError(f"{module_id}: adult 必须是布尔值")
@@ -85,7 +85,9 @@ def read_module(directory: pathlib.Path):
         "version": str(manifest.get("version") or "1.0.0").strip(),
         "description": str(manifest.get("description") or "").strip(),
         "minApi": int(manifest.get("minApi") or 0),
-        "api": int(manifest.get("api") or 1),
+        # 旧客户端只读 api，写当前宿主支持的最高槽位；新客户端读 apis 做择优。
+        "api": select_api_slot(api_slots),
+        "apis": api_slots,
         "adult": adult,
         "capabilities": capabilities,
         "hosts": manifest.get("hosts") or [],

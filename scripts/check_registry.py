@@ -35,6 +35,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import registry_health  # noqa: E402
+from module_api_slots import parse_api_slots  # noqa: E402
 
 
 def default_modules_root() -> pathlib.Path:
@@ -151,6 +152,17 @@ def main() -> int:
                 f'{module_id}: adult 不一致（manifest {manifest.get("adult")} / '
                 f'registry {entry.get("adult")}）'
             )
+        try:
+            manifest_apis = parse_api_slots(manifest)
+            entry_apis = parse_api_slots(entry)
+        except ValueError as error:
+            problems.append(f'{module_id}: api 槽位声明无效（{error}）')
+        else:
+            if manifest_apis != entry_apis:
+                problems.append(
+                    f'{module_id}: api 槽位不一致（manifest {manifest_apis} / '
+                    f'registry {entry_apis}）'
+                )
         if disk != entry.get('mainSha256'):
             problems.append(f'{module_id}: 磁盘 main.js 与 registry digest 不一致')
         if manifest.get('version') != entry.get('version'):

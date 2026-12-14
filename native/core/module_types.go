@@ -55,14 +55,18 @@ const (
 
 // moduleManifest 是 manifest.json 的结构。
 type moduleManifest struct {
-	ID                string   `json:"id"`
-	Name              string   `json:"name"`
-	Version           string   `json:"version"`
-	MinAPI            int      `json:"minApi"`
-	MainSha256        string   `json:"mainSha256"`
-	Description       string   `json:"description"`
-	Runtime           string   `json:"runtime"`
-	API               int      `json:"api"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Version     string `json:"version"`
+	MinAPI      int    `json:"minApi"`
+	MainSha256  string `json:"mainSha256"`
+	Description string `json:"description"`
+	Runtime     string `json:"runtime"`
+	// API 是宿主择优后的生效槽位，不直接对应原始 JSON。
+	API int `json:"-"`
+	// APIs 是模块声明的额外槽位；api 字段本身也接受整数或数组，两者取并集。
+	// 宿主在当前应用支持的范围内选最高值，为 api3 平滑升级留出共存窗口。
+	APIs              []int    `json:"apis,omitempty"`
 	Adult             *bool    `json:"adult"`
 	Hosts             []string `json:"hosts"`
 	Capabilities      []string `json:"capabilities"`

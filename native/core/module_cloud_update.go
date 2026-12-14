@@ -83,6 +83,9 @@ type moduleUpdateCandidate struct {
 	MainSha256  string `json:"mainSha256"`
 	Signature   string `json:"signature"`
 	RegistryURL string `json:"registryUrl"`
+	// API / APIs 随候选一起返回，让诊断能看到这次更新将落在哪个槽位。
+	API  int   `json:"api"`
+	APIs []int `json:"apis,omitempty"`
 }
 
 // checkModuleUpdates 拉取远端清单，返回所有「已安装且有更新版本」的模块。
@@ -118,6 +121,18 @@ func (engine *nativeEngine) checkModuleUpdates() ([]moduleUpdateCandidate, error
 		if compareModuleVersion(entry.Version, current) <= 0 {
 			continue
 		}
+		selectedAPI := 0
+		slots := moduleRegistryEntryAPIs(entry)
+		if len(slots) > 0 {
+			var err error
+			selectedAPI, err = selectAPISlot(slots)
+			if err != nil {
+				continue // 槽位都不支持：不给用户推一个注定装不上的更新
+			}
+			if err := checkModuleAPI(moduleManifest{MinAPI: entry.MinAPI, API: selectedAPI}); err != nil {
+				continue
+			}
+		}
 		out = append(out, moduleUpdateCandidate{
 			ID:          id,
 			Name:        entry.Name,
@@ -126,6 +141,8 @@ func (engine *nativeEngine) checkModuleUpdates() ([]moduleUpdateCandidate, error
 			MainSha256:  entry.MainSha256,
 			Signature:   entry.Signature,
 			RegistryURL: nativeModuleUpdateURL,
+			API:         selectedAPI,
+			APIs:        slots,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })

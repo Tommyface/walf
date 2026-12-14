@@ -81,7 +81,14 @@ func (engine *nativeEngine) InstallFromRegistry(request registryInstallRequest) 
 	if isAdult && !request.IncludeAdult {
 		return moduleStatus{}, errors.New("成人源未解锁，请先在设置中开启")
 	}
-	if err := checkModuleAPI(moduleManifest{MinAPI: entry.MinAPI}); err != nil {
+	selectedAPI := 0
+	if slots := moduleRegistryEntryAPIs(entry); len(slots) > 0 {
+		selectedAPI, err = selectAPISlot(slots)
+		if err != nil {
+			return moduleStatus{}, fmt.Errorf("模块 %s 的 api 槽位不匹配：%w", entry.ID, err)
+		}
+	}
+	if err := checkModuleAPI(moduleManifest{MinAPI: entry.MinAPI, API: selectedAPI}); err != nil {
 		return moduleStatus{}, err
 	}
 	if err := requireHTTPS(entry.Zip); err != nil {

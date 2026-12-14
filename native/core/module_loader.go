@@ -177,9 +177,11 @@ func parseModule(raw, code []byte, directory string) (*jsModule, error) {
 	if manifest.Runtime != moduleRuntimeJS {
 		return nil, fmt.Errorf("不支持的模块运行时 %q", manifest.Runtime)
 	}
-	if manifest.API < moduleAPIVersionMin || manifest.API > moduleAPIVersion {
-		return nil, fmt.Errorf("模块接口版本为 %d，当前应用支持 %d~%d", manifest.API, moduleAPIVersionMin, moduleAPIVersion)
+	selectedAPI, err := selectManifestAPISlot(manifest)
+	if err != nil {
+		return nil, err
 	}
+	manifest.API = selectedAPI
 	if manifest.Adult == nil {
 		return nil, errors.New("模块缺少 adult 声明")
 	}
@@ -233,6 +235,10 @@ func checkModuleAPI(manifest moduleManifest) error {
 	}
 	if manifest.MinAPI > moduleAPIVersion {
 		return fmt.Errorf("模块要求接口版本 %d，当前应用支持 %d，请先升级应用", manifest.MinAPI, moduleAPIVersion)
+	}
+	// API 为 0 的调用方只做旧版 minApi 校验（如 registry 条目在下载前的预检）。
+	if manifest.API > 0 && manifest.API < manifest.MinAPI {
+		return fmt.Errorf("模块要求接口版本 %d，当前选中的槽位为 %d，请先升级应用", manifest.MinAPI, manifest.API)
 	}
 	return nil
 }

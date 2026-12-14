@@ -6,9 +6,11 @@
   python3 scripts/check_manifest.py modules/ --strict   # capabilities 未知值也报错
 
 规则与 native/core/module_loader.go 的 parseModule 对齐：
-id 正则 / name 非空 / runtime=js / api=1 / adult 是 bool /
+id 正则 / name 非空 / runtime=js / api 槽位 / adult 是 bool /
 capabilities 白名单 / mainSha256 64 位十六进制且与 main.js 一致 /
 main.js ≤ 4 MB / 目录名与 id 一致。
+
+api 槽位接受单值、数组或 apis 追加声明；宿主在当前支持范围内择优。
 """
 
 import argparse
@@ -17,6 +19,8 @@ import json
 import pathlib
 import re
 import sys
+
+from module_api_slots import parse_api_slots
 
 ID_PATTERN = re.compile(r"^[a-z0-9_\-]{1,32}$")
 ENTRY_BYTES = 4 << 20
@@ -48,8 +52,10 @@ def validate(directory: pathlib.Path, strict: bool):
         errors.append(f"{module_id}: 缺少名称")
     if manifest.get("runtime") != "js":
         errors.append(f"{module_id}: runtime 必须是 js")
-    if manifest.get("api") not in (1, 2):
-        errors.append(f"{module_id}: api 必须是 1 或 2")
+    try:
+        parse_api_slots(manifest)
+    except ValueError as error:
+        errors.append(f"{module_id}: {error}")
     if not isinstance(manifest.get("adult"), bool):
         errors.append(f"{module_id}: adult 必须是布尔值")
     min_api = manifest.get("minApi", 0)

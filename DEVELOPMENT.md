@@ -454,6 +454,14 @@ Tab 未持久化（`_tab` 硬编码 0），所以 `route.dart` 里原计划的�
 
 `build_registry.py --check` 现在通过（0 份不一致）。`go test ./core/ -run 'TestModule|TestSourceRegistry|TestBuiltin'` 通过。
 
+### API 槽位择优（D2）
+
+manifest 的 `api` 从单值扩成「单值或数组」，`apis` 是等价的追加声明，两者取并集。
+`parseModule` 在当前应用支持的 1~2 范围内选最高槽位写进 `manifest.API`；声明 `[2,3]`
+的老 App 仍跑 2，未来支持 3 的 App 用同一个包自动跑 3。`minApi` 仍是最低要求，
+必须不高于选中槽位。registry 同时写 `api`（当前支持范围内的最高槽位，兼容旧客户端）与 `apis`（完整声明），
+`check_registry.py` 把槽位不一致也列为三方不一致。云更新只推有当前可用槽位的候选。
+
 ### JS 引擎与 build tag
 
 默认构建用 goja；`-tags moejs` 切换到 moejs（`github.com/MoeForge/moejs` v0.1.1，纯 Go 无 cgo）。

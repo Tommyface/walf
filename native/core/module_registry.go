@@ -17,11 +17,14 @@ const moduleRegistryAPIVersion = 2
 
 // moduleRegistryEntry 是清单里的一条模块记录。
 type moduleRegistryEntry struct {
-	ID           string   `json:"id"`
-	Name         string   `json:"name"`
-	Version      string   `json:"version"`
-	Description  string   `json:"description"`
-	MinAPI       int      `json:"minApi"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Version     string `json:"version"`
+	Description string `json:"description"`
+	MinAPI      int    `json:"minApi"`
+	// API 是兼容旧清单的单值槽位；APIs 是完整声明，宿主取并集择优。
+	API          int      `json:"api,omitempty"`
+	APIs         []int    `json:"apis,omitempty"`
 	Adult        *bool    `json:"adult"`
 	Capabilities []string `json:"capabilities"`
 	Hosts        []string `json:"hosts"`
@@ -163,6 +166,12 @@ func ParseModuleRegistry(raw []byte) (*moduleRegistryList, error) {
 		}
 		if entry.Adult == nil {
 			return nil, fmt.Errorf("清单里的 %q 缺少 adult 声明", entry.ID)
+		}
+		if slots := moduleRegistryEntryAPIs(*entry); len(slots) > 0 {
+			if _, err := selectAPISlot(slots); err != nil {
+				return nil, fmt.Errorf("清单里的 %q api 槽位无效：%w", entry.ID, err)
+			}
+			entry.APIs = slots
 		}
 		if len(entry.MainSha256) != moduleDigestHexLen {
 			return nil, fmt.Errorf("清单里的 %q mainSha256 必须是 64 位十六进制", entry.ID)
