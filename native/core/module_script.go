@@ -69,6 +69,17 @@ func (i *jsInstance) destroy() {
 // 实际内存远高于「按需创建」给人的直觉。全局预算让总量有界。
 var moduleLiveVMs atomic.Int64
 
+// modulePoolHits / modulePoolMisses 统计实例池的复用情况。
+//
+// 只靠 vmPeak / vmLive 看不出「实例是真被复用了，还是每次都新建」：
+// 峰值低可能是复用得好，也可能是并发本来就只有 1。池命中率才是
+// 调 moduleGlobalVMBudget 与 moduleInstanceMax 的依据——
+// 命中率接近 1 说明池够用，持续偏低则要么池太小、要么实例频繁被判死。
+var (
+	modulePoolHits   atomic.Int64
+	modulePoolMisses atomic.Int64
+)
+
 // moduleHost 是模块可用的宿主能力：请求与限速。
 type moduleHost interface {
 	Do(request *http.Request, timeout time.Duration) (*http.Response, error)
@@ -230,6 +241,7 @@ func (p *jsProvider) acquire(ctx context.Context) (*jsInstance, error) {
 		}
 		if idle != nil {
 			if !idle.isDead() {
+				modulePoolHits.Add(1)
 				return idle, nil
 			}
 			// 死实例不再回池：销毁并让出全局预算。
@@ -240,12 +252,15 @@ func (p *jsProvider) acquire(ctx context.Context) (*jsInstance, error) {
 		select {
 		case instance := <-p.idle:
 			if !instance.isDead() {
+				modulePoolHits.Add(1)
 				return instance, nil
 			}
 			instance.destroy()
 			<-p.slots
 			continue
 		case p.slots <- struct{}{}:
+			// 走到这里说明空闲池里没有可用实例，必须新建。
+			modulePoolMisses.Add(1)
 			instance, err := p.newInstance()
 			if err != nil {
 				<-p.slots

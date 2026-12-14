@@ -96,10 +96,13 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         '，整轮平均 ${snapshot['roundAvgMs'] ?? 0} ms'
         '，最慢 ${snapshot['roundMaxMs'] ?? 0} ms');
     final hitRate = (snapshot['cacheHitRate'] as num?)?.toDouble() ?? -1;
+    final poolRate = (snapshot['poolHitRate'] as num?)?.toDouble() ?? -1;
     buffer.writeln('缓存命中率 ${hitRate < 0 ? '无数据' : '${(hitRate * 100).toStringAsFixed(1)}%'}'
         '（命中 ${snapshot['cacheHits'] ?? 0} / 未命中 ${snapshot['cacheMisses'] ?? 0}）');
     buffer.writeln('goja 实例峰值 ${snapshot['vmPeak'] ?? 0} / 预算 ${snapshot['vmBudget'] ?? 0}'
-        '，当前存活 ${snapshot['vmLive'] ?? 0}');
+        '，当前存活 ${snapshot['vmLive'] ?? 0}'
+        '，池命中率 ${poolRate < 0 ? '无数据' : '${(poolRate * 100).toStringAsFixed(1)}%'}'
+        '（命中 ${snapshot['poolHits'] ?? 0} / 未命中 ${snapshot['poolMisses'] ?? 0}）');
     buffer.writeln('熔断跳过 ${snapshot['breakerSkips'] ?? 0} 次'
         '，熔断中：${_openList(snapshot)}');
     buffer.writeln('');
@@ -218,6 +221,7 @@ class _OverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hitRate = (snapshot['cacheHitRate'] as num?)?.toDouble() ?? -1;
+    final poolRate = (snapshot['poolHitRate'] as num?)?.toDouble() ?? -1;
     final open = (snapshot['breakerOpen'] as List? ?? const [])
         .whereType<String>()
         .toList();
@@ -242,6 +246,14 @@ class _OverviewCard extends StatelessWidget {
               'goja 实例',
               '峰值 ${snapshot['vmPeak'] ?? 0} / 预算 ${snapshot['vmBudget'] ?? 0}'
                   '，当前 ${snapshot['vmLive'] ?? 0}',
+            ),
+            _row(
+              '实例池命中率',
+              // 与缓存命中率同一口径：-1 表示还没取过实例。
+              poolRate < 0
+                  ? '无数据'
+                  : '${(poolRate * 100).toStringAsFixed(1)}%'
+                      '（${snapshot['poolHits'] ?? 0}/${(snapshot['poolHits'] ?? 0) + (snapshot['poolMisses'] ?? 0)}）',
             ),
             _row('熔断跳过', '${snapshot['breakerSkips'] ?? 0} 次'),
             _row('熔断中', open.isEmpty ? '无' : open.join('、')),

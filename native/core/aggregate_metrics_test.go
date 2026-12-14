@@ -308,3 +308,62 @@ func TestAggregateProducesMetrics(t *testing.T) {
 		t.Fatalf("被跳过的源不该有调用计数，got %d", item.Calls)
 	}
 }
+
+// 池命中率：没有取过实例时应为 -1（无数据），不能显示成 0%。
+func TestSnapshotPoolHitRateWithoutData(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	snapshot := aggregateDiagnosticSnapshot()
+	if snapshot.PoolHitRate != -1 {
+		t.Fatalf("未取过实例时池命中率应为 -1，got %v", snapshot.PoolHitRate)
+	}
+	if snapshot.PoolHits != 0 || snapshot.PoolMisses != 0 {
+		t.Fatalf("计数应为 0，got %d/%d", snapshot.PoolHits, snapshot.PoolMisses)
+	}
+}
+
+// 池命中率按「取实例次数」算：复用一次 + 新建一次 = 50%。
+//
+// 这里走真实 acquire 路径而不是直接改计数器，否则测的只是加减法，
+// 验证不了 acquire 里两处 hit 分支与 miss 分支是否都被覆盖。
+func TestSnapshotPoolHitRateCountsAcquire(t *testing.T) {
+	resetAggregateMetrics()
+	t.Cleanup(resetAggregateMetrics)
+
+	manifest := moduleManifest{ID: "pool-metric", Name: "池埋点", Version: "1.0.0", Runtime: moduleRuntimeJS, API: 2, Adult: boolPtr(false)}
+	code := []byte(`module.exports.catalogPage = function() { return { items: [], hasMore: false }; };`)
+	provider, err := newTestJSProvider(manifest, code)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := provider.acquire(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 首次必须新建。
+	if got := modulePoolMisses.Load(); got != 1 {
+		t.Fatalf("首次取实例应计一次 miss，got %d", got)
+	}
+	first.ctx = context.Background()
+	provider.idle <- first
+	second, err := provider.acquire(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first != second {
+		t.Fatal("空闲实例应被复用")
+	}
+	if got := modulePoolHits.Load(); got != 1 {
+		t.Fatalf("复用应计一次 hit，got %d", got)
+	}
+
+	snapshot := aggregateDiagnosticSnapshot()
+	if snapshot.PoolHitRate != 0.5 {
+		t.Fatalf("1 命中 1 未命中，池命中率应为 0.5，got %v", snapshot.PoolHitRate)
+	}
+	if snapshot.PoolHits != 1 || snapshot.PoolMisses != 1 {
+		t.Fatalf("计数应为 1/1，got %d/%d", snapshot.PoolHits, snapshot.PoolMisses)
+	}
+}

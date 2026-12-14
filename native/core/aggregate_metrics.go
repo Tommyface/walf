@@ -123,6 +123,9 @@ func resetAggregateMetrics() {
 	aggregateMetrics.cacheMisses = 0
 	aggregateMetrics.vmPeak = 0
 	aggregateMetrics.breakerSkips = 0
+	// 池命中计数是全局原子量，不随快照清空就会让测试之间互相污染。
+	modulePoolHits.Store(0)
+	modulePoolMisses.Store(0)
 }
 
 // recordSourceCall 记录单源一次真实取数的结果。
@@ -218,12 +221,17 @@ type diagnosticSnapshot struct {
 	RoundMaxMS  int64  `json:"roundMaxMs"`
 	// CacheHitRate 是缓存命中率（0~1）；从未查询过缓存时为 -1，
 	// 避免把「没有数据」显示成「命中率 0%」。
-	CacheHitRate float64  `json:"cacheHitRate"`
-	CacheHits    int64    `json:"cacheHits"`
-	CacheMisses  int64    `json:"cacheMisses"`
-	VMPeak       int64    `json:"vmPeak"`
-	VMBudget     int64    `json:"vmBudget"`
-	VMLive       int64    `json:"vmLive"`
+	CacheHitRate float64 `json:"cacheHitRate"`
+	CacheHits    int64   `json:"cacheHits"`
+	CacheMisses  int64   `json:"cacheMisses"`
+	VMPeak       int64   `json:"vmPeak"`
+	VMBudget     int64   `json:"vmBudget"`
+	VMLive       int64   `json:"vmLive"`
+	// PoolHitRate 是 goja 实例池的复用率（0~1）；从未取过实例时为 -1。
+	// 与 CacheHitRate 一样，-1 表示「没有数据」而不是「命中 0%」。
+	PoolHitRate  float64  `json:"poolHitRate"`
+	PoolHits     int64    `json:"poolHits"`
+	PoolMisses   int64    `json:"poolMisses"`
 	BreakerSkips int64    `json:"breakerSkips"`
 	BreakerOpen  []string `json:"breakerOpen,omitempty"`
 	// Sources 按平均耗时降序，诊断页第一眼就该看到最慢的源。
@@ -244,6 +252,8 @@ func aggregateDiagnosticSnapshot() diagnosticSnapshot {
 		VMPeak:       aggregateMetrics.vmPeak,
 		VMBudget:     moduleGlobalVMBudget,
 		VMLive:       moduleLiveVMs.Load(),
+		PoolHits:     modulePoolHits.Load(),
+		PoolMisses:   modulePoolMisses.Load(),
 		BreakerSkips: aggregateMetrics.breakerSkips,
 		BreakerOpen:  sourceBreakerOpenSources(),
 	}
@@ -255,6 +265,12 @@ func aggregateDiagnosticSnapshot() diagnosticSnapshot {
 		snapshot.CacheHitRate = -1
 	} else {
 		snapshot.CacheHitRate = float64(snapshot.CacheHits) / float64(total)
+	}
+	acquires := snapshot.PoolHits + snapshot.PoolMisses
+	if acquires == 0 {
+		snapshot.PoolHitRate = -1
+	} else {
+		snapshot.PoolHitRate = float64(snapshot.PoolHits) / float64(acquires)
 	}
 
 	open := map[string]bool{}
