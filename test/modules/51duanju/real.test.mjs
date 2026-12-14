@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { makeHost } from '../host_mock.mjs';
+import { moduleMainPath } from '../modules_root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (name) => readFileSync(join(here, 'fixtures', name), 'utf8');
@@ -19,7 +20,7 @@ const baseline = JSON.parse(read('baseline.json'));
  */
 function load() {
   const source = readFileSync(
-    join(here, '..', '..', '..', '..', 'modules', '51duanju', 'main.js'),
+    moduleMainPath('51duanju'),
     'utf8',
   );
   const files = Object.fromEntries(

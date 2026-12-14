@@ -23,10 +23,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { makeHost } from './host_mock.mjs';
+import { modulesRoot } from './modules_root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-// here = <repo>/test/modules；模块在 <workspace>/modules，即 repo 的上一级。
-const modulesRoot = join(here, '..', '..', '..', 'modules');
 
 const moduleIds = existsSync(modulesRoot)
   ? readdirSync(modulesRoot, { withFileTypes: true })
@@ -89,7 +88,11 @@ function loadModule(id) {
 }
 
 test('至少有一个模块可测', () => {
-  assert.ok(moduleIds.length > 0, '模块目录为空，契约测试无从跑起');
+  assert.ok(
+    moduleIds.length > 0,
+    `模块目录为空，契约测试无从跑起（modulesRoot=${modulesRoot}；` +
+      '可用 WEFT_MODULES_DIR 指向模块仓库）',
+  );
 });
 
 for (const id of moduleIds) {

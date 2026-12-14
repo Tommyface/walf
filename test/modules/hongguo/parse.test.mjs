@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { moduleMainPath } from '../modules_root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name) => readFileSync(join(here, 'fixtures', name), 'utf8');
@@ -22,7 +23,7 @@ globalThis.host = {
   },
 };
 
-const mod = await import('../../../modules/hongguo/main.js');
+const mod = await import(pathToFileURL(moduleMainPath('hongguo')).href);
 
 test('categories 返回四个榜单分类', async () => {
   const list = await mod.categories();

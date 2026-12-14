@@ -5,10 +5,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { makeHost } from '../host_mock.mjs';
+import { moduleMainPath } from '../modules_root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SOURCE = readFileSync(
-  join(here, '..', '..', '..', '..', 'modules', 'huangguo-welfare', 'main.js'),
+  moduleMainPath('huangguo-welfare'),
   'utf8',
 );
 

@@ -25,6 +25,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { makeHost } from '../host_mock.mjs';
+import { moduleMainPath } from '../modules_root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (name) => readFileSync(join(here, 'fixtures', name), 'utf8');
@@ -38,10 +39,7 @@ const baseline = JSON.parse(read('baseline.json'));
  * 又不会被正常的内容波动误伤。
  */
 function load() {
-  const source = readFileSync(
-    join(here, '..', '..', '..', '..', 'modules', '__MID__', 'main.js'),
-    'utf8',
-  );
+  const source = readFileSync(moduleMainPath('__MID__'), 'utf8');
   const files = Object.fromEntries(
     ['catalog', 'search']
       .map((name) => [name, ['html', 'json'].find((ext) => {

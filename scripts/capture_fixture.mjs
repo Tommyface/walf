@@ -17,10 +17,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { makeHost } from '../test/modules/host_mock.mjs';
+import { modulesRoot } from '../test/modules/modules_root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..');
-const modulesRoot = join(repo, '..', 'modules');
 const testRoot = join(repo, 'test', 'modules');
 
 const UA =

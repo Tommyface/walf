@@ -5,10 +5,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { makeHost } from '../host_mock.mjs';
+import { moduleMainPath } from '../modules_root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SOURCE = readFileSync(
-  join(here, '..', '..', '..', '..', 'modules', '../modules/huangguoai', 'main.js'),
+  moduleMainPath('huangguoai'),
   'utf8',
 );
 
@@ -21,7 +22,7 @@ const SOURCE = readFileSync(
 function load(body) {
   const sandbox = {
     module: { exports: {} },
-    host: makeHost('../modules/huangguoai'),
+    host: makeHost('huangguoai'),
     console, Promise, JSON, Math, Date, String, Number, Boolean,
     Array, Object, RegExp, Error, encodeURIComponent, decodeURIComponent,
     parseInt, parseFloat, isNaN, setTimeout, clearTimeout,
@@ -32,7 +33,7 @@ function load(body) {
   sandbox.host.fetchText = () => body;
   sandbox.host.fetchPlaylist = () => ({ status: 200, body, headers: {} });
   vm.createContext(sandbox);
-  vm.runInContext(SOURCE, sandbox, { filename: '../modules/huangguoai/main.js' });
+  vm.runInContext(SOURCE, sandbox, { filename: 'huangguoai/main.js' });
   return sandbox.module.exports;
 }
 
@@ -68,7 +69,7 @@ test('catalogPage 在空页面上返回合法空结构', async () => {
 
 test('detail 在空页面上不产生代码级异常', async () => {
   try {
-    await mod.detail('../modules/huangguoai:1');
+    await mod.detail('huangguoai:1');
   } catch (error) {
     assert.ok(!isCodeBug(error), `代码级异常：${error?.message}`);
   }

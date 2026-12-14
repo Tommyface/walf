@@ -14,12 +14,31 @@ S7 的目标是「主程序含源实现 0 行」。判据不是「provider_*.go 
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CORE = ROOT / 'native' / 'core'
+
+
+def resolve_modules_root() -> pathlib.Path:
+    """模块根目录解析，与 test/modules/modules_root.mjs 同一顺序。
+
+    1. 环境变量 WEFT_MODULES_DIR；2. 仓库内 <repo>/modules；
+    3. 仓库外 <repo>/../modules（并列双仓库）；4. 回落仓库内。
+    """
+    override = os.environ.get('WEFT_MODULES_DIR')
+    if override:
+        return pathlib.Path(override).resolve()
+    in_repo = ROOT / 'modules'
+    if in_repo.is_dir():
+        return in_repo
+    sibling = ROOT.parent / 'modules'
+    if sibling.is_dir():
+        return sibling
+    return in_repo
 
 
 def collect_constants() -> dict[str, str]:
@@ -56,7 +75,7 @@ def main() -> int:
             'where': [name for name, _ in hits],
         }
 
-    module_root = ROOT.parent / 'modules'
+    module_root = resolve_modules_root()
     strict = '--strict' in sys.argv
     if module_root.is_dir():
         modules = {p.name for p in module_root.iterdir() if p.is_dir()}

@@ -19,12 +19,33 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MODULES = ROOT.parent / 'modules'
 TEST_ROOT = ROOT / 'test' / 'modules'
+
+
+def resolve_modules_root() -> pathlib.Path:
+    """模块根目录解析，与 test/modules/modules_root.mjs 同一顺序。
+
+    1. 环境变量 WEFT_MODULES_DIR；2. 仓库内 <repo>/modules；
+    3. 仓库外 <repo>/../modules（并列双仓库）；4. 回落仓库内。
+    """
+    override = os.environ.get('WEFT_MODULES_DIR')
+    if override:
+        return pathlib.Path(override).resolve()
+    in_repo = ROOT / 'modules'
+    if in_repo.is_dir():
+        return in_repo
+    sibling = ROOT.parent / 'modules'
+    if sibling.is_dir():
+        return sibling
+    return in_repo
+
+
+MODULES = resolve_modules_root()
 
 TEMPLATE = """import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,12 +54,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { makeHost } from '../host_mock.mjs';
+import { moduleMainPath } from '../modules_root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const SOURCE = readFileSync(
-  join(here, '..', '..', '..', '..', 'modules', '__MID__', 'main.js'),
-  'utf8',
-);
+const SOURCE = readFileSync(moduleMainPath('__MID__'), 'utf8');
 
 /**
  * 只验「站点返回 200 但内容为空」时的行为。

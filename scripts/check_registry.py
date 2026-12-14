@@ -10,14 +10,20 @@
 同时校验：目录里每个模块都在 registry 里（漏登记会让用户看不到）；
 registry 里每条都有对应 zip（死链）；`adult` 标记两边一致。
 
-用法：python3 scripts/check_registry.py [--modules ../modules] [--dist ../push-tomguo-modules/dist]
-退出码：0 = 三方一致；1 = 有偏差。
+用法：python3 scripts/check_registry.py [--modules DIR] [--dist DIR] [--registry DIR]
+      [--allow-missing]
+退出码：0 = 三方一致；1 = 有偏差或缺少必需目录。
+
+目录解析顺序（与 test/modules/modules_root.mjs 一致）：
+  1. 命令行 --modules/--dist；2. 环境变量 WEFT_MODULES_DIR / WEFT_MODULES_DIST；
+  3. 仓库内 modules/ 与 dist/。
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import pathlib
 import sys
 import zipfile
@@ -25,8 +31,37 @@ import zipfile
 REGISTRIES = ('registry-all.json', 'registry.json', 'registry-adult.json')
 PACK_FILES = ('manifest.json', 'main.js')
 
+REPO = pathlib.Path(__file__).resolve().parent.parent
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import registry_health  # noqa: E402
+
+
+def default_modules_root() -> pathlib.Path:
+    """模块根目录：环境变量 → 仓库内 → 仓库外并列双仓库 → 回落仓库内。"""
+    override = os.environ.get('WEFT_MODULES_DIR')
+    if override:
+        return pathlib.Path(override).resolve()
+    in_repo = REPO / 'modules'
+    if in_repo.is_dir():
+        return in_repo
+    sibling = REPO.parent / 'modules'
+    if sibling.is_dir():
+        return sibling
+    return in_repo
+
+
+def default_dist_root() -> pathlib.Path:
+    override = os.environ.get('WEFT_MODULES_DIST')
+    if override:
+        return pathlib.Path(override).resolve()
+    in_repo = REPO / 'dist'
+    if in_repo.is_dir():
+        return in_repo
+    sibling = REPO.parent / 'push-tomguo-modules' / 'dist'
+    if sibling.is_dir():
+        return sibling
+    return in_repo
 
 
 def sha256(data: bytes) -> str:
@@ -46,33 +81,52 @@ def load_registry(root: pathlib.Path) -> dict[str, dict]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument('--modules', default='../modules')
-    parser.add_argument('--dist', default='../push-tomguo-modules/dist')
-    parser.add_argument('--registry', default='registry')
+    parser.add_argument('--modules', default=None, help='模块根目录（默认自动解析）')
+    parser.add_argument('--dist', default=None, help='zip 产物目录（默认自动解析）')
+    parser.add_argument('--registry', default=None, help='registry 目录（默认自动解析）')
+    parser.add_argument(
+        '--allow-missing', action='store_true',
+        help='模块/registry 目录缺失时显式跳过并以 0 退出'
+             '（开源检出、私有仓库未就位时用）',
+    )
     parser.add_argument(
         '--strict', action='store_true',
-        help='模块/dist 目录不存在时视为失败（CI 有私有仓库时用）；默认优雅跳过',
+        help='已废弃：缺目录默认即失败，此开关仅为兼容旧调用保留',
     )
     options = parser.parse_args()
 
-    module_root = pathlib.Path(options.modules)
-    dist_root = pathlib.Path(options.dist)
-    entries = load_registry(pathlib.Path(options.registry))
-    # G4：私有模块仓库（../modules、../push-tomguo-modules/dist）不在本仓库内，
-    # 沙箱/开源检出里必然缺失。缺目录不是"三方不一致"，而是"无数据可校验"：
-    # 默认打印提示并以 0 退出；--strict 下才失败。避免脚本以 traceback 崩溃。
-    missing = [p for p in (module_root, dist_root) if not p.is_dir()]
+    module_root = pathlib.Path(options.modules) if options.modules else default_modules_root()
+    dist_root = pathlib.Path(options.dist) if options.dist else default_dist_root()
+    registry_root = (
+        pathlib.Path(options.registry) if options.registry
+        else (REPO / 'registry' if (REPO / 'registry').is_dir()
+              else REPO.parent / 'push-tomguo-modules' / 'registry')
+    )
+    entries = load_registry(registry_root)
+
+    # G4（原设计）：私有模块仓库不在本仓库内时，缺目录不是"三方不一致"，
+    # 而是"无数据可校验"。但"无数据可校验"绝不能与"校验通过"同为退出码 0——
+    # 那会让门禁在什么都没验的情况下显示绿灯。
+    # 现在的约定：缺模块/registry 目录默认失败；确实要跳过必须显式 --allow-missing，
+    # 且打印可被 grep 的"跳过"字样。zip 产物缺失则只跳过 zip 校验，
+    # 磁盘 ↔ registry 仍照常校验。
+    missing = [p for p in (module_root, registry_root) if not p.is_dir()]
     if missing:
         hint = '、'.join(str(p) for p in missing)
-        if options.strict:
-            print(f'错误（--strict）：缺少模块目录：{hint}')
-            return 1
-        print(f'跳过：缺少模块目录 {hint}（私有仓库未检出）；'
-              f'用 --modules/--dist 指定路径，或 --strict 要求必须存在。')
-        return 0
+        if options.allow_missing:
+            print(f'跳过：缺少目录 {hint}（--allow-missing）；本次未做任何校验。')
+            return 0
+        print(f'错误：缺少目录 {hint}。')
+        print('  用 --modules/--registry 指定路径，或设 WEFT_MODULES_DIR；')
+        print('  确属私有仓库未检出时加 --allow-missing 显式跳过。')
+        return 1
     modules = {
         path.name: path for path in module_root.iterdir() if path.is_dir()
     }
+    has_dist = dist_root.is_dir()
+    if not has_dist:
+        print(f'提示：zip 产物目录不存在（{dist_root}），本次跳过 zip 校验；'
+              f'磁盘 ↔ registry 仍照常校验。')
 
     problems: list[str] = []
 
@@ -109,6 +163,8 @@ def main() -> int:
         else:
             problems.append(f'{module_id}: 缺 health 块（schema2 必填）')
 
+        if not has_dist:
+            continue
         archive = dist_root / f"{entry['id']}-{entry['version']}.zip"
         if not archive.exists():
             problems.append(f'{module_id}: zip 缺（{archive.name}）')
@@ -129,13 +185,14 @@ def main() -> int:
         if packed != entry.get('mainSha256'):
             problems.append(f'{module_id}: zip 内 main.js 与 registry digest 不一致')
 
-    print(f'模块目录 {len(modules)} 个 / registry {len(entries)} 条 / zip 目录 {dist_root}')
+    zip_state = dist_root if has_dist else f'{dist_root}（缺失，已跳过 zip 校验）'
+    print(f'模块目录 {len(modules)} 个 / registry {len(entries)} 条 / zip 目录 {zip_state}')
     if problems:
         print(f'\n问题 {len(problems)} 处：')
         for item in problems:
             print(f'  {item}')
         return 1
-    print('\n三方一致：通过')
+    print('\n三方一致：通过' if has_dist else '\n磁盘 ↔ registry 一致：通过（zip 未校验）')
     return 0
 
 
