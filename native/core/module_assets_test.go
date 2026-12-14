@@ -1,6 +1,9 @@
 package core
 
 import (
+	"archive/zip"
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"net/http"
 	"os"
@@ -252,4 +255,123 @@ func fetchStream(t *testing.T, address string) string {
 		t.Fatal(err)
 	}
 	return string(body)
+}
+
+// TestInstallKeepsModuleAssets 覆盖安装侧：带 assets 子目录的压缩包解压后，
+// 媒体文件必须落在模块目录里且可被白名单解析。
+//
+// 安装路径此前没有任何测试覆盖，而它正是内嵌媒体唯一能进到设备上的途径：
+// pack_modules.py 把媒体打进 zip，installModule 负责把它们解压出来。
+// 任一环漏掉子目录，离线模块就「装得上、放不出」。
+func TestInstallKeepsModuleAssets(t *testing.T) {
+	main := "module.exports = {\n" +
+		"  async categories() { return [] },\n" +
+		"  async catalogPage() { return { items: [], hasMore: false } },\n" +
+		"  async detail() { return { drama: {}, chapters: [] } },\n" +
+		"  async resolveMedia() { return { asset: 'media/index.m3u8', durationMs: 1000 } },\n" +
+		"};\n"
+	sum := sha256.Sum256([]byte(main))
+	manifest := `{"id":"demo","name":"Demo","runtime":"js","api":2,"adult":false,` +
+		`"assets":["media/index.m3u8","media/seg-0.ts"],` +
+		`"mainSha256":"` + hex.EncodeToString(sum[:]) + `"}`
+
+	dir := t.TempDir()
+	zipPath := filepath.Join(dir, "demo.zip")
+	writeAssetZip(t, zipPath, map[string]string{
+		"demo/manifest.json":    manifest,
+		"demo/main.js":          main,
+		"demo/media/index.m3u8": "#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:2.0,\nseg-0.ts\n#EXT-X-ENDLIST\n",
+		"demo/media/seg-0.ts":   "segment-bytes",
+	})
+
+	engine := &nativeEngine{directory: filepath.Join(dir, "data")}
+	status, err := engine.installModule(zipPath)
+	if err != nil {
+		t.Fatalf("安装失败：%v", err)
+	}
+	if len(status.Warnings) > 0 {
+		t.Fatalf("安装不应产生警告：%v", status.Warnings)
+	}
+
+	// 子目录里的媒体必须真的被解压出来。
+	for rel, want := range map[string]string{
+		"media/index.m3u8": "#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:2.0,\nseg-0.ts\n#EXT-X-ENDLIST\n",
+		"media/seg-0.ts":   "segment-bytes",
+	} {
+		body, err := os.ReadFile(filepath.Join(status.Root, filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatalf("安装后缺少 %s：%v", rel, err)
+		}
+		if string(body) != want {
+			t.Fatalf("%s 内容不符：%q", rel, body)
+		}
+	}
+
+	// 安装后的模块仍要过白名单：声明的可用，未声明的拒绝。
+	module, err := readModule(status.Root)
+	if err != nil {
+		t.Fatalf("readModule 失败：%v", err)
+	}
+	if len(module.manifest.Assets) != 2 {
+		t.Fatalf("assets 应原样保留：%v", module.manifest.Assets)
+	}
+	media, err := attachModuleAsset(module, providerMedia{Asset: "media/index.m3u8"})
+	if err != nil || !media.hasLocalAsset() {
+		t.Fatalf("安装后声明的资产应可用：%v", err)
+	}
+	if _, err := attachModuleAsset(module, providerMedia{Asset: "media/seg-9.ts"}); err == nil {
+		t.Fatal("安装后未声明的资产仍应被拒绝")
+	}
+}
+
+// TestInstallRejectsOversizedAsset 验证超限文件不会被静默截断成「看起来正常」的坏文件。
+func TestInstallRejectsOversizedAsset(t *testing.T) {
+	main := "module.exports = {\n" +
+		"  async categories() { return [] },\n" +
+		"  async catalogPage() { return { items: [], hasMore: false } },\n" +
+		"  async detail() { return { drama: {}, chapters: [] } },\n" +
+		"  async resolveMedia() { return { asset: 'media/index.m3u8' } },\n" +
+		"};\n"
+	sum := sha256.Sum256([]byte(main))
+	manifest := `{"id":"demo","name":"Demo","runtime":"js","api":2,"adult":false,` +
+		`"assets":["media/index.m3u8"],"mainSha256":"` + hex.EncodeToString(sum[:]) + `"}`
+
+	dir := t.TempDir()
+	zipPath := filepath.Join(dir, "demo.zip")
+	oversized := strings.Repeat("x", moduleEntryBytes+1)
+	writeAssetZip(t, zipPath, map[string]string{
+		"demo/manifest.json":    manifest,
+		"demo/main.js":          main,
+		"demo/media/index.m3u8": oversized,
+	})
+
+	engine := &nativeEngine{directory: filepath.Join(dir, "data")}
+	if _, err := engine.installModule(zipPath); err == nil {
+		t.Fatal("超限资产应导致安装失败，而不是被静默截断")
+	}
+}
+
+// writeAssetZip 按给定条目写一个压缩包（条目名含目录前缀）。
+func writeAssetZip(t *testing.T, path string, entries map[string]string) {
+	t.Helper()
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := zip.NewWriter(file)
+	for name, body := range entries {
+		entry, err := writer.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.WriteString(entry, body); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
 }
