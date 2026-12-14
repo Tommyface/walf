@@ -1,12 +1,21 @@
 {
   "id": "jsexample",
   "name": "JS 示例",
-  "version": "1.0.0",
-  "description": "假数据示例模块，不访问网络",
+  "version": "2.0.0",
+  "description": "离线示例模块：假数据目录 + 随模块分发的本地测试视频，不访问任何网络。",
   "runtime": "js",
-  "api": 1,
+  "api": 2,
   "adult": false,
   "hosts": [],
-  "capabilities": ["search"],
-  "allowEmptyCatalog": true
+  "capabilities": [
+    "search"
+  ],
+  "allowEmptyCatalog": true,
+  "assets": [
+    "media/index.m3u8",
+    "media/seg-0.ts",
+    "media/seg-1.ts",
+    "media/seg-2.ts"
+  ],
+  "mainSha256": "acaa60baafe275088323e712ef6c3dd53f4c476e9926f3d5ec40b4c253c424f2"
 }

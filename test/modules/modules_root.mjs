@@ -14,7 +14,7 @@
  *
  * 不做「静默跳过」：解析不出模块时测试应当失败，而不是假装通过。
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,4 +36,22 @@ export const modulesRoot = resolveModulesRoot();
 /** 模块主文件路径。id 必须是纯模块 id（如 `hongguo`），不得含路径分隔符。 */
 export function moduleMainPath(id) {
   return join(modulesRoot, id, 'main.js');
+}
+
+/**
+ * 仓库自带的示例模块目录。
+ *
+ * 示例模块不在 modulesRoot 里（它不是站源，是给开发者看的样板），
+ * 但它必须同样过契约——否则「示例能跑」这件事没有任何测试在保证。
+ */
+export const exampleModuleRoot = join(repo, 'native', 'module_example');
+
+/** 列出示例模块 id（每个子目录含 main.js 才算）。 */
+export function exampleModuleIds() {
+  if (!existsSync(exampleModuleRoot)) return [];
+  return readdirSync(exampleModuleRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((id) => existsSync(join(exampleModuleRoot, id, 'main.js')))
+    .sort();
 }

@@ -206,6 +206,9 @@ func parseModule(raw, code []byte, directory string) (*jsModule, error) {
 	if len(unknownCapabilities) > 0 {
 		warnings = append(warnings, "模块声明了当前版本不认识的能力："+strings.Join(unknownCapabilities, "、")+"，已忽略")
 	}
+	// 资产声明非法不拒绝整个模块：那会让存量模块因多写一个字段而装不上。
+	// 只记告警，运行期该资产一律不可用。
+	warnings = append(warnings, validateModuleAssets(manifest)...)
 	// 导出契约闸：编译前确认五个动作齐全，不让残缺模块进入运行期。
 	if err := checkModuleContract(manifest.ID, code, manifest.Capabilities); err != nil {
 		return nil, err

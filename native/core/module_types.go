@@ -85,8 +85,12 @@ type moduleManifest struct {
 	// CoverMirrors 声明封面图床的互备镜像：某个 host 被打掉时换另一个再试。
 	// 原先写死在 app_covers.go 的 nativeCoverMirrorHosts 里（adjykj.com 三镜像）。
 	CoverMirrors  map[string][]string `json:"coverMirrors,omitempty"`
-	Retired       bool                `json:"retired,omitempty"`
-	RetiredReason string              `json:"retiredReason,omitempty"`
+	// Assets 声明随模块分发的本地媒体文件（相对模块目录的路径）。
+	// 只有列在这里的文件，resolveMedia 才能通过 asset 字段读取；
+	// 未声明的路径一律拒绝。示例/离线模块靠它提供可播内容，不访问外部服务。
+	Assets        []string `json:"assets,omitempty"`
+	Retired       bool     `json:"retired,omitempty"`
+	RetiredReason string   `json:"retiredReason,omitempty"`
 }
 
 // moduleCoverReferer 是单条封面 Referer 规则。
@@ -154,12 +158,17 @@ type jsMedia struct {
 	Quality    int       `json:"quality"`
 	DurationMS int64     `json:"durationMs"`
 	Variants   []jsMedia `json:"variants"`
+	// Asset 声明「随模块分发的本地媒体」，值是模块目录内的相对路径，
+	// 必须在 manifest.assets 白名单里。宿主校验后直接读盘交给播放器，
+	// 模块因此可以在不访问任何外部服务的前提下提供可播内容。
+	// 留空表示走 URL/Playlist 的常规网络路径，行为与旧版一致。
+	Asset string `json:"asset"`
 }
 
 func (m jsMedia) providerMedia() providerMedia {
 	out := providerMedia{
 		URL: m.URL, Referer: m.Referer, Playlist: m.Playlist,
-		HLSKey: m.HLSKey, Quality: m.Quality,
+		HLSKey: m.HLSKey, Quality: m.Quality, Asset: m.Asset,
 	}
 	if m.DurationMS > 0 {
 		out.Duration = time.Duration(m.DurationMS) * time.Millisecond

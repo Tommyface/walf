@@ -18,6 +18,26 @@ type providerMedia struct {
 	CENCKey     []byte
 	Quality     int
 	Variants    []providerMedia
+	// Asset 是模块声明的本地媒体相对路径（manifest.assets 白名单内）。
+	// 非空时播放链路改走模块目录读盘，不发起任何网络请求。
+	// assetPath 是校验后的磁盘绝对路径，由 resolveModuleAsset 填入；
+	// 它不来自 JS，模块无法伪造。
+	Asset     string
+	assetPath string
+	// assetRoot / assetManifest 只在模块内嵌媒体时非空，供播放列表里的
+	// 相对分片引用按模块目录解析。两者都由宿主填入，模块无法指定。
+	assetRoot     string
+	assetManifest *moduleManifest
+}
+
+// isModuleAsset 判断这份媒体是否走模块内嵌资产路径。
+func (media providerMedia) isModuleAsset() bool {
+	return strings.TrimSpace(media.Asset) != ""
+}
+
+// hasLocalAsset 判断这份媒体是否已通过校验、可以直接读盘。
+func (media providerMedia) hasLocalAsset() bool {
+	return media.isModuleAsset() && media.assetPath != ""
 }
 
 func (d *Downloader) providerBaseURL(source string) string {

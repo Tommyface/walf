@@ -55,6 +55,12 @@ func (engine *nativeEngine) probeAddresses(source string) []string {
 		for _, host := range module.manifest.Hosts {
 			add(host)
 		}
+		// 纯离线模块（自带内嵌媒体、不声明任何域名）没有可探测的入口：
+		// 回落 providerBaseURL 会去探一个与它无关的历史 CloudFront 地址，
+		// 探不通就把一个本来可用的模块标成停用。直接判可达。
+		if len(addresses) == 0 && len(module.manifest.Assets) > 0 {
+			return nil
+		}
 	}
 	if len(addresses) == 0 && engine.downloader != nil {
 		add(strings.TrimRight(engine.downloader.providerBaseURL(source), "/") + "/")
@@ -62,9 +68,20 @@ func (engine *nativeEngine) probeAddresses(source string) []string {
 	return addresses
 }
 
+// moduleIsOffline 判断该源是否为不依赖网络的纯离线模块。
+func moduleIsOffline(source string) bool {
+	module := moduleSource(source)
+	return module != nil && len(module.manifest.Hosts) == 0 && len(module.manifest.Assets) > 0
+}
+
 func (engine *nativeEngine) probeSource(ctx context.Context, source string) nativeSourceProbe {
 	source = canonicalProviderSource(source)
 	probe := nativeSourceProbe{Source: source, CheckedAt: time.Now()}
+	// 离线模块不发起任何网络请求，直接判可达。
+	if moduleIsOffline(source) {
+		probe.Reachable = true
+		return probe
+	}
 	addresses := engine.probeAddresses(source)
 	if len(addresses) == 0 {
 		probe.Error = "站源没有可用入口地址"

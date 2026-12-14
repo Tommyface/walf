@@ -1,9 +1,10 @@
 package core
 
 import (
-	"strings"
 	"context"
+	"fmt"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -70,7 +71,48 @@ func (d *Downloader) moduleResolveMedia(ctx context.Context, source string, task
 	if provider == nil {
 		return providerMedia{}, errModuleMissing(source)
 	}
-	return provider.ResolveMedia(ctx, task)
+	media, err := provider.ResolveMedia(ctx, task)
+	if err != nil {
+		return providerMedia{}, err
+	}
+	return attachModuleAsset(provider.module, media)
+}
+
+// attachModuleAsset 把模块声明的 asset 相对路径校验成磁盘绝对路径。
+//
+// 校验失败不静默降级成网络地址——那会让「声明了本地资产却去联网」的模块
+// 表现出与预期不符的行为。直接报错，模块作者能立刻看到原因。
+func attachModuleAsset(module *jsModule, media providerMedia) (providerMedia, error) {
+	if module == nil || !media.isModuleAsset() {
+		return media, nil
+	}
+	manifest := module.manifest
+	resolve := func(item providerMedia) (providerMedia, error) {
+		if !item.isModuleAsset() {
+			return item, nil
+		}
+		absolute, _, err := resolveModuleAsset(module.dir, item.Asset, manifest)
+		if err != nil {
+			return item, fmt.Errorf("模块 %s 的内嵌媒体不可用：%w", manifest.ID, err)
+		}
+		item.assetPath = absolute
+		item.assetRoot = module.dir
+		item.assetManifest = &manifest
+		return item, nil
+	}
+	resolved, err := resolve(media)
+	if err != nil {
+		return providerMedia{}, err
+	}
+	media = resolved
+	for index := range media.Variants {
+		variant, err := resolve(media.Variants[index])
+		if err != nil {
+			return providerMedia{}, err
+		}
+		media.Variants[index] = variant
+	}
+	return media, nil
 }
 
 func errModuleMissing(source string) error {

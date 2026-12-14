@@ -26,6 +26,10 @@ type nativeStreamAsset struct {
 	total       int64
 	etag        string
 	modified    string
+	// localPath 非空表示这是模块内嵌媒体：直接从磁盘读，不走上游请求。
+	// relPath 是模块内的相对路径（正斜杠），播放列表里的相对引用按它解析。
+	localPath string
+	relPath   string
 }
 
 type nativeStreamSession struct {
@@ -37,6 +41,10 @@ type nativeStreamSession struct {
 	ctx         context.Context
 	cancel      context.CancelFunc
 	lastUsed    time.Time
+	// assetRoot / assetManifest 只在模块内嵌媒体会话里非空：
+	// 播放列表中的相对引用按模块目录解析，并继续受 manifest.assets 白名单约束。
+	assetRoot     string
+	assetManifest *moduleManifest
 }
 
 type nativeStreamServer struct {
@@ -115,6 +123,10 @@ func (stream *nativeStreamServer) nativeOpen(media providerMedia) (string, strin
 	token := hex.EncodeToString(tokenBytes)
 	ctx, cancel := context.WithCancel(providerMediaContext(context.Background(), media.credentials))
 	session := &nativeStreamSession{assets: map[string]nativeStreamAsset{}, referer: media.Referer, key: media.HLSKey, ctx: ctx, cancel: cancel, lastUsed: time.Now(), credentials: media.credentials}
+	if media.hasLocalAsset() {
+		session.assetRoot = media.assetRoot
+		session.assetManifest = media.assetManifest
+	}
 	stream.mu.Lock()
 	for id, old := range stream.sessions {
 		if time.Since(old.lastUsed) > 10*time.Minute {
@@ -135,7 +147,18 @@ func (stream *nativeStreamServer) nativeOpen(media providerMedia) (string, strin
 	stream.sessions[token] = session
 	stream.mu.Unlock()
 	entry := nativeStreamAsset{address: media.URL, contentType: "video/mp4"}
-	isHLS := media.Playlist != "" || len(media.HLSKey) > 0 || strings.Contains(strings.ToLower(media.URL), "m3u8") || strings.Contains(strings.ToLower(media.URL), "hls")
+	if media.hasLocalAsset() {
+		// 内嵌媒体：地址留空，身份与扩展名都按模块内相对路径算，
+		// 播放器请求时由 nativeServe 直接读盘。
+		relPath, relErr := normalizeModuleAssetPath(media.Asset)
+		if relErr == nil {
+			entry.localPath, entry.relPath, entry.address = media.assetPath, relPath, ""
+			if declared := moduleAssetContentType(relPath); declared != "" {
+				entry.contentType = declared
+			}
+		}
+	}
+	isHLS := media.Playlist != "" || len(media.HLSKey) > 0 || strings.Contains(strings.ToLower(media.URL), "m3u8") || strings.Contains(strings.ToLower(media.URL), "hls") || strings.HasSuffix(strings.ToLower(entry.relPath), ".m3u8")
 	if isHLS {
 		entry.contentType = "application/vnd.apple.mpegurl"
 	}
@@ -159,9 +182,15 @@ func (stream *nativeStreamServer) nativeRelease(token string) {
 }
 
 func (stream *nativeStreamServer) nativeAsset(token string, session *nativeStreamSession, asset nativeStreamAsset) string {
-	digest := sha256.Sum256([]byte(asset.address + "\x00" + asset.contentType))
+	// 内嵌媒体的 address 为空，必须把 relPath 纳入身份，否则同类型的两个
+	// 本地文件会算出同一个 id、互相覆盖。
+	digest := sha256.Sum256([]byte(asset.address + "\x00" + asset.contentType + "\x00" + asset.relPath))
 	extension := ".ts"
-	if parsed, err := url.Parse(asset.address); err == nil {
+	if asset.relPath != "" {
+		if candidate := strings.ToLower(path.Ext(asset.relPath)); moduleAssetExtensions[candidate] {
+			extension = candidate
+		}
+	} else if parsed, err := url.Parse(asset.address); err == nil {
 		switch candidate := strings.ToLower(path.Ext(parsed.Path)); candidate {
 		case ".m3u8", ".ts", ".m4s", ".mp4", ".aac", ".m4a", ".mp3", ".vtt", ".webvtt", ".key":
 			extension = candidate
@@ -192,6 +221,10 @@ func (stream *nativeStreamServer) nativeRewrite(token string, session *nativeStr
 		rewrite := func(reference string, key bool, contentType string) string {
 			if strings.HasPrefix(reference, "data:") {
 				return reference
+			}
+			// 内嵌媒体会话：引用按模块目录解析，继续受 manifest.assets 白名单约束。
+			if session.assetRoot != "" && session.assetManifest != nil {
+				return stream.nativeLocalReference(token, session, base, reference, contentType)
 			}
 			parsed, err := url.Parse(base)
 			if err != nil {
@@ -254,6 +287,33 @@ func (stream *nativeStreamServer) nativeRewrite(token string, session *nativeStr
 	return strings.Join(output, "\n"), nil
 }
 
+// nativeLocalReference 把播放列表里的相对引用解析成模块内嵌资产。
+//
+// 只接受模块内相对引用：出现 scheme 或协议相对地址一律拒绝，
+// 否则模块可以在内嵌播放列表里塞外部地址，绕过「离线可播」的约束。
+func (stream *nativeStreamServer) nativeLocalReference(token string, session *nativeStreamSession, base, reference, contentType string) string {
+	if session.assetRoot == "" || session.assetManifest == nil {
+		return ""
+	}
+	trimmed := strings.TrimSpace(reference)
+	if trimmed == "" || strings.Contains(trimmed, "://") || strings.HasPrefix(trimmed, "//") {
+		return ""
+	}
+	// base 是当前播放列表的模块内相对路径，引用相对它所在目录解析。
+	directory := path.Dir(base)
+	if directory == "." {
+		directory = ""
+	}
+	absolute, cleaned, err := resolveModuleAsset(session.assetRoot, path.Join(directory, trimmed), *session.assetManifest)
+	if err != nil {
+		return ""
+	}
+	if contentType == "" {
+		contentType = moduleAssetContentType(cleaned)
+	}
+	return stream.nativeAsset(token, session, nativeStreamAsset{localPath: absolute, relPath: cleaned, contentType: contentType})
+}
+
 func (stream *nativeStreamServer) nativeServe(writer http.ResponseWriter, request *http.Request) {
 	if request.Method != http.MethodGet && request.Method != http.MethodHead {
 		writer.WriteHeader(http.StatusMethodNotAllowed)
@@ -286,6 +346,15 @@ func (stream *nativeStreamServer) nativeServe(writer http.ResponseWriter, reques
 	stop := context.AfterFunc(session.ctx, cancel)
 	defer stop()
 	writer.Header().Set("Cache-Control", "no-store")
+	// 内嵌媒体：直接读模块目录，不走上游请求。
+	if asset.localPath != "" && len(asset.data) == 0 {
+		data, readErr := readModuleAsset(asset.localPath)
+		if readErr != nil {
+			http.Error(writer, "模块内嵌媒体读取失败", http.StatusBadGateway)
+			return
+		}
+		asset.data = data
+	}
 	if len(asset.data) > 0 && asset.total > int64(len(asset.data)) {
 		if stream.nativeServePrefix(ctx, writer, request, session, asset) {
 			return
@@ -294,7 +363,12 @@ func (stream *nativeStreamServer) nativeServe(writer http.ResponseWriter, reques
 	}
 	if len(asset.data) > 0 {
 		if strings.Contains(asset.contentType, "mpegurl") {
-			body, err := stream.nativeRewrite(parts[0], session, string(asset.data), asset.address)
+			// 内嵌播放列表的相对引用按模块内路径解析，网络播放列表按 URL 解析。
+			base := asset.address
+			if asset.relPath != "" {
+				base = asset.relPath
+			}
+			body, err := stream.nativeRewrite(parts[0], session, string(asset.data), base)
 			if err != nil {
 				http.Error(writer, err.Error(), http.StatusBadGateway)
 				return

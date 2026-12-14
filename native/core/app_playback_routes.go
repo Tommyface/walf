@@ -24,10 +24,11 @@ func nativePlaybackChoices(media providerMedia, quality int) nativePlaybackChoic
 	seen := map[string]bool{}
 	qualities := map[int]bool{}
 	for _, option := range append([]providerMedia{media}, media.Variants...) {
-		if !isProviderHTTPMediaURL(option.URL) {
+		// 模块内嵌媒体不经过网络，URL 天然不是 http(s)；两者取一即可。
+		if !isProviderHTTPMediaURL(option.URL) && !option.hasLocalAsset() {
 			continue
 		}
-		identity := option.URL + "\x00" + option.Referer + "\x00" + hex.EncodeToString(option.CENCKey) + "\x00" + hex.EncodeToString(option.HLSKey)
+		identity := option.URL + "\x00" + option.Referer + "\x00" + hex.EncodeToString(option.CENCKey) + "\x00" + hex.EncodeToString(option.HLSKey) + "\x00" + option.Asset
 		if seen[identity] {
 			continue
 		}
@@ -64,7 +65,7 @@ func (engine *nativeEngine) nativeOpenPlayback(ctx context.Context, choice nativ
 	}
 	media := choice.media[choice.index]
 	var err error
-	if !isProviderHTTPMediaURL(media.URL) {
+	if !isProviderHTTPMediaURL(media.URL) && !media.hasLocalAsset() {
 		return nativePlan{}, errors.New("站源未返回有效的播放地址")
 	}
 	tokenBytes := make([]byte, 24)
@@ -97,11 +98,20 @@ func (engine *nativeEngine) nativeOpenPlayback(ctx context.Context, choice nativ
 		}
 	}
 	if media.Playlist == "" && mediaLooksLikePlaylist(media) {
-		playlist, playlistErr := stream.nativeFetchPlaylist(ctx, media)
-		if playlistErr != nil {
-			return nativePlan{}, playlistErr
+		// 内嵌媒体从模块目录读，不发网络请求；失败原因直接透出。
+		if media.hasLocalAsset() {
+			playlist, readErr := readModuleAsset(media.assetPath)
+			if readErr != nil {
+				return nativePlan{}, errors.New("模块内嵌媒体读取失败")
+			}
+			media.Playlist = string(playlist)
+		} else {
+			playlist, playlistErr := stream.nativeFetchPlaylist(ctx, media)
+			if playlistErr != nil {
+				return nativePlan{}, playlistErr
+			}
+			media.Playlist = playlist
 		}
-		media.Playlist = playlist
 	}
 	plan.URL, choice.streamSession = stream.nativeOpen(media)
 	choice.created = time.Now()

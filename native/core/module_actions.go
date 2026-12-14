@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -228,6 +229,14 @@ func extractZipFile(file *zip.File, destination string) error {
 		return err
 	}
 	defer out.Close()
-	_, err = io.Copy(out, io.LimitReader(reader, moduleEntryBytes))
-	return err
+	// 超出上限必须报错，不能静默截断：截断出来的 main.js 摘要必然对不上，
+	// 内嵌媒体则会被截成半个文件——播放到一半才炸，比装不上更难排查。
+	written, err := io.Copy(out, io.LimitReader(reader, moduleEntryBytes+1))
+	if err != nil {
+		return err
+	}
+	if written > moduleEntryBytes {
+		return fmt.Errorf("%s 超过 %d MB 上限", filepath.Base(destination), moduleEntryBytes>>20)
+	}
+	return nil
 }
