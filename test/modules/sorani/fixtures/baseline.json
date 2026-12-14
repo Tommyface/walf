@@ -1,0 +1,24 @@
+{
+  "module": "sorani",
+  "site": "https://api.sorani.cc",
+  "capturedAt": "2026-12-09T09:46:39.881Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 70087,
+    "ext": "json",
+    "items": 24,
+    "hasMore": true,
+    "first": {
+      "id": "sorani:4765",
+      "title": "弹珠汽水瓶里的千岁同学 第2部分",
+      "cover": "https://img.sorani.net/media-thumbs/w480/bangumi-video-cover"
+    }
+  },
+  "search": {
+    "status": 200,
+    "bytes": 11350,
+    "ext": "json",
+    "items": 4
+  },
+  "pages": 2
+}

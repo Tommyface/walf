@@ -1,0 +1,28 @@
+{
+  "id": "hongguo",
+  "name": "红果短剧",
+  "version": "2.0.0",
+  "description": "红果短剧站源：首页热播聚合、四类榜单、详情与公开试看播放地址解析，数据来自官网 SSR。番茄短剧同源内容一并覆盖。",
+  "runtime": "js",
+  "api": 2,
+  "adult": false,
+  "hosts": [
+    "hongguoduanju.com",
+    "www.hongguoduanju.com"
+  ],
+  "coverHosts": [
+    "p3-novel.byteimg.com",
+    "p6-novel.byteimg.com",
+    "p9-novel.byteimg.com",
+    "p11-novel-seo.byteimg.com",
+    "p3-reading-sign.fqnovelpic.com"
+  ],
+  "capabilities": [
+    "search",
+    "cover",
+    "metadata",
+    "rankings"
+  ],
+  "allowEmptyCatalog": false,
+  "mainSha256": "c1926e194d5db61e0023c2ac839a26b70d188dcfbbb12a1cb02d6e1edb8b64ea"
+}

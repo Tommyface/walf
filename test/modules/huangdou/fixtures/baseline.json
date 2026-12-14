@@ -1,0 +1,16 @@
+{
+  "module": "huangdou",
+  "site": "https://lzlukvca.cc",
+  "capturedAt": "2026-12-09T09:55:46.720Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 21246,
+    "ext": "html",
+    "error": "黄豆无响应：404"
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  },
+  "pages": 2
+}

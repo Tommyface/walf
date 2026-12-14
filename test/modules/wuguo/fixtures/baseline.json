@@ -1,0 +1,23 @@
+{
+  "module": "wuguo",
+  "site": "https://www.duanju55.com",
+  "capturedAt": "2026-12-09T09:45:12.937Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 47500,
+    "ext": "html",
+    "items": 24,
+    "hasMore": true,
+    "first": {
+      "id": "wuguo:62224",
+      "title": "更新至第24集",
+      "cover": ""
+    }
+  },
+  "search": {
+    "status": 200,
+    "bytes": 19783,
+    "ext": "html",
+    "items": 10
+  }
+}

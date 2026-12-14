@@ -1,0 +1,24 @@
+{
+  "module": "jcydm",
+  "site": "https://www.jcydm1.com",
+  "capturedAt": "2026-12-09T09:46:37.049Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 80251,
+    "ext": "html",
+    "items": 57,
+    "hasMore": false,
+    "first": {
+      "id": "jcydm:22715",
+      "title": "高达G之复国运动剧场版IV在激斗中呼唤爱",
+      "cover": "https://img.dytt-tupian.com/upload/vod/20261024-1/f5a7c48a00"
+    }
+  },
+  "search": {
+    "status": 200,
+    "bytes": 34725,
+    "ext": "html",
+    "items": 16
+  },
+  "pages": 4
+}

@@ -1,0 +1,23 @@
+{
+  "module": "51duanju",
+  "site": "https://www.51duanju.com",
+  "capturedAt": "2026-12-09T09:42:59.914Z",
+  "catalog": {
+    "status": 200,
+    "bytes": 134138,
+    "ext": "html",
+    "items": 17,
+    "hasMore": false,
+    "first": {
+      "id": "51duanju:12932",
+      "title": "我的岳母苏沛真",
+      "cover": "https://pic.tukqxb.cn/upload_01/upload/20260928/202609282057"
+    }
+  },
+  "search": {
+    "status": 200,
+    "bytes": 15051,
+    "ext": "json",
+    "items": 20
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "module": "mxdm",
+  "site": "https://www.dcc3.com",
+  "capturedAt": "2026-12-09T09:44:50.229Z",
+  "catalog": {
+    "status": 0,
+    "skipped": true
+  },
+  "search": {
+    "status": 0,
+    "skipped": true
+  }
+}
