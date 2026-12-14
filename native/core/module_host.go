@@ -136,7 +136,7 @@ func (p *jsProvider) hostObject(instance *jsInstance) jsValue {
 		"ecdhP256KeyPair": func() (jsValue, error) {
 			private, err := ecdh.P256().GenerateKey(rand.Reader)
 			if err != nil {
-				return nil, err
+				return jsUndefined(), err
 			}
 			pair := jsNewObject(vm)
 			pair.Set("privateKey", jsBytes(private.Bytes()))
@@ -252,10 +252,6 @@ func (p *jsProvider) hostObject(instance *jsInstance) jsValue {
 			members[name] = value
 		}
 	}
-	// 扁平成员先过一遍反射桥：字节类能力签名里的 jsBytes 在这里变成"字符串或
-	// Uint8Array 都接受"的可调用值。命名空间在绑定之后构造，直接引用已绑定的
-	// 函数，避免同一能力被包装两次。
-	members = bindMembers(vm, members)
 	// 命名空间：同类能力聚成一个对象，模块可以写 host.crypto.md5 / host.parse.json。
 	// 扁平写法（host.md5）继续保留——已导入的模块在用，删掉等于让它们全部失效。
 	members["crypto"] = map[string]any{
@@ -298,6 +294,10 @@ func (p *jsProvider) hostObject(instance *jsInstance) jsValue {
 			return strings.TrimSpace(html.UnescapeString(tagPattern.ReplaceAllString(input, " ")))
 		},
 	}
+	// 整棵树过一次反射桥：字节类能力签名里的 jsBytes 在这里变成"字符串或
+	// Uint8Array 都接受"的可调用值；moejs 下所有 Go 函数都必须经桥转成
+	// NativeFunc，所以放在命名空间构造之后、挂载之前一次包完。
+	members = bindMembers(vm, members)
 	for name, value := range members {
 		host.Set(name, value)
 	}

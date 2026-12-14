@@ -23,8 +23,15 @@ var (
 	jsValueType = reflect.TypeOf((*jsValue)(nil)).Elem()
 	jsBytesType = reflect.TypeOf(jsBytes(nil))
 	errorType   = reflect.TypeOf((*error)(nil)).Elem()
-	jsCallType  = reflect.TypeOf(func(jsCall) jsValue { return nil })
+	jsCallType  = reflect.TypeOf(jsCallSample)
 )
+
+// jsCallSample 只用来取 func(jsCall) jsValue 的反射类型；goja 与 moejs 下
+// jsValue 的零值写法不同，用函数体统一。
+func jsCallSample(jsCall) jsValue {
+	var zero jsValue
+	return zero
+}
 
 // bindMembers 就地生成绑定后的成员表：函数按需包装，嵌套命名空间递归处理，
 // 非函数值原样保留。
@@ -40,8 +47,8 @@ func bindValue(vm *jsRuntime, value any) any {
 	case map[string]any:
 		return bindMembers(vm, typed)
 	case func(jsCall) jsValue:
-		// 已经是引擎特例形态，不再包一层。
-		return typed
+		// 引擎特例形态：goja 原样交给 vm.ToValue 包装，moejs 转 NativeFunc。
+		return engineWrapCall(vm, typed)
 	default:
 		reflected := reflect.ValueOf(value)
 		if reflected.IsValid() && reflected.Kind() == reflect.Func {
@@ -80,7 +87,7 @@ func bindFunc(vm *jsRuntime, function reflect.Value) any {
 }
 
 func needsBridge(typ reflect.Type) bool {
-	if typ == jsCallType || typ.IsVariadic() {
+	if typ == jsCallType || typ.IsVariadic() || engineNeedsBridge(typ) {
 		return true
 	}
 	for index := 0; index < typ.NumIn(); index++ {
@@ -103,9 +110,6 @@ func bridgeType(typ reflect.Type) bool {
 // bridgeArg 把一个 JS 实参转成形参类型的 Go 值。
 func bridgeArg(vm *jsRuntime, typ reflect.Type, value jsValue) reflect.Value {
 	if typ == jsValueType {
-		if value == nil {
-			return reflect.ValueOf(jsUndefined())
-		}
 		return reflect.ValueOf(value)
 	}
 	out := reflect.New(typ).Elem()
@@ -124,7 +128,7 @@ func bridgeArg(vm *jsRuntime, typ reflect.Type, value jsValue) reflect.Value {
 		typ.Kind() == reflect.Int32, typ.Kind() == reflect.Int64:
 		out.SetInt(value.ToInteger())
 	default:
-		if err := vm.ExportTo(value, out.Addr().Interface()); err != nil {
+		if err := engineExportInto(vm, value, out.Addr().Interface()); err != nil {
 			panic(jsTypeError(vm, "参数类型不匹配"))
 		}
 	}

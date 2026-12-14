@@ -444,6 +444,44 @@ Tab 未持久化（`_tab` 硬编码 0），所以 `route.dart` 里原计划的�
 
 `build_registry.py --check` 现在通过（0 份不一致）。`go test ./core/ -run 'TestModule|TestSourceRegistry|TestBuiltin'` 通过。
 
+### JS 引擎与 build tag
+
+默认构建用 goja；`-tags moejs` 切换到 moejs（`github.com/MoeForge/moejs` v0.1.1，纯 Go 无 cgo）。
+切换只编译不同的引擎适配文件，公共代码一行不改：
+
+| 文件 | build tag | 职责 |
+|---|---|---|
+| `engine_value.go` | `!moejs` | goja 值层：类型别名、字节/对象构造、全局注入 |
+| `engine_runtime_goja.go` | `!moejs` | goja 实例：eventloop、编译产物、调用协议、错误归因 |
+| `engine_value_moejs.go` | `moejs` | 同上，moejs 实现；`jsValue` 是带 `valid` 标记的值类型 |
+| `engine_runtime_moejs.go` | `moejs` | moejs 实例：`eventloop.Loop` + `NativeFunc` 调用协议 |
+
+公共代码（host 成员表、compat 层、实例池）只认 `jsRuntime` / `jsValue` / `jsCall` /
+`jsBytes` / `jsObject` 与 `js*` 函数，不直接 import 引擎。
+
+**反射桥（`engine_bind.go`）在 moejs 下承担更多**：goja 能反射调用普通 Go 函数，moejs
+不能——`engineNeedsBridge` 在 moejs 下对所有函数返回 true，所有宿主能力都要经桥包成
+`NativeFunc`。桥还负责 `jsBytes` 的「字符串或 Uint8Array 都接受」语义，去掉它所有传字符串的
+签名调用会直接抛 `could not convert ... to core.jsBytes`（有变异测试守着）。
+
+**超时语义**：两个引擎都走「打断即销毁」（goja `Terminate` / moejs `Terminate`）。moejs 的
+`Interrupt + ClearInterrupt` 可复用路径未启用——它改变「超时即死」的既有语义，需要单独立项
+并配异步回调测试。
+
+**内存上限**：`Options.MemoryLimit` 先留空（与 goja 行为一致）。4MB 页面解析成 DOM 树可能
+超过 32MB，一上来就设会引入「大页面解析失败」的新行为；等 P4 拿到稳态内存数据再定。
+
+**moejs 下已知差异**：`FromGo(struct)` 走 JSON 通道，`omitempty` 字段会缺失（goja 下空字段
+仍在）。模块读 `resp.url` 会得到 `undefined` 而不是空串。
+
+跑法：
+
+```bash
+cd native
+go test ./core/ -run Module -count=1                 # goja（默认）
+go test -tags moejs ./core/ -run Module -count=1     # moejs
+```
+
 ## 站源知识技能（P0 落地）
 
 `skills/` 下三套按需加载的知识单元，解决「站源知识埋在 JS 注释里、重构即丢」：

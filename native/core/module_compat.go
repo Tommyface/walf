@@ -128,7 +128,7 @@ func moduleCompatMembers(p *jsProvider, instance *jsInstance) map[string]any {
 		},
 		"cacheSet": func(key string, value jsValue, ttlMS int64) error {
 			store := moduleStorageFor(p.module.manifest.ID)
-			if value == nil || jsIsNull(value) || jsIsUndefined(value) {
+			if jsIsNull(value) || jsIsUndefined(value) {
 				store.Delete(key)
 				return nil
 			}
@@ -244,30 +244,30 @@ func installModuleGlobals(vm *jsRuntime, p *jsProvider, instance *jsInstance) {
 				url = arg.String()
 			case 1:
 				options := jsToObject(vm, arg)
-				if value := jsGet(options, "method"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "method"); !jsIsUndefined(value) {
 					method = strings.ToUpper(value.String())
 				}
-				if value := jsGet(options, "body"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "body"); !jsIsUndefined(value) {
 					body = value.String()
 				}
-				if value := jsGet(options, "timeout"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "timeout"); !jsIsUndefined(value) {
 					timeout = value.ToInteger()
 				}
-				if value := jsGet(options, "headers"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "headers"); !jsIsUndefined(value) {
 					object := jsToObject(vm, value)
 					for _, key := range jsKeys(object) {
-						if item := jsGet(object, key); item != nil && !jsIsUndefined(item) {
+						if item := jsGet(object, key); !jsIsUndefined(item) {
 							headers[key] = item.String()
 						}
 					}
 				}
-				if value := jsGet(options, "referer"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "referer"); !jsIsUndefined(value) {
 					headers["Referer"] = value.String()
 				}
-				if value := jsGet(options, "userAgent"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "userAgent"); !jsIsUndefined(value) {
 					headers["User-Agent"] = value.String()
 				}
-				if value := jsGet(options, "cookie"); value != nil && !jsIsUndefined(value) {
+				if value := jsGet(options, "cookie"); !jsIsUndefined(value) {
 					headers["Cookie"] = value.String()
 				}
 			}
@@ -293,10 +293,10 @@ func installModuleGlobals(vm *jsRuntime, p *jsProvider, instance *jsInstance) {
 // 直接造 JS 对象而不是先造 Go 树再整体转换：4MB 上限的页面转两遍，
 // 内存峰值翻倍，而这条路径每次解析都要走。
 func compatHTMLNode(vm *jsRuntime, node *html.Node) jsValue {
-	return compatHTMLNodeWithParent(vm, node, nil)
+	return compatHTMLNodeWithParent(vm, node, jsUndefined(), false)
 }
 
-func compatHTMLNodeWithParent(vm *jsRuntime, node *html.Node, parent jsValue) jsValue {
+func compatHTMLNodeWithParent(vm *jsRuntime, node *html.Node, parent jsValue, hasParent bool) jsValue {
 	object := jsNewObject(vm)
 	if node.Type == html.TextNode || node.Type == html.CommentNode {
 		object.Set("tag", jsUndefined())
@@ -305,7 +305,7 @@ func compatHTMLNodeWithParent(vm *jsRuntime, node *html.Node, parent jsValue) js
 		object.Set("tag", strings.ToLower(node.Data))
 		object.Set("text", "")
 	}
-	if parent != nil {
+	if hasParent {
 		object.Set("parent", parent)
 	}
 	attrs := jsNewObject(vm)
@@ -313,13 +313,13 @@ func compatHTMLNodeWithParent(vm *jsRuntime, node *html.Node, parent jsValue) js
 		attrs.Set(attr.Key, attr.Val)
 	}
 	// 站源模块直接 htmlAttr(node,"type").toLowerCase()；保证该键永远是字符串。
-	if attrs.Get("type") == nil {
+	if jsIsUndefined(attrs.Get("type")) {
 		attrs.Set("type", "")
 	}
 	object.Set("attrs", attrs)
 	children := jsNewArray(vm)
 	for child := node.FirstChild; child != nil; child = child.NextSibling {
-		children.Push(compatHTMLNodeWithParent(vm, child, object.Value()))
+		children.Push(compatHTMLNodeWithParent(vm, child, object.Value(), true))
 	}
 	object.Set("children", children)
 	return object.Value()

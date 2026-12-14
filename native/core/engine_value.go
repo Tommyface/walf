@@ -3,6 +3,7 @@
 package core
 
 import (
+	"reflect"
 	"strconv"
 
 	"github.com/dop251/goja"
@@ -185,4 +186,20 @@ func jsDefineGlobalAlias(vm *jsRuntime, name string) {
 // jsSetGlobal 设置全局属性。
 func jsSetGlobal(vm *jsRuntime, name string, value any) {
 	_ = vm.GlobalObject().Set(name, jsToValue(vm, value))
+}
+
+// 以下三个是反射桥的引擎侧钩子，与 engine_bind.go 配套。
+
+// engineNeedsBridge：goja 自己的反射能处理普通 Go 函数签名，只有已标注
+// jsBytes / jsValue 的才需要桥（needsBridge 里已单独判断）。
+func engineNeedsBridge(typ reflect.Type) bool {
+	return false
+}
+
+func engineExportInto(vm *jsRuntime, value jsValue, target any) error {
+	return vm.ExportTo(value, target)
+}
+
+func engineWrapCall(vm *jsRuntime, function func(jsCall) jsValue) any {
+	return function
 }

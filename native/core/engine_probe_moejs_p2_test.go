@@ -17,7 +17,7 @@ import (
 // 直接决定 P2 要不要在适配层手写结构体转换。
 func TestMoejsProbeFromGoStruct(t *testing.T) {
 	type inner struct {
-		Kind string `json:"kind"`
+		Kind string   `json:"kind"`
 		Tags []string `json:"tags"`
 	}
 	type response struct {
@@ -141,4 +141,43 @@ func TestMoejsProbeCallback(t *testing.T) {
 		t.Fatalf("返回值 %v，期望 7", number)
 	}
 	t.Log("CallFunction 与 Go 回调可用")
+}
+
+// 字节读取与键枚举：jsValueBytes / jsKeys 的 moejs 实现依赖这两条。
+func TestMoejsProbeBytesAndKeys(t *testing.T) {
+	rt := moejs.NewRuntime(moejs.Options{})
+	r := rt.Realm()
+	array, err := r.NewUint8Array([]byte("中文"), nil)
+	if err != nil {
+		t.Fatalf("NewUint8Array 失败：%v", err)
+	}
+	arrayValue := engine.ObjectValue(array)
+	var out []byte
+	if err := rt.ToGoInto(arrayValue, &out); err != nil {
+		t.Logf("ToGoInto([]byte) 失败：%v", err)
+	} else {
+		t.Logf("ToGoInto([]byte) → %q", string(out))
+	}
+	raw, err := rt.ToGo(arrayValue)
+	if err == nil {
+		t.Logf("ToGo(Uint8Array) → %T", raw)
+		if list, ok := raw.([]any); ok {
+			t.Logf("  长度 %d", len(list))
+		}
+	} else {
+		t.Logf("ToGo 失败：%v", err)
+	}
+
+	object := r.NewObject()
+	object.SetProp(r, r.KeyFromGoString("alpha"), engine.NumberValue(1))
+	object.SetProp(r, r.KeyFromGoString("beta"), engine.StringValue(engine.FromHostString("x")))
+	keys, err := r.EnumerableOwnKeys(object)
+	if err != nil {
+		t.Fatalf("EnumerableOwnKeys 失败：%v", err)
+	}
+	names := make([]string, 0, len(keys))
+	for _, key := range keys {
+		names = append(names, key.ToJSString(r).GoString())
+	}
+	t.Logf("EnumerableOwnKeys → %v", names)
 }
