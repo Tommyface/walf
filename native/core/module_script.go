@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"sync/atomic"
 	"time"
@@ -341,5 +342,22 @@ func (p *jsProvider) ResolveMedia(ctx context.Context, task Task) (providerMedia
 	if err := p.call(ctx, "resolveMedia", &media, task); err != nil {
 		return providerMedia{}, err
 	}
+	if err := validateCENCKeys(media); err != nil {
+		return providerMedia{}, err
+	}
 	return media.providerMedia(), nil
+}
+
+// validateCENCKeys 校验模块返回的 CENC 密钥：AES-128 固定 16 字节，其余长度直接拒绝，
+// 不把错误密钥交给播放器。variants 递归校验。
+func validateCENCKeys(media jsMedia) error {
+	if len(media.CENCKey) > 0 && len(media.CENCKey) != 16 {
+		return fmt.Errorf("resolveMedia 返回的 cencKey 长度无效：AES-128 需要 16 字节，实际 %d 字节", len(media.CENCKey))
+	}
+	for _, variant := range media.Variants {
+		if err := validateCENCKeys(variant); err != nil {
+			return err
+		}
+	}
+	return nil
 }

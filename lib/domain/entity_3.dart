@@ -165,6 +165,7 @@ class AggregatedDrama {
     required this.key,
     required this.title,
     required this.sources,
+    this.titleKeys = const [],
     this.cover = '',
     this.contentKind = 'short_drama',
     this.episodes = 0,
@@ -172,6 +173,7 @@ class AggregatedDrama {
   });
 
   final String key;
+  final List<String> titleKeys;
   final String title;
   final String cover;
   final String contentKind;
@@ -181,9 +183,18 @@ class AggregatedDrama {
 
   bool get adult => sources.isNotEmpty && sources.every((item) => item.adult);
 
+  Set<String> get matchKeys => {if (key.isNotEmpty) key, ...titleKeys};
+
+  bool matches(AggregatedDrama other) =>
+      key == other.key || matchKeys.any(other.matchKeys.contains);
+
   factory AggregatedDrama.fromJson(Map<String, dynamic> json) =>
       AggregatedDrama(
         key: json['key'] as String? ?? '',
+        titleKeys: [
+          for (final entry in json['titleKeys'] as List? ?? const [])
+            if (entry is String && entry.isNotEmpty) entry,
+        ],
         title: json['title'] as String? ?? '短剧',
         cover: json['cover'] as String? ?? '',
         contentKind: json['contentKind'] as String? ?? 'short_drama',

@@ -22,6 +22,7 @@ type nativeAggregateSource struct {
 
 type nativeAggregateItem struct {
 	Key         string                  `json:"key"`
+	TitleKeys   []string                `json:"titleKeys"`
 	Title       string                  `json:"title"`
 	Cover       string                  `json:"cover"`
 	ContentKind string                  `json:"contentKind"`

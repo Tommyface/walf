@@ -8,7 +8,7 @@ extension DetailController on _DetailScreenState {
   Future<void> _load() async {
     final detail = await _detailNotifier.load(
       widget.drama,
-      watched: widget.store.watched(widget.drama.id),
+      watched: widget.store.watchedFor(widget.drama),
       profileEpoch: _profileEpoch,
       currentEpoch: () => widget.store.profileEpoch,
       pageSize: episodePageSize,
@@ -31,7 +31,7 @@ extension DetailController on _DetailScreenState {
             _play(
               resumeEpisodeIndex(
                 detail.episodes,
-                widget.store.watched(merged.id),
+                widget.store.watchedFor(merged),
               ),
               resume: true,
             ),
@@ -60,7 +60,7 @@ extension DetailController on _DetailScreenState {
     }
     final index = resumeEpisodeIndex(
       detail.episodes,
-      widget.store.watched(detail.drama.id),
+      widget.store.watchedFor(detail.drama),
     );
     if (index < 0 || index >= detail.episodes.length) return;
     _preloader.prepare(detail.drama, detail.episodes[index]);
@@ -231,7 +231,7 @@ extension DetailController on _DetailScreenState {
       }
       if (choice != 'play') return;
     }
-    final saved = widget.store.watched(detail.drama.id);
+    final saved = widget.store.watchedFor(detail.drama);
     final position =
         resume &&
             saved?.episode == detail.episodes[index].number &&

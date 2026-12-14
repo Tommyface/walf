@@ -83,7 +83,7 @@ class _SavedLibraryState extends State<SavedLibrary> {
   );
 
   Widget _tile(Drama drama, {FocusNode? focusNode, VoidCallback? onFocus}) {
-    final watched = widget.store.watched(drama.id);
+    final watched = widget.store.watchedFor(drama);
     final state = widget.store.following(drama.id);
     final badge = state == null
         ? null

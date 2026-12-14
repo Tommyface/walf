@@ -17,7 +17,7 @@ Future<void> showDramaActions(
   final epoch = store.profileEpoch;
   final following = store.following(drama.id);
   final choices = <(String, String, IconData)>[
-    if (onContinue != null && store.watched(drama.id) != null)
+    if (onContinue != null && store.watchedFor(drama) != null)
       ('continue', '继续观看', Icons.play_arrow_rounded),
     ('favorite', following == null ? '加入追剧' : '取消追剧', Icons.bookmark_outline),
     (

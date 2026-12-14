@@ -130,7 +130,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     // 建立订阅：字段经 getter 用 ref.read 读取，必须在这里 watch 一次。
     ref.watch(detailStateProvider(widget.drama.id));
     final drama = _detail?.drama ?? widget.drama;
-    final watched = widget.store.watched(drama.id);
+    final watched = widget.store.watchedFor(drama);
     final episodes = _detail?.episodes ?? <Episode>[];
     final resumeIndex = resumeEpisodeIndex(episodes, watched);
     final television = AppLayout.isTelevision(context);

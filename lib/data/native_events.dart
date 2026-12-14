@@ -84,39 +84,58 @@ List<NativeProgressEvent> decodeNativeEvents(String raw) {
     if (decoded is! List) return const [];
     return [
       for (final row in decoded)
-        if (row is Map) NativeProgressEvent.fromJson(Map<String, dynamic>.from(row)),
+        if (row is Map)
+          NativeProgressEvent.fromJson(Map<String, dynamic>.from(row)),
     ];
   } catch (_) {
     return const [];
   }
 }
 
-/// 按 key 合并增量卡片。
+/// 合并增量卡片：先按 key 精确合并，再按 titleKeys 交集做二级归并。
 ///
-/// 增量事件里的卡片是「单源成组」的结果，同一部剧会从多个源各来一次。
-/// 合并规则与 Go 侧的聚合口径一致：sources 取并集（按 dramaId 去重）、
-/// episodes 取最大值、cover 取第一个非空。
+/// 增量事件里的卡片是「单源成组」的结果，同一部剧会从多个源各来一次；
+/// 翻页与最终全量结果也可能给同一部剧不同的代表键。只要 titleKeys 有交集
+/// （或 key 命中对方 titleKeys），就按同一部合并：sources 取并集（按 dramaId
+/// 去重）、episodes 取最大值、cover 取第一个非空、key 保留先到者。
 List<AggregatedDrama> mergeAggregated(
   List<AggregatedDrama> base,
   List<AggregatedDrama> incoming,
 ) {
   if (incoming.isEmpty) return base;
-  final order = <String>[];
-  final merged = <String, AggregatedDrama>{};
-  for (final item in base) {
-    order.add(item.key);
-    merged[item.key] = item;
+  final result = <AggregatedDrama>[];
+  final byKey = <String, int>{};
+  final byTitleKey = <String, int>{};
+
+  int? locate(AggregatedDrama item) {
+    final exact = byKey[item.key];
+    if (exact != null) return exact;
+    for (final key in item.matchKeys) {
+      final index = byTitleKey[key];
+      if (index != null) return index;
+    }
+    return null;
   }
-  for (final item in incoming) {
-    final existing = merged[item.key];
-    if (existing == null) {
-      order.add(item.key);
-      merged[item.key] = item;
+
+  void index(int position) {
+    final card = result[position];
+    if (card.key.isNotEmpty) byKey[card.key] = position;
+    for (final key in card.matchKeys) {
+      byTitleKey.putIfAbsent(key, () => position);
+    }
+  }
+
+  for (final item in [...base, ...incoming]) {
+    final position = locate(item);
+    if (position == null) {
+      result.add(item);
+      index(result.length - 1);
       continue;
     }
-    merged[item.key] = _mergeOne(existing, item);
+    result[position] = _mergeOne(result[position], item);
+    index(position);
   }
-  return [for (final key in order) merged[key]!];
+  return result;
 }
 
 AggregatedDrama _mergeOne(AggregatedDrama a, AggregatedDrama b) {
@@ -126,8 +145,10 @@ AggregatedDrama _mergeOne(AggregatedDrama a, AggregatedDrama b) {
     for (final item in b.sources)
       if (seen.add(item.dramaId)) item,
   ];
+  final titleKeys = {...a.matchKeys, ...b.matchKeys}.toList()..sort();
   return AggregatedDrama(
     key: a.key,
+    titleKeys: titleKeys,
     title: a.title.isNotEmpty ? a.title : b.title,
     cover: a.cover.isNotEmpty ? a.cover : b.cover,
     contentKind: a.contentKind,

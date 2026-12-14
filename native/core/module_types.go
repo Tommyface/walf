@@ -155,6 +155,7 @@ type jsMedia struct {
 	Referer    string    `json:"referer"`
 	Playlist   string    `json:"playlist"`
 	HLSKey     []byte    `json:"hlsKey"`
+	CENCKey    []byte    `json:"cencKey"`
 	Quality    int       `json:"quality"`
 	DurationMS int64     `json:"durationMs"`
 	Variants   []jsMedia `json:"variants"`
@@ -168,7 +169,7 @@ type jsMedia struct {
 func (m jsMedia) providerMedia() providerMedia {
 	out := providerMedia{
 		URL: m.URL, Referer: m.Referer, Playlist: m.Playlist,
-		HLSKey: m.HLSKey, Quality: m.Quality, Asset: m.Asset,
+		HLSKey: m.HLSKey, CENCKey: m.CENCKey, Quality: m.Quality, Asset: m.Asset,
 	}
 	if m.DurationMS > 0 {
 		out.Duration = time.Duration(m.DurationMS) * time.Millisecond

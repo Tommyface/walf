@@ -40,7 +40,7 @@ Future<void> openPlaybackDirectly(
     if (merged.episodes.isEmpty) {
       throw AppFailure('暂时没有可播放的集数', severity: FailureSeverity.blocking);
     }
-    final watched = store.watched(mergedDrama.id);
+    final watched = store.watchedFor(mergedDrama);
     final index = resumeEpisodeIndex(merged.episodes, watched);
     final episode = merged.episodes[index];
     if (episode.vip && mergedDrama.source != SourceSite.dsd.id) {
@@ -198,7 +198,7 @@ class _PlaybackLaunchScreenState extends ConsumerState<PlaybackLaunchScreen> {
         _ops.fail('暂时没有可播放的集数');
         return;
       }
-      final watched = widget.store.watched(drama.id);
+      final watched = widget.store.watchedFor(drama);
       final index = resumeEpisodeIndex(merged.episodes, watched);
       final episode = merged.episodes[index];
       if (episode.vip && drama.source != SourceSite.dsd.id) {

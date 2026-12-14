@@ -39,7 +39,8 @@ func aggregateByTitleTagged(perSource map[string][]nativeDrama, adultView, sourc
 			members = append(members, located[index])
 		}
 		entry := nativeAggregateItem{
-			Key: group.Key, Title: strings.TrimSpace(members[0].Title),
+			Key: group.Key, TitleKeys: aggregateTitleKeys(group, members),
+			Title:       strings.TrimSpace(members[0].Title),
 			ContentKind: aggregateKindByVote(members),
 			Sources:     make([]nativeAggregateSource, 0, len(members)),
 		}
@@ -86,4 +87,23 @@ func aggregateMode(mode string) string {
 	default:
 		return "refresh"
 	}
+}
+
+// aggregateTitleKeys 带出该组内全部归一化键，供前端跨页/增量合并判定同一部剧。
+func aggregateTitleKeys(group aggregate.Group, members []nativeDrama) []string {
+	seen := map[string]struct{}{}
+	if group.Key != "" {
+		seen[group.Key] = struct{}{}
+	}
+	for _, member := range members {
+		if key := aggregate.Key(member.Title); key != "" {
+			seen[key] = struct{}{}
+		}
+	}
+	keys := make([]string, 0, len(seen))
+	for key := range seen {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }

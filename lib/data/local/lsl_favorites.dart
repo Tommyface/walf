@@ -11,6 +11,34 @@ extension LocalStoreFavorites on LocalStore {
     return entry != null && allowsSource(entry.drama.source) ? entry : null;
   }
 
+  /// 永远先取当前源自己的记录；没有时按保守标题键回落到其他源的记录。
+  WatchEntry? watchedFor(Drama drama) {
+    final exact = watched(drama.id);
+    if (exact != null) return exact;
+    final key = dramaTitleKey(drama.title);
+    if (key.isEmpty) return null;
+    WatchEntry? best;
+    void consider(WatchEntry? entry) {
+      if (entry == null || entry.drama.id == drama.id) return;
+      if (!allowsSource(entry.drama.source)) return;
+      if (drama.episodes > 0 && entry.episode > drama.episodes) return;
+      if (dramaTitleKey(entry.drama.title) != key) return;
+      if (best == null || entry.updatedAt.isAfter(best!.updatedAt)) {
+        best = entry;
+      }
+    }
+
+    for (final entry in _history.values) {
+      consider(entry);
+    }
+    try {
+      for (final record in lanDocument.records.values) {
+        if (isFavorite(record.id)) consider(record.watch);
+      }
+    } catch (_) {}
+    return best;
+  }
+
   bool isFavorite(String id) =>
       _favorites[id] != null && allowsSource(_favorites[id]!.source);
 

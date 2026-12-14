@@ -147,7 +147,7 @@ extension Downloads1 on _DownloadsScreenState {
       job.drama,
       completed.map((entry) => entry.episode).toList(),
     );
-    final watch = widget.store.watched(job.drama.id);
+    final watch = widget.store.watchedFor(job.drama);
     final position = watch?.episode == job.episode.number && !watch!.finished
         ? watch.position
         : 0.0;

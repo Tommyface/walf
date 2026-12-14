@@ -9,20 +9,19 @@ AggregatedDrama card(
   String cover = '',
   int episodes = 0,
   List<AggregatedSource> sources = const [],
+  List<String> titleKeys = const [],
 }) => AggregatedDrama(
   key: key,
   title: key,
+  titleKeys: titleKeys,
   cover: cover,
   episodes: episodes,
   sourceCount: sources.length,
   sources: sources,
 );
 
-AggregatedSource src(String dramaId, String source) => AggregatedSource(
-  source: source,
-  dramaId: dramaId,
-  title: dramaId,
-);
+AggregatedSource src(String dramaId, String source) =>
+    AggregatedSource(source: source, dramaId: dramaId, title: dramaId);
 
 void main() {
   tearDown(() => nativeEventDrainOverride = null);
@@ -69,8 +68,12 @@ void main() {
 
     test('重复来源不重复计入', () {
       final merged = mergeAggregated(
-        [card('a', sources: [src('a1', 's1')])],
-        [card('a', sources: [src('a1', 's1')])],
+        [
+          card('a', sources: [src('a1', 's1')]),
+        ],
+        [
+          card('a', sources: [src('a1', 's1')]),
+        ],
       );
       expect(merged.single.sources, hasLength(1));
     });
@@ -87,6 +90,82 @@ void main() {
       final base = [card('a')];
       expect(mergeAggregated(base, const []), same(base));
     });
+
+    test('跨 key 同 titleKeys 合并，保留先到卡片的 key', () {
+      final base = [
+        card(
+          'k1',
+          titleKeys: ['k1', 'k2'],
+          episodes: 10,
+          sources: [src('a1', 's1')],
+        ),
+      ];
+      final incoming = [
+        card('k2', titleKeys: ['k2'], episodes: 24, sources: [src('a2', 's2')]),
+      ];
+      final merged = mergeAggregated(base, incoming);
+      expect(merged, hasLength(1));
+      expect(merged.single.key, 'k1');
+      expect(merged.single.sources.map((item) => item.dramaId), ['a1', 'a2']);
+      expect(merged.single.episodes, 24);
+      expect(merged.single.titleKeys, ['k1', 'k2']);
+    });
+
+    test('跨 key 同 titleKeys 合并不受先到顺序影响', () {
+      final base = [
+        card('k2', titleKeys: ['k2'], sources: [src('a2', 's2')]),
+      ];
+      final incoming = [
+        card('k1', titleKeys: ['k1', 'k2'], sources: [src('a1', 's1')]),
+      ];
+      final merged = mergeAggregated(base, incoming);
+      expect(merged, hasLength(1));
+      expect(merged.single.key, 'k2');
+      expect(merged.single.sources.map((item) => item.dramaId), ['a2', 'a1']);
+    });
+
+    test('titleKeys 无交集不合并', () {
+      final merged = mergeAggregated(
+        [
+          card('k1', titleKeys: ['k1']),
+        ],
+        [
+          card('k2', titleKeys: ['k2']),
+        ],
+      );
+      expect(merged.map((item) => item.key), ['k1', 'k2']);
+    });
+
+    test('缺省 titleKeys 的旧夹具回退用 key 命中对方 titleKeys', () {
+      final merged = mergeAggregated(
+        [
+          card('k1', sources: [src('a1', 's1')]),
+        ],
+        [
+          card('k2', titleKeys: ['k1', 'k2'], sources: [src('a2', 's2')]),
+        ],
+      );
+      expect(merged, hasLength(1));
+      expect(merged.single.key, 'k1');
+      expect(merged.single.titleKeys, ['k1', 'k2']);
+    });
+
+    test('解析 titleKeys，缺省为空列表', () {
+      final withKeys = AggregatedDrama.fromJson(const {
+        'key': 'k1',
+        'titleKeys': ['k1', 'k2'],
+        'title': '剧',
+        'sources': [],
+      });
+      expect(withKeys.titleKeys, ['k1', 'k2']);
+      final legacy = AggregatedDrama.fromJson(const {
+        'key': 'k1',
+        'title': '剧',
+        'sources': [],
+      });
+      expect(legacy.titleKeys, isEmpty);
+      expect(legacy.matchKeys, {'k1'});
+    });
   });
 
   group('NativeEventPoller', () {
@@ -94,7 +173,9 @@ void main() {
       nativeEventDrainOverride = () =>
           '[{"kind":"source","groupId":"mine","source":"a","done":1,"total":2},'
           '{"kind":"source","groupId":"other","source":"b","done":1,"total":2}]';
-      final poller = NativeEventPoller(interval: const Duration(milliseconds: 5));
+      final poller = NativeEventPoller(
+        interval: const Duration(milliseconds: 5),
+      );
       final received = <NativeProgressEvent>[];
       final sub = poller.start('mine').listen(received.add);
       await Future<void>.delayed(const Duration(milliseconds: 40));
@@ -110,7 +191,9 @@ void main() {
         calls++;
         return '[{"kind":"done","groupId":"g"}]';
       };
-      final poller = NativeEventPoller(interval: const Duration(milliseconds: 5));
+      final poller = NativeEventPoller(
+        interval: const Duration(milliseconds: 5),
+      );
       final done = Completer<void>();
       final sub = poller.start('g', stopOnDone: true).listen((event) {
         if (event.isDone && !done.isCompleted) done.complete();
@@ -128,9 +211,13 @@ void main() {
       var round = 0;
       nativeEventDrainOverride = () {
         round++;
-        return round == 1 ? 'broken' : '[{"kind":"source","groupId":"g","done":1,"total":1}]';
+        return round == 1
+            ? 'broken'
+            : '[{"kind":"source","groupId":"g","done":1,"total":1}]';
       };
-      final poller = NativeEventPoller(interval: const Duration(milliseconds: 5));
+      final poller = NativeEventPoller(
+        interval: const Duration(milliseconds: 5),
+      );
       final received = <NativeProgressEvent>[];
       final sub = poller.start('g').listen(received.add);
       await Future<void>.delayed(const Duration(milliseconds: 40));
