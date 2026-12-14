@@ -68,7 +68,7 @@ Go 核心 (native/core) ── goja 引擎执行 JS 模块 ── modules/<id>/m
       │
       ├── 播放核心：HLS/下载/缓冲/加密（app_playback.go / app_downloads.go）
       ├── 缓存聚合：stale-while-revalidate + LRU + 磁盘预算 + 增量事件
-      └── host 能力 ~54 项：fetch/crypto/parseUrl/动态域名/VM 预算
+      └── host 能力 67 项：fetch/crypto/parseUrl/动态域名/目录上下文/VM 预算
 ```
 
 **三条红线**（违反任何一条都破坏项目定位）：

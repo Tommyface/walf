@@ -383,9 +383,9 @@ Tab 未持久化（`_tab` 硬编码 0），所以 `route.dart` 里原计划的�
 其他源照常返回。所以模块允许抛异常，但必须是站点级错误（HTTP 404 / 登录失败），
 不能是 `xxx is not a function` 这类代码 bug。
 
-`scripts/gen_host_mock.py` 从 `module_host.go` + `module_compat.go` 扫出全部 46 项
-host 能力生成 mock。手写必漏——漏一项就让模块抛 `host.xxx is not a function`，
-看起来像模块缺陷，实际是测试环境不全。
+`scripts/gen_host_mock.py` 从 `module_host.go` + `module_compat.go` + `module_host_ext.go`
+扫出全部 67 项 host 能力生成 mock。手写必漏——漏一项就让模块抛 `host.xxx is not a function`，
+看起来像模块缺陷，实际是测试环境不全。**新增宿主能力必须在同一提交里重新生成 mock**。
 
 **修出的真缺陷（5 个模块）**：
 
