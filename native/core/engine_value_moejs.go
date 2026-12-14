@@ -20,6 +20,9 @@ import (
 // 公共代码只对 jsValue 调 String() / ToInteger() / ToBoolean()，这三个方法
 // 在下面都实现了，语义对齐 goja（空值转 0、JS truthiness）。
 
+// jsEngineName 是当前构建使用的 JS 引擎，写进诊断快照用于灰度归因。
+const jsEngineName = "moejs"
+
 type jsRuntime struct {
 	rt    *moejs.Runtime
 	realm *engine.Realm

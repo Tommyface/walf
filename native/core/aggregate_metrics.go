@@ -216,9 +216,12 @@ type diagnosticSource struct {
 type diagnosticSnapshot struct {
 	// GeneratedAt 让用户上报时能看出数据是什么时候的。
 	GeneratedAt string `json:"generatedAt"`
-	Rounds      int64  `json:"rounds"`
-	RoundAvgMS  int64  `json:"roundAvgMs"`
-	RoundMaxMS  int64  `json:"roundMaxMs"`
+	// JSEngine 是编译期选定的 JS 引擎（goja / moejs）。灰度期按它归因失败率，
+	// 否则两个构建产物的诊断数据混在一起没法比较。
+	JSEngine   string `json:"jsEngine"`
+	Rounds     int64  `json:"rounds"`
+	RoundAvgMS int64  `json:"roundAvgMs"`
+	RoundMaxMS int64  `json:"roundMaxMs"`
 	// CacheHitRate 是缓存命中率（0~1）；从未查询过缓存时为 -1，
 	// 避免把「没有数据」显示成「命中率 0%」。
 	CacheHitRate float64 `json:"cacheHitRate"`
@@ -245,6 +248,7 @@ func aggregateDiagnosticSnapshot() diagnosticSnapshot {
 
 	snapshot := diagnosticSnapshot{
 		GeneratedAt:  time.Now().Format(time.RFC3339),
+		JSEngine:     jsEngineName,
 		Rounds:       aggregateMetrics.rounds,
 		RoundMaxMS:   aggregateMetrics.roundMaxMS,
 		CacheHits:    aggregateMetrics.cacheHits,

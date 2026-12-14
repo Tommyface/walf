@@ -480,7 +480,21 @@ Tab 未持久化（`_tab` 硬编码 0），所以 `route.dart` 里原计划的�
 cd native
 go test ./core/ -run Module -count=1                 # goja（默认）
 go test -tags moejs ./core/ -run Module -count=1     # moejs
+go test ./core/ -run TestEngineParity -count=1       # 对拍（两个 tag 都要过）
+go test -tags moejs ./core/ -run TestEngineParity -count=1
+go test ./core/ -run '^$' -bench 'BenchmarkModuleCall|BenchmarkParseHtml' -benchmem -benchtime=500x
 ```
+
+**对拍**：`TestEngineParity` 用固定输入跑 hongguo（挂 `test/modules/hongguo/fixtures` 夹具宿主）
+与 jsexample 两个模块的五个导出，结果归一化后与 `native/core/testdata/engine_parity.json`
+逐字比对。黄金只由 goja 构建用 `-run TestEngineParity -update-parity` 重写，moejs 只读，
+两边都必须通过。`BenchmarkModuleCall` / `BenchmarkParseHtml` 在两个 tag 下各跑一次，
+记录 ns/op、alloc/op 与 P50/P95。
+
+**灰度是构建期选择，不是运行期开关**（P3 实测修正原方案）：build tag 决定编进哪套值层类型，
+同一二进制里无法共存两个引擎。`WEFT_JS_ENGINE=moejs` 是**构建期**环境变量，
+`scripts/build_native.py` 据此加 `-tags moejs` 出实验产物；默认不设即 goja。
+诊断快照的 `jsEngine` 字段标明当前产物引擎，灰度数据按它归因；出问题直接回滚到默认产物。
 
 ## 站源知识技能（P0 落地）
 

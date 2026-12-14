@@ -321,6 +321,10 @@ func TestSnapshotPoolHitRateWithoutData(t *testing.T) {
 	if snapshot.PoolHits != 0 || snapshot.PoolMisses != 0 {
 		t.Fatalf("计数应为 0，got %d/%d", snapshot.PoolHits, snapshot.PoolMisses)
 	}
+	// 引擎名进快照：灰度期两个构建产物的诊断数据靠它区分。
+	if snapshot.JSEngine != jsEngineName || snapshot.JSEngine == "" {
+		t.Fatalf("快照应带当前引擎名 %q，got %q", jsEngineName, snapshot.JSEngine)
+	}
 }
 
 // 池命中率按「取实例次数」算：复用一次 + 新建一次 = 50%。

@@ -1,0 +1,1476 @@
+[
+  {
+    "name": "jsexample/categories",
+    "module": "jsexample",
+    "action": "categories",
+    "inputs": [],
+    "result": [
+      {
+        "id": "romance",
+        "name": "言情"
+      },
+      {
+        "id": "suspense",
+        "name": "悬疑"
+      }
+    ]
+  },
+  {
+    "name": "jsexample/catalogPage/empty",
+    "module": "jsexample",
+    "action": "catalogPage",
+    "inputs": [
+      1,
+      ""
+    ],
+    "result": {
+      "hasMore": true,
+      "items": [
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-1",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-1",
+          "source": "jsexample",
+          "sourceId": "romance-1",
+          "title": "JS 示例短剧 romance-1",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-2",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-2",
+          "source": "jsexample",
+          "sourceId": "romance-2",
+          "title": "JS 示例短剧 romance-2",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-3",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-3",
+          "source": "jsexample",
+          "sourceId": "romance-3",
+          "title": "JS 示例短剧 romance-3",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-4",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-4",
+          "source": "jsexample",
+          "sourceId": "romance-4",
+          "title": "JS 示例短剧 romance-4",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-5",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-5",
+          "source": "jsexample",
+          "sourceId": "romance-5",
+          "title": "JS 示例短剧 romance-5",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-6",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-6",
+          "source": "jsexample",
+          "sourceId": "romance-6",
+          "title": "JS 示例短剧 romance-6",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-7",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-7",
+          "source": "jsexample",
+          "sourceId": "romance-7",
+          "title": "JS 示例短剧 romance-7",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-8",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-8",
+          "source": "jsexample",
+          "sourceId": "romance-8",
+          "title": "JS 示例短剧 romance-8",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-9",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-9",
+          "source": "jsexample",
+          "sourceId": "romance-9",
+          "title": "JS 示例短剧 romance-9",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-10",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-10",
+          "source": "jsexample",
+          "sourceId": "romance-10",
+          "title": "JS 示例短剧 romance-10",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-11",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-11",
+          "source": "jsexample",
+          "sourceId": "romance-11",
+          "title": "JS 示例短剧 romance-11",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-12",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-12",
+          "source": "jsexample",
+          "sourceId": "romance-12",
+          "title": "JS 示例短剧 romance-12",
+          "totalEpisode": 8
+        }
+      ]
+    }
+  },
+  {
+    "name": "jsexample/catalogPage/romance",
+    "module": "jsexample",
+    "action": "catalogPage",
+    "inputs": [
+      2,
+      "romance"
+    ],
+    "result": {
+      "hasMore": true,
+      "items": [
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-13",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-13",
+          "source": "jsexample",
+          "sourceId": "romance-13",
+          "title": "JS 示例短剧 romance-13",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-14",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-14",
+          "source": "jsexample",
+          "sourceId": "romance-14",
+          "title": "JS 示例短剧 romance-14",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-15",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-15",
+          "source": "jsexample",
+          "sourceId": "romance-15",
+          "title": "JS 示例短剧 romance-15",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-16",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-16",
+          "source": "jsexample",
+          "sourceId": "romance-16",
+          "title": "JS 示例短剧 romance-16",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-17",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-17",
+          "source": "jsexample",
+          "sourceId": "romance-17",
+          "title": "JS 示例短剧 romance-17",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-18",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-18",
+          "source": "jsexample",
+          "sourceId": "romance-18",
+          "title": "JS 示例短剧 romance-18",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-19",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-19",
+          "source": "jsexample",
+          "sourceId": "romance-19",
+          "title": "JS 示例短剧 romance-19",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-20",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-20",
+          "source": "jsexample",
+          "sourceId": "romance-20",
+          "title": "JS 示例短剧 romance-20",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-21",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-21",
+          "source": "jsexample",
+          "sourceId": "romance-21",
+          "title": "JS 示例短剧 romance-21",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-22",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-22",
+          "source": "jsexample",
+          "sourceId": "romance-22",
+          "title": "JS 示例短剧 romance-22",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-23",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-23",
+          "source": "jsexample",
+          "sourceId": "romance-23",
+          "title": "JS 示例短剧 romance-23",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:romance-24",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 romance-24",
+          "source": "jsexample",
+          "sourceId": "romance-24",
+          "title": "JS 示例短剧 romance-24",
+          "totalEpisode": 8
+        }
+      ]
+    }
+  },
+  {
+    "name": "jsexample/catalogPage/invalid",
+    "module": "jsexample",
+    "action": "catalogPage",
+    "inputs": [
+      1,
+      "no-such"
+    ],
+    "error": "JS 示例模块没有分类 no-such"
+  },
+  {
+    "name": "jsexample/search",
+    "module": "jsexample",
+    "action": "search",
+    "inputs": [
+      1,
+      "示例"
+    ],
+    "result": {
+      "hasMore": true,
+      "items": [
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-1",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-1",
+          "source": "jsexample",
+          "sourceId": "search-1",
+          "title": "JS 示例短剧 search-1",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-2",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-2",
+          "source": "jsexample",
+          "sourceId": "search-2",
+          "title": "JS 示例短剧 search-2",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-3",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-3",
+          "source": "jsexample",
+          "sourceId": "search-3",
+          "title": "JS 示例短剧 search-3",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-4",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-4",
+          "source": "jsexample",
+          "sourceId": "search-4",
+          "title": "JS 示例短剧 search-4",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-5",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-5",
+          "source": "jsexample",
+          "sourceId": "search-5",
+          "title": "JS 示例短剧 search-5",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-6",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-6",
+          "source": "jsexample",
+          "sourceId": "search-6",
+          "title": "JS 示例短剧 search-6",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-7",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-7",
+          "source": "jsexample",
+          "sourceId": "search-7",
+          "title": "JS 示例短剧 search-7",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-8",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-8",
+          "source": "jsexample",
+          "sourceId": "search-8",
+          "title": "JS 示例短剧 search-8",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-9",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-9",
+          "source": "jsexample",
+          "sourceId": "search-9",
+          "title": "JS 示例短剧 search-9",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-10",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-10",
+          "source": "jsexample",
+          "sourceId": "search-10",
+          "title": "JS 示例短剧 search-10",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-11",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-11",
+          "source": "jsexample",
+          "sourceId": "search-11",
+          "title": "JS 示例短剧 search-11",
+          "totalEpisode": 8
+        },
+        {
+          "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "id": "jsexample:search-12",
+          "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+          "name": "JS 示例短剧 search-12",
+          "source": "jsexample",
+          "sourceId": "search-12",
+          "title": "JS 示例短剧 search-12",
+          "totalEpisode": 8
+        }
+      ]
+    }
+  },
+  {
+    "name": "jsexample/detail",
+    "module": "jsexample",
+    "action": "detail",
+    "inputs": [
+      "jsexample:1"
+    ],
+    "result": {
+      "chapters": [
+        {
+          "currentEpisode": 1,
+          "id": "jsexample:jsexample:1:1",
+          "source": "jsexample",
+          "title": "第 1 集"
+        },
+        {
+          "currentEpisode": 2,
+          "id": "jsexample:jsexample:1:2",
+          "source": "jsexample",
+          "title": "第 2 集"
+        },
+        {
+          "currentEpisode": 3,
+          "id": "jsexample:jsexample:1:3",
+          "source": "jsexample",
+          "title": "第 3 集"
+        },
+        {
+          "currentEpisode": 4,
+          "id": "jsexample:jsexample:1:4",
+          "source": "jsexample",
+          "title": "第 4 集"
+        },
+        {
+          "currentEpisode": 5,
+          "id": "jsexample:jsexample:1:5",
+          "source": "jsexample",
+          "title": "第 5 集"
+        },
+        {
+          "currentEpisode": 6,
+          "id": "jsexample:jsexample:1:6",
+          "source": "jsexample",
+          "title": "第 6 集"
+        },
+        {
+          "currentEpisode": 7,
+          "id": "jsexample:jsexample:1:7",
+          "source": "jsexample",
+          "title": "第 7 集"
+        },
+        {
+          "currentEpisode": 8,
+          "id": "jsexample:jsexample:1:8",
+          "source": "jsexample",
+          "title": "第 8 集"
+        }
+      ],
+      "drama": {
+        "desc": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+        "id": "jsexample:jsexample:1",
+        "intro": "JS 示例模块生成的假数据，播放地址为随模块分发的本地测试视频。",
+        "name": "JS 示例短剧 jsexample:1",
+        "source": "jsexample",
+        "sourceId": "jsexample:1",
+        "title": "JS 示例短剧 jsexample:1",
+        "totalEpisode": 8
+      }
+    }
+  },
+  {
+    "name": "jsexample/resolveMedia",
+    "module": "jsexample",
+    "action": "resolveMedia",
+    "inputs": [
+      {
+        "chapter": {
+          "currentEpisode": 1,
+          "id": "jsexample:1:1",
+          "sourceId": "1"
+        },
+        "source": "jsexample",
+        "sourceId": "1"
+      }
+    ],
+    "result": {
+      "asset": "media/index.m3u8",
+      "durationMs": 6000
+    }
+  },
+  {
+    "name": "hongguo/categories",
+    "module": "hongguo",
+    "action": "categories",
+    "inputs": [],
+    "result": [
+      {
+        "id": "hot-drama",
+        "name": "热播榜"
+      },
+      {
+        "id": "hot-real-drama",
+        "name": "真人剧榜"
+      },
+      {
+        "id": "hot-comic-drama",
+        "name": "漫剧榜"
+      },
+      {
+        "id": "hot-ai-drama",
+        "name": "AI剧榜"
+      }
+    ]
+  },
+  {
+    "name": "hongguo/catalogPage/home",
+    "module": "hongguo",
+    "action": "catalogPage",
+    "inputs": [
+      1,
+      ""
+    ],
+    "result": {
+      "hasMore": false,
+      "items": [
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/7e4276c47598aa4e63f7bbe0dc6e5ff5~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7716780478744759358",
+          "sourceId": "7716780478744759358",
+          "tags": [],
+          "title": "魔神人生：弃子问天第五季",
+          "totalEpisode": 400
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/1fe2e471bd6592c31d4c00f80de9e3dc~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7717144511784176702",
+          "sourceId": "7717144511784176702",
+          "tags": [],
+          "title": "聚宝仙盆之杂灵根才是真BOSS第十八季",
+          "totalEpisode": 200
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/a7045a87ad4e50149fb7eb8264d83f4c~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7716102616635149374",
+          "sourceId": "7716102616635149374",
+          "tags": [],
+          "title": "满院亲戚全是上古大妖第九季",
+          "totalEpisode": 160
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/d317065735fdf8c89fa43e5766d515a4~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7711686067681758270",
+          "sourceId": "7711686067681758270",
+          "tags": [],
+          "title": "贴地武夫，谁教他练剑起飞的！第一季",
+          "totalEpisode": 655
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/db7268a8e4f5fa63152334ae651b373b~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7703596559572667454",
+          "sourceId": "7703596559572667454",
+          "tags": [],
+          "title": "灵葫仙缘：凡夫问道",
+          "totalEpisode": 1000
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/c3f120e14120d3b7aaeac460e4b8a022~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7714345386122431512",
+          "sourceId": "7714345386122431512",
+          "tags": [],
+          "title": "与君朝朝赴明月",
+          "totalEpisode": 79
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/29fdd9359c5ebca2ad2f748464b054f9~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7712756416481610777",
+          "sourceId": "7712756416481610777",
+          "tags": [],
+          "title": "再婚关系",
+          "totalEpisode": 69
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/8e76268cd9f26a20dbaf0f76202b0520~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7713964856067492926",
+          "sourceId": "7713964856067492926",
+          "tags": [],
+          "title": "师承家学，困厄自消",
+          "totalEpisode": 173
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/ac13f1a45d039114876a1ea0710b9752~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7716027118269778969",
+          "sourceId": "7716027118269778969",
+          "tags": [],
+          "title": "闪婚老公动了心",
+          "totalEpisode": 84
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/5b4776a9056112998ed1b1184542c0f2~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7706160633519033369",
+          "sourceId": "7706160633519033369",
+          "tags": [],
+          "title": "许你向阳",
+          "totalEpisode": 82
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/59930ba5fc285e698119363af67f0b71~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7710503618658454553",
+          "sourceId": "7710503618658454553",
+          "tags": [],
+          "title": "初见玫瑰",
+          "totalEpisode": 78
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/fad5b6da7fc72fbbc29ca08b5bb2cff2~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7706535329108347929",
+          "sourceId": "7706535329108347929",
+          "tags": [],
+          "title": "逐鸾",
+          "totalEpisode": 72
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/24f36c0d5ded9e78bc7c9f47e998683f~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7716492785905306686",
+          "sourceId": "7716492785905306686",
+          "tags": [],
+          "title": "七零小媳妇，婆家撑腰步步高",
+          "totalEpisode": 83
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/603aae6c0cdaab3748ff0263c3c8cdd9~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7713949814647426073",
+          "sourceId": "7713949814647426073",
+          "tags": [],
+          "title": "极品皇太子第2季",
+          "totalEpisode": 93
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/9e1e402c2cacf73bc408a34f1a325402~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7714355432025754648",
+          "sourceId": "7714355432025754648",
+          "tags": [],
+          "title": "擦干眼泪，我们陪乐乐慢慢长大",
+          "totalEpisode": 78
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/9c791086cf1af70148bcbe9019a25e6a~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7712033187060255768",
+          "sourceId": "7712033187060255768",
+          "tags": [],
+          "title": "鬼域新序",
+          "totalEpisode": 110
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/e935cbd451a3f35eb216aa29a09cf379~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7716426228663602201",
+          "sourceId": "7716426228663602201",
+          "tags": [],
+          "title": "五零崽崽：我真是一颗好蛋第5季",
+          "totalEpisode": 117
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/d23529f8b796b7cdf8463e9111ff4337~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7717103325392407577",
+          "sourceId": "7717103325392407577",
+          "tags": [],
+          "title": "我创造的怪物！第二季",
+          "totalEpisode": 226
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/784df858eabd00e0315f13ec08fdfe96~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7691182205371960345",
+          "sourceId": "7691182205371960345",
+          "tags": [],
+          "title": "卿本红尘却相宜",
+          "totalEpisode": 103
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/f4e1b712126e94c9d9b37175d2810ce6~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7714261511379618840",
+          "sourceId": "7714261511379618840",
+          "tags": [],
+          "title": "自掏腰包，修整空地办车场",
+          "totalEpisode": 59
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/b48f37ec8ccff503cce6db448d43fb87~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7714901876327599128",
+          "sourceId": "7714901876327599128",
+          "tags": [],
+          "title": "七零漂亮小媳妇不追了",
+          "totalEpisode": 128
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/7fcd9026622576744f9cb05661cdacb7~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7711953701363010622",
+          "sourceId": "7711953701363010622",
+          "tags": [],
+          "title": "荣耀归来，这个保镖不好惹第四季",
+          "totalEpisode": 106
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/babd33169d51a90a9411beb9b5276ee8~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7712747464637287448",
+          "sourceId": "7712747464637287448",
+          "tags": [],
+          "title": "七零：西水有佳彦第三季",
+          "totalEpisode": 320
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/76d7dceb97792b3129941b2015e8bccd~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7715133848593386521",
+          "sourceId": "7715133848593386521",
+          "tags": [],
+          "title": "十年藏锋，一朝天下",
+          "totalEpisode": 102
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/4ae231499a5e151b91e93be0a7e95c46~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7699513062054710296",
+          "sourceId": "7699513062054710296",
+          "tags": [],
+          "title": "nova：新星",
+          "totalEpisode": 71
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/fedece07e0595bf0a88c53e03c586ecc~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7716397252754820158",
+          "sourceId": "7716397252754820158",
+          "tags": [],
+          "title": "小满下乡之顽郎亦不负流年第六季",
+          "totalEpisode": 119
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/04034f5b8345fa794710b9774a3b0d5f~tplv-shrink:640:0.image",
+          "description": "",
+          "id": "hongguo:7704199196974255128",
+          "sourceId": "7704199196974255128",
+          "tags": [],
+          "title": "姐妹话事人：我的婆婆我罩着",
+          "totalEpisode": 463
+        }
+      ]
+    }
+  },
+  {
+    "name": "hongguo/catalogPage/rank",
+    "module": "hongguo",
+    "action": "catalogPage",
+    "inputs": [
+      1,
+      "hot-drama"
+    ],
+    "result": {
+      "hasMore": true,
+      "items": [
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/7e4276c47598aa4e63f7bbe0dc6e5ff5~tplv-shrink:640:0.image",
+          "description": "下界奇才叶秋于白鹿书院诗会俘获搅局的华光圣殿长老，更悟出至高儒道，集儒佛魔三力。恰逢琅琊洞天天门开启、不死神木现世，天下天骄齐聚试炼。他凭八荒斩龙阵与红莲业火鏖战不死不灭的魔吼族群，又遭华惊羽偷袭，死战后卷入无尽魔域。仙域中明月挺身抗衡华光圣主布下的截杀之局；魔域里叶秋收服魔灵、炼制神魔丹，于上古遗迹中走向魔神巅峰。",
+          "id": "hongguo:7716780478744759358",
+          "sourceId": "7716780478744759358",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "叶秋 · 明月"
+          ],
+          "title": "魔神人生：弃子问天第五季",
+          "totalEpisode": 400
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/1fe2e471bd6592c31d4c00f80de9e3dc~tplv-shrink:640:0.image",
+          "description": "杂灵根弟子贺平生，凭一只聚宝盆从凡尘修到神界，买神舟遭城主府“无现货”刁难，花双倍价购得船号，却被强占船位、当众挑衅。贺平生怒砸小船，擂台上以九阴神蝶吞尽对方神念。第七辅神随即隔离虚空索要神蝶，贺平生被迫交换混天果、九品木剑与传送符；不料老曹竟留下与神帝密谈，神蝶原样归还，神帝还亲手打通回贺家的空间通道。老曹究竟是谁？彭家报复已在路上，这场因果才刚开头。",
+          "id": "hongguo:7717144511784176702",
+          "sourceId": "7717144511784176702",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "贺平生 · 王敦"
+          ],
+          "title": "聚宝仙盆之杂灵根才是真BOSS第十八季",
+          "totalEpisode": 200
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/a7045a87ad4e50149fb7eb8264d83f4c~tplv-shrink:640:0.image",
+          "description": "省城南锣鼓巷五进别院聚居一众上古精怪。胡小凤抓住商机开办制衣坊，瞄准外宾招待会，想靠凤凰、孔雀灵羽织就高定礼服赚取外汇。另一边境外势力开出巨额悬赏，派遣毒寡妇、黑蝎、蛇王三名杀手潜入省城，妄图抓捕混血妖幼崽。杀手放出毒虫夜袭，不料毒虫反倒沦为幼崽的夜宵。杀手受挫后改换伪装，借港商捐赠医疗设备混入官方体系，计划借着体检暗中下手，各方博弈就此拉开。",
+          "id": "hongguo:7716102616635149374",
+          "sourceId": "7716102616635149374",
+          "tags": [
+            "漫剧",
+            "年代",
+            "涂山瑶 · 霍云铮"
+          ],
+          "title": "满院亲戚全是上古大妖第九季",
+          "totalEpisode": 160
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/d317065735fdf8c89fa43e5766d515a4~tplv-shrink:640:0.image",
+          "description": "武夫秦关奉师父之命下山入赘南家，机缘救下身中寒毒的南柔，两人互生情愫。他看似无灵力，实则实力强横，凭一身硬武闯万妖谷秘境，夺得失传剑诀，觉醒混沌体，南柔也觉醒太阴圣体。秦关接连硬撼各大宗门强敌，挫败灵剑学院、云岚宗的刁难，意外卷入魏国皇室叛乱，搅动多方势力博弈。伴随黑塔、幽冥犬两大助力登场，秦关的身世与师父留下的秘密逐步揭开，一边守护爱人与南家，一边追寻武夫剑道的更高境界，于乱世之中逆势崛起。",
+          "id": "hongguo:7711686067681758270",
+          "sourceId": "7711686067681758270",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "秦关 · 南柔"
+          ],
+          "title": "贴地武夫，谁教他练剑起飞的！第一季",
+          "totalEpisode": 655
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/db7268a8e4f5fa63152334ae651b373b~tplv-shrink:640:0.image",
+          "description": "二狗子原地修仙——还是被老骗子忽悠的那种。一个连猪食都要偷吃的苦命庄稼汉，意外捡到神葫芦，水能种地、能疗伤，还能随心变大变小。他不想争霸，不想长生，只想当地主娶媳妇。可仙道一入深似海，山贼追他，骗子坑他，人人都当他好欺负。直到有一天，整个修仙界才发现，这个只想种地的凡人，手里的葫芦比谁都硬。",
+          "id": "hongguo:7703596559572667454",
+          "sourceId": "7703596559572667454",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "二狗子 · 沈娘"
+          ],
+          "title": "灵葫仙缘：凡夫问道",
+          "totalEpisode": 1000
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/c3f120e14120d3b7aaeac460e4b8a022~tplv-shrink:640:0.image",
+          "description": "乔韫在幼时摔坏了脑袋，后来被继妹抢了与太子的婚约，而她代嫁到了祁王府。都说祁王快要死，身边绝不久留活人。祁王也早知有人借大婚之际，往他身边安插奸细。所有人都以为，乔韫嫁给祁王的结果，不是被他折磨死，就是守寡一生。可是乔韫不仅和祁王相爱，最终成了摄政王妃。",
+          "id": "hongguo:7714345386122431512",
+          "sourceId": "7714345386122431512",
+          "tags": [
+            "真人剧",
+            "爱情",
+            "马秋元 · 沉思"
+          ],
+          "title": "与君朝朝赴明月",
+          "totalEpisode": 79
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/29fdd9359c5ebca2ad2f748464b054f9~tplv-shrink:640:0.image",
+          "description": "结婚五年，沈南乔倾尽娘家资源助丈夫公司上市，撞破丈夫已有一个四岁的儿子。她果断离婚，转身嫁给港城陆寒舟，本以为只是场各取所需的婚姻，不料冷面董事长对她日渐生情，两个萌娃更是将她视若亲母。当霍家费尽心思攀附陆寒舟时，才发现曾被他们嫌弃的女人，竟成了高攀不起的陆太太，而沈南乔意外怀上双胎，也揭开了前夫引以为傲的血脉谎言。",
+          "id": "hongguo:7712756416481610777",
+          "sourceId": "7712756416481610777",
+          "tags": [
+            "真人剧",
+            "爱情",
+            "姚慧 · 张旋"
+          ],
+          "title": "再婚关系",
+          "totalEpisode": 69
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/8e76268cd9f26a20dbaf0f76202b0520~tplv-shrink:640:0.image",
+          "description": "自幼跟着长辈修习古法的南栀，意外得知自己与一户人家有着血缘渊源。本想安稳度日，却察觉宅院之中气息有异。旁人起初难以理解她的见解，直到她引导妹妹感知到特殊异动。南栀得知堂嫂身体抱恙、妹妹满心愧疚，便随同兄妹赶往医院，一路理顺状况。她出手相助帮堂嫂渡过难关，众人方才知晓她身怀本事，她也由此察觉两家之间的福运纠葛暗藏隐情。",
+          "id": "hongguo:7713964856067492926",
+          "sourceId": "7713964856067492926",
+          "tags": [
+            "漫剧",
+            "奇幻",
+            "南栀 · 南屿"
+          ],
+          "title": "师承家学，困厄自消",
+          "totalEpisode": 173
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/ac13f1a45d039114876a1ea0710b9752~tplv-shrink:640:0.image",
+          "description": "为让病中的爷爷安心，外科医生唐君瑶与季翰诚走入婚姻。性格迥异的两人起初约定三个月后各自选择，却在朝夕相处中逐渐读懂彼此。面对家庭变故与生活考验，唐君瑶始终坚守医者初心，认真工作、独立生活，勇敢维护自己的合法权益。季翰诚也逐渐放下偏见，学会尊重、理解与担当。从陌生疏离到真诚相伴，两人在磨合中共同成长，明白婚姻需要平等沟通，幸福更需要彼此珍惜。",
+          "id": "hongguo:7716027118269778969",
+          "sourceId": "7716027118269778969",
+          "tags": [
+            "真人剧",
+            "爱情",
+            "张旋 · 黄云云"
+          ],
+          "title": "闪婚老公动了心",
+          "totalEpisode": 84
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/9c791086cf1af70148bcbe9019a25e6a~tplv-shrink:640:0.image",
+          "description": "在一个架空的异能世界，进化者曾抵御界外危机，守护人类文明。然而，随着时间推移，部分人逐渐滥用力量，打破了普通人的平静生活。苏休本想与妹妹相依为命，却因一场突如其来的冲突失去至亲。为查明悲剧背后的真相，他开始探索自身隐藏的特殊能力，并被卷入接连发生的离奇事件。面对强者的压迫与各方势力的试探，他能否在悲痛中守住底线，阻止悲剧重演，为普通人争取平等与安宁？",
+          "id": "hongguo:7712033187060255768",
+          "sourceId": "7712033187060255768",
+          "tags": [
+            "漫剧",
+            "奇幻",
+            "苏休 · 敲门鬼"
+          ],
+          "title": "鬼域新序",
+          "totalEpisode": 110
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/784df858eabd00e0315f13ec08fdfe96~tplv-shrink:640:0.image",
+          "description": "宣和七年，清北历史系高材生傅卿尘坠井魂附成了受尽白眼的魏国公府废物纨绔赘婿。辽国覆灭，金军压境，汴京却依旧醉生梦死。唯有他知道——一年后，靖康之耻将至，北宋将亡。从受尽白眼的赘婿起步，他凭千年历史记忆，算人心、破迷局、聚势力，在朝堂权谋的刀锋上游走，于暗处铸就抗金根基。身后是将士，身旁是从“不相宜”到生死相托的妻子相宜。",
+          "id": "hongguo:7691182205371960345",
+          "sourceId": "7691182205371960345",
+          "tags": [
+            "AI剧",
+            "古装",
+            "韩相宜 · 傅卿尘"
+          ],
+          "title": "卿本红尘却相宜",
+          "totalEpisode": 103
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/e935cbd451a3f35eb216aa29a09cf379~tplv-shrink:640:0.image",
+          "description": "大旱一冬，老黄牛村水井见底，顾家小院倒天天冒热气。五岁丫蛋嘴甜腿快，领着哥哥满村跑；奶奶王春花嘴皮子利索，全村没人说得过她。小姑久病，哥哥跟着老中医进山采药把人救了回来。大人上工，孩子认字喂鸡，大队长上山寻水，丫蛋牵着大黑一路跟去，撞上一头熊。海岛当兵的父亲伤没好又出任务。缺水少粮的冬天，一家人照样把日子过得有滋有味",
+          "id": "hongguo:7716426228663602201",
+          "sourceId": "7716426228663602201",
+          "tags": [
+            "漫剧",
+            "家庭",
+            "丫蛋 · 毛蛋"
+          ],
+          "title": "五零崽崽：我真是一颗好蛋第5季",
+          "totalEpisode": 117
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/d23529f8b796b7cdf8463e9111ff4337~tplv-shrink:640:0.image",
+          "description": "陈烨一觉醒来，发现另一个自己正坐在电脑前打游戏。那是他养了三年的渡鸦，昨晚刚喝过黑瓷壶里炼出的药。陈烨给渡鸦编了001号。随着档案上的编号越来越多，他意识到，实验一旦失控，第一个遭殃的就是他。于是，陈烨也拧开了一瓶药，仰头喝下。他的编号是000，代号神。",
+          "id": "hongguo:7717103325392407577",
+          "sourceId": "7717103325392407577",
+          "tags": [
+            "漫剧",
+            "奇幻",
+            "陈烨"
+          ],
+          "title": "我创造的怪物！第二季",
+          "totalEpisode": 226
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/f4e1b712126e94c9d9b37175d2810ce6~tplv-shrink:640:0.image",
+          "description": "徐晓莉自掏二十万修整自家空地做停车场，每月仅收五十元维护费，解决小区车位紧张的难题。新住户小林求来车位后，反倒举报她无证经营，致使徐晓莉被罚六千元。徐晓莉依规整改，焊死围栏封停场地。失去车位的邻居叫苦不迭，王彪又锯开围栏，伙同小林私自收费敛财，到处惹出事端。之后徐晓莉将场地合法租给专业停车公司。王彪、小林因寻衅犯法得到惩处，居民们也为当初的短视，吞下了苦果。",
+          "id": "hongguo:7714261511379618840",
+          "sourceId": "7714261511379618840",
+          "tags": [
+            "AI剧",
+            "都市",
+            "徐晓莉 · 王彪"
+          ],
+          "title": "自掏腰包，修整空地办车场",
+          "totalEpisode": 59
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/960581e86c579c8c26e6e74b37f36749~tplv-shrink:640:0.image",
+          "description": "解封第十天，苏默为洗白私藏的能量块借打捞器出海，本想演戏掩人耳目，竟真从海底捞到第二块，顺势高调出货完成洗白。他大量收购大鱼开“盲盒”，队员阿鱼凭欧皇体质接连开出三块能量块。打捞器维修订单爆单，海上来客事件导致打捞区封锁，预判弹药涨价，联合赵嫂子分批囤入一级弹材料，带动多支拾荒队跟风入局，价格冲高后清仓获利。他完成梅姨委托，修好气体检测仪，换取能量转换器，攻克关键技术难关，顺利试制出自制二级弹。",
+          "id": "hongguo:7714349585551854654",
+          "sourceId": "7714349585551854654",
+          "tags": [
+            "漫剧",
+            "灾难",
+            "苏默 · 阿鱼"
+          ],
+          "title": "废土黑作坊：从造一级弹开始第三季",
+          "totalEpisode": 119
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/5b9a49856bb7535111021f25878e5497~tplv-shrink:640:0.image",
+          "description": "天道倾颓，凡村少年余羡踏上仙途，在郑成王传承试炼中悟得风火山林字诀，与华元都并肩破局。遭同门设局坏去完美金丹机缘后，他重创仇敌、离宗远走，又为岳平峰寻得伪丹重凝之法。尚德秘境中，他连闯八关拜入逍遥仙宗，远赴中州磨炼丹、器、阵、傀儡诸道，最终补成完美金丹。再归东洲，他救下同门、击退李春风，并助十八名伪丹弟子重凝金丹；修至金丹圆满后，他开始筹集七阶材料，为元婴本命法宝布局。",
+          "id": "hongguo:7715335778825423896",
+          "sourceId": "7715335778825423896",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "余羡 · 萧无声"
+          ],
+          "title": "天道余途：苍途问道6",
+          "totalEpisode": 530
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/b48f37ec8ccff503cce6db448d43fb87~tplv-shrink:640:0.image",
+          "description": "七十年代末的家属大院，人人喊沈知意一声小媳妇。她追了陆峥十年，送汤、补衣、替他挡闲话，只当那门娃娃亲迟早要成。直到一个早春上午，她端着热汤站在陆家门外，听见门里那人说我不认这门亲。汤还烫手，她把手收了回来。大院还是那个大院，她只是不再往那扇门里走了。",
+          "id": "hongguo:7714901876327599128",
+          "sourceId": "7714901876327599128",
+          "tags": [
+            "AI剧",
+            "成长",
+            "沈知意 · 陆峥"
+          ],
+          "title": "七零漂亮小媳妇不追了",
+          "totalEpisode": 128
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/7fcd9026622576744f9cb05661cdacb7~tplv-shrink:640:0.image",
+          "description": "柳若云站台，包子铺一夜成了网红店，张龙却霸占着陈云东父亲留下的老宅，手下屡屡上门滋事。陈云东暗中摸清张龙的暗线产业，借李欣之手一举端掉。他护店出手，反被扣上“防卫过当”；面对张龙的拉拢，他分文不取，只要回父亲的房子。妹妹手术成功，多年前已故旧友，竟在街头撞见一张与他极其相似的脸。小店越做越大，却有人仗着背景处处刁难，查封的通知接踵而至。陈云东的麻烦，才刚刚开始。",
+          "id": "hongguo:7711953701363010622",
+          "sourceId": "7711953701363010622",
+          "tags": [
+            "AI剧",
+            "都市",
+            "张雨涵 · 柳若云"
+          ],
+          "title": "荣耀归来，这个保镖不好惹第四季",
+          "totalEpisode": 106
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/babd33169d51a90a9411beb9b5276ee8~tplv-shrink:640:0.image",
+          "description": "一九七四年冬天，一辆用她的嫁妆买的新自行车，把薛彦推到了全村议论的风口。他当着所有人的面说“这是我媳妇儿的陪嫁。”陆佳佳怀了孕，他卖掉铁饭碗回村守妻。儿子白团出生的那年，田金花死在关过儿子的黑屋里，陆母一句“明天分家”，把那一家推出了门。三年半后高考恢复，她考成全县第一，他留在村里带孩子——“两个人不能同时走”。",
+          "id": "hongguo:7712747464637287448",
+          "sourceId": "7712747464637287448",
+          "tags": [
+            "AI剧",
+            "年代",
+            "陆佳佳 · 薛彦"
+          ],
+          "title": "七零：西水有佳彦第三季",
+          "totalEpisode": 320
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/9c1cb6a9101925fbbcb20221ac492261~tplv-shrink:640:0.image",
+          "description": "苏默意外来到漂浮于黑海之上的废土巨构“沧墟方舟”底层游民区，身无分文险些被驱逐。他觉醒“专注到底”天赋，靠手工复装一级弹换取生存资本，修复旧冲压机大幅提升产能。借弹药需求暴涨的行情，他做空弹壳垄断原材料、抄底配套物料赚取第一桶金，又意外考取中级机械师认证，注册第五拾荒队，收留少女阿鱼，将小作坊逐步正规化，在危机四伏的底层方舟站稳脚跟。",
+          "id": "hongguo:7707978318166903833",
+          "sourceId": "7707978318166903833",
+          "tags": [
+            "漫剧",
+            "灾难",
+            "苏默 · 神秘少女"
+          ],
+          "title": "废土黑作坊：从造一级弹开始",
+          "totalEpisode": 179
+        }
+      ]
+    }
+  },
+  {
+    "name": "hongguo/catalogPage/rank2",
+    "module": "hongguo",
+    "action": "catalogPage",
+    "inputs": [
+      2,
+      "hot-drama"
+    ],
+    "result": {
+      "hasMore": true,
+      "items": [
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/7e4276c47598aa4e63f7bbe0dc6e5ff5~tplv-shrink:640:0.image",
+          "description": "下界奇才叶秋于白鹿书院诗会俘获搅局的华光圣殿长老，更悟出至高儒道，集儒佛魔三力。恰逢琅琊洞天天门开启、不死神木现世，天下天骄齐聚试炼。他凭八荒斩龙阵与红莲业火鏖战不死不灭的魔吼族群，又遭华惊羽偷袭，死战后卷入无尽魔域。仙域中明月挺身抗衡华光圣主布下的截杀之局；魔域里叶秋收服魔灵、炼制神魔丹，于上古遗迹中走向魔神巅峰。",
+          "id": "hongguo:7716780478744759358",
+          "sourceId": "7716780478744759358",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "叶秋 · 明月"
+          ],
+          "title": "魔神人生：弃子问天第五季",
+          "totalEpisode": 400
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/1fe2e471bd6592c31d4c00f80de9e3dc~tplv-shrink:640:0.image",
+          "description": "杂灵根弟子贺平生，凭一只聚宝盆从凡尘修到神界，买神舟遭城主府“无现货”刁难，花双倍价购得船号，却被强占船位、当众挑衅。贺平生怒砸小船，擂台上以九阴神蝶吞尽对方神念。第七辅神随即隔离虚空索要神蝶，贺平生被迫交换混天果、九品木剑与传送符；不料老曹竟留下与神帝密谈，神蝶原样归还，神帝还亲手打通回贺家的空间通道。老曹究竟是谁？彭家报复已在路上，这场因果才刚开头。",
+          "id": "hongguo:7717144511784176702",
+          "sourceId": "7717144511784176702",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "贺平生 · 王敦"
+          ],
+          "title": "聚宝仙盆之杂灵根才是真BOSS第十八季",
+          "totalEpisode": 200
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/a7045a87ad4e50149fb7eb8264d83f4c~tplv-shrink:640:0.image",
+          "description": "省城南锣鼓巷五进别院聚居一众上古精怪。胡小凤抓住商机开办制衣坊，瞄准外宾招待会，想靠凤凰、孔雀灵羽织就高定礼服赚取外汇。另一边境外势力开出巨额悬赏，派遣毒寡妇、黑蝎、蛇王三名杀手潜入省城，妄图抓捕混血妖幼崽。杀手放出毒虫夜袭，不料毒虫反倒沦为幼崽的夜宵。杀手受挫后改换伪装，借港商捐赠医疗设备混入官方体系，计划借着体检暗中下手，各方博弈就此拉开。",
+          "id": "hongguo:7716102616635149374",
+          "sourceId": "7716102616635149374",
+          "tags": [
+            "漫剧",
+            "年代",
+            "涂山瑶 · 霍云铮"
+          ],
+          "title": "满院亲戚全是上古大妖第九季",
+          "totalEpisode": 160
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/d317065735fdf8c89fa43e5766d515a4~tplv-shrink:640:0.image",
+          "description": "武夫秦关奉师父之命下山入赘南家，机缘救下身中寒毒的南柔，两人互生情愫。他看似无灵力，实则实力强横，凭一身硬武闯万妖谷秘境，夺得失传剑诀，觉醒混沌体，南柔也觉醒太阴圣体。秦关接连硬撼各大宗门强敌，挫败灵剑学院、云岚宗的刁难，意外卷入魏国皇室叛乱，搅动多方势力博弈。伴随黑塔、幽冥犬两大助力登场，秦关的身世与师父留下的秘密逐步揭开，一边守护爱人与南家，一边追寻武夫剑道的更高境界，于乱世之中逆势崛起。",
+          "id": "hongguo:7711686067681758270",
+          "sourceId": "7711686067681758270",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "秦关 · 南柔"
+          ],
+          "title": "贴地武夫，谁教他练剑起飞的！第一季",
+          "totalEpisode": 655
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/db7268a8e4f5fa63152334ae651b373b~tplv-shrink:640:0.image",
+          "description": "二狗子原地修仙——还是被老骗子忽悠的那种。一个连猪食都要偷吃的苦命庄稼汉，意外捡到神葫芦，水能种地、能疗伤，还能随心变大变小。他不想争霸，不想长生，只想当地主娶媳妇。可仙道一入深似海，山贼追他，骗子坑他，人人都当他好欺负。直到有一天，整个修仙界才发现，这个只想种地的凡人，手里的葫芦比谁都硬。",
+          "id": "hongguo:7703596559572667454",
+          "sourceId": "7703596559572667454",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "二狗子 · 沈娘"
+          ],
+          "title": "灵葫仙缘：凡夫问道",
+          "totalEpisode": 1000
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/c3f120e14120d3b7aaeac460e4b8a022~tplv-shrink:640:0.image",
+          "description": "乔韫在幼时摔坏了脑袋，后来被继妹抢了与太子的婚约，而她代嫁到了祁王府。都说祁王快要死，身边绝不久留活人。祁王也早知有人借大婚之际，往他身边安插奸细。所有人都以为，乔韫嫁给祁王的结果，不是被他折磨死，就是守寡一生。可是乔韫不仅和祁王相爱，最终成了摄政王妃。",
+          "id": "hongguo:7714345386122431512",
+          "sourceId": "7714345386122431512",
+          "tags": [
+            "真人剧",
+            "爱情",
+            "马秋元 · 沉思"
+          ],
+          "title": "与君朝朝赴明月",
+          "totalEpisode": 79
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/29fdd9359c5ebca2ad2f748464b054f9~tplv-shrink:640:0.image",
+          "description": "结婚五年，沈南乔倾尽娘家资源助丈夫公司上市，撞破丈夫已有一个四岁的儿子。她果断离婚，转身嫁给港城陆寒舟，本以为只是场各取所需的婚姻，不料冷面董事长对她日渐生情，两个萌娃更是将她视若亲母。当霍家费尽心思攀附陆寒舟时，才发现曾被他们嫌弃的女人，竟成了高攀不起的陆太太，而沈南乔意外怀上双胎，也揭开了前夫引以为傲的血脉谎言。",
+          "id": "hongguo:7712756416481610777",
+          "sourceId": "7712756416481610777",
+          "tags": [
+            "真人剧",
+            "爱情",
+            "姚慧 · 张旋"
+          ],
+          "title": "再婚关系",
+          "totalEpisode": 69
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/8e76268cd9f26a20dbaf0f76202b0520~tplv-shrink:640:0.image",
+          "description": "自幼跟着长辈修习古法的南栀，意外得知自己与一户人家有着血缘渊源。本想安稳度日，却察觉宅院之中气息有异。旁人起初难以理解她的见解，直到她引导妹妹感知到特殊异动。南栀得知堂嫂身体抱恙、妹妹满心愧疚，便随同兄妹赶往医院，一路理顺状况。她出手相助帮堂嫂渡过难关，众人方才知晓她身怀本事，她也由此察觉两家之间的福运纠葛暗藏隐情。",
+          "id": "hongguo:7713964856067492926",
+          "sourceId": "7713964856067492926",
+          "tags": [
+            "漫剧",
+            "奇幻",
+            "南栀 · 南屿"
+          ],
+          "title": "师承家学，困厄自消",
+          "totalEpisode": 173
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/ac13f1a45d039114876a1ea0710b9752~tplv-shrink:640:0.image",
+          "description": "为让病中的爷爷安心，外科医生唐君瑶与季翰诚走入婚姻。性格迥异的两人起初约定三个月后各自选择，却在朝夕相处中逐渐读懂彼此。面对家庭变故与生活考验，唐君瑶始终坚守医者初心，认真工作、独立生活，勇敢维护自己的合法权益。季翰诚也逐渐放下偏见，学会尊重、理解与担当。从陌生疏离到真诚相伴，两人在磨合中共同成长，明白婚姻需要平等沟通，幸福更需要彼此珍惜。",
+          "id": "hongguo:7716027118269778969",
+          "sourceId": "7716027118269778969",
+          "tags": [
+            "真人剧",
+            "爱情",
+            "张旋 · 黄云云"
+          ],
+          "title": "闪婚老公动了心",
+          "totalEpisode": 84
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/9c791086cf1af70148bcbe9019a25e6a~tplv-shrink:640:0.image",
+          "description": "在一个架空的异能世界，进化者曾抵御界外危机，守护人类文明。然而，随着时间推移，部分人逐渐滥用力量，打破了普通人的平静生活。苏休本想与妹妹相依为命，却因一场突如其来的冲突失去至亲。为查明悲剧背后的真相，他开始探索自身隐藏的特殊能力，并被卷入接连发生的离奇事件。面对强者的压迫与各方势力的试探，他能否在悲痛中守住底线，阻止悲剧重演，为普通人争取平等与安宁？",
+          "id": "hongguo:7712033187060255768",
+          "sourceId": "7712033187060255768",
+          "tags": [
+            "漫剧",
+            "奇幻",
+            "苏休 · 敲门鬼"
+          ],
+          "title": "鬼域新序",
+          "totalEpisode": 110
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/784df858eabd00e0315f13ec08fdfe96~tplv-shrink:640:0.image",
+          "description": "宣和七年，清北历史系高材生傅卿尘坠井魂附成了受尽白眼的魏国公府废物纨绔赘婿。辽国覆灭，金军压境，汴京却依旧醉生梦死。唯有他知道——一年后，靖康之耻将至，北宋将亡。从受尽白眼的赘婿起步，他凭千年历史记忆，算人心、破迷局、聚势力，在朝堂权谋的刀锋上游走，于暗处铸就抗金根基。身后是将士，身旁是从“不相宜”到生死相托的妻子相宜。",
+          "id": "hongguo:7691182205371960345",
+          "sourceId": "7691182205371960345",
+          "tags": [
+            "AI剧",
+            "古装",
+            "韩相宜 · 傅卿尘"
+          ],
+          "title": "卿本红尘却相宜",
+          "totalEpisode": 103
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/e935cbd451a3f35eb216aa29a09cf379~tplv-shrink:640:0.image",
+          "description": "大旱一冬，老黄牛村水井见底，顾家小院倒天天冒热气。五岁丫蛋嘴甜腿快，领着哥哥满村跑；奶奶王春花嘴皮子利索，全村没人说得过她。小姑久病，哥哥跟着老中医进山采药把人救了回来。大人上工，孩子认字喂鸡，大队长上山寻水，丫蛋牵着大黑一路跟去，撞上一头熊。海岛当兵的父亲伤没好又出任务。缺水少粮的冬天，一家人照样把日子过得有滋有味",
+          "id": "hongguo:7716426228663602201",
+          "sourceId": "7716426228663602201",
+          "tags": [
+            "漫剧",
+            "家庭",
+            "丫蛋 · 毛蛋"
+          ],
+          "title": "五零崽崽：我真是一颗好蛋第5季",
+          "totalEpisode": 117
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/d23529f8b796b7cdf8463e9111ff4337~tplv-shrink:640:0.image",
+          "description": "陈烨一觉醒来，发现另一个自己正坐在电脑前打游戏。那是他养了三年的渡鸦，昨晚刚喝过黑瓷壶里炼出的药。陈烨给渡鸦编了001号。随着档案上的编号越来越多，他意识到，实验一旦失控，第一个遭殃的就是他。于是，陈烨也拧开了一瓶药，仰头喝下。他的编号是000，代号神。",
+          "id": "hongguo:7717103325392407577",
+          "sourceId": "7717103325392407577",
+          "tags": [
+            "漫剧",
+            "奇幻",
+            "陈烨"
+          ],
+          "title": "我创造的怪物！第二季",
+          "totalEpisode": 226
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/f4e1b712126e94c9d9b37175d2810ce6~tplv-shrink:640:0.image",
+          "description": "徐晓莉自掏二十万修整自家空地做停车场，每月仅收五十元维护费，解决小区车位紧张的难题。新住户小林求来车位后，反倒举报她无证经营，致使徐晓莉被罚六千元。徐晓莉依规整改，焊死围栏封停场地。失去车位的邻居叫苦不迭，王彪又锯开围栏，伙同小林私自收费敛财，到处惹出事端。之后徐晓莉将场地合法租给专业停车公司。王彪、小林因寻衅犯法得到惩处，居民们也为当初的短视，吞下了苦果。",
+          "id": "hongguo:7714261511379618840",
+          "sourceId": "7714261511379618840",
+          "tags": [
+            "AI剧",
+            "都市",
+            "徐晓莉 · 王彪"
+          ],
+          "title": "自掏腰包，修整空地办车场",
+          "totalEpisode": 59
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/960581e86c579c8c26e6e74b37f36749~tplv-shrink:640:0.image",
+          "description": "解封第十天，苏默为洗白私藏的能量块借打捞器出海，本想演戏掩人耳目，竟真从海底捞到第二块，顺势高调出货完成洗白。他大量收购大鱼开“盲盒”，队员阿鱼凭欧皇体质接连开出三块能量块。打捞器维修订单爆单，海上来客事件导致打捞区封锁，预判弹药涨价，联合赵嫂子分批囤入一级弹材料，带动多支拾荒队跟风入局，价格冲高后清仓获利。他完成梅姨委托，修好气体检测仪，换取能量转换器，攻克关键技术难关，顺利试制出自制二级弹。",
+          "id": "hongguo:7714349585551854654",
+          "sourceId": "7714349585551854654",
+          "tags": [
+            "漫剧",
+            "灾难",
+            "苏默 · 阿鱼"
+          ],
+          "title": "废土黑作坊：从造一级弹开始第三季",
+          "totalEpisode": 119
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/5b9a49856bb7535111021f25878e5497~tplv-shrink:640:0.image",
+          "description": "天道倾颓，凡村少年余羡踏上仙途，在郑成王传承试炼中悟得风火山林字诀，与华元都并肩破局。遭同门设局坏去完美金丹机缘后，他重创仇敌、离宗远走，又为岳平峰寻得伪丹重凝之法。尚德秘境中，他连闯八关拜入逍遥仙宗，远赴中州磨炼丹、器、阵、傀儡诸道，最终补成完美金丹。再归东洲，他救下同门、击退李春风，并助十八名伪丹弟子重凝金丹；修至金丹圆满后，他开始筹集七阶材料，为元婴本命法宝布局。",
+          "id": "hongguo:7715335778825423896",
+          "sourceId": "7715335778825423896",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "余羡 · 萧无声"
+          ],
+          "title": "天道余途：苍途问道6",
+          "totalEpisode": 530
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/b48f37ec8ccff503cce6db448d43fb87~tplv-shrink:640:0.image",
+          "description": "七十年代末的家属大院，人人喊沈知意一声小媳妇。她追了陆峥十年，送汤、补衣、替他挡闲话，只当那门娃娃亲迟早要成。直到一个早春上午，她端着热汤站在陆家门外，听见门里那人说我不认这门亲。汤还烫手，她把手收了回来。大院还是那个大院，她只是不再往那扇门里走了。",
+          "id": "hongguo:7714901876327599128",
+          "sourceId": "7714901876327599128",
+          "tags": [
+            "AI剧",
+            "成长",
+            "沈知意 · 陆峥"
+          ],
+          "title": "七零漂亮小媳妇不追了",
+          "totalEpisode": 128
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/7fcd9026622576744f9cb05661cdacb7~tplv-shrink:640:0.image",
+          "description": "柳若云站台，包子铺一夜成了网红店，张龙却霸占着陈云东父亲留下的老宅，手下屡屡上门滋事。陈云东暗中摸清张龙的暗线产业，借李欣之手一举端掉。他护店出手，反被扣上“防卫过当”；面对张龙的拉拢，他分文不取，只要回父亲的房子。妹妹手术成功，多年前已故旧友，竟在街头撞见一张与他极其相似的脸。小店越做越大，却有人仗着背景处处刁难，查封的通知接踵而至。陈云东的麻烦，才刚刚开始。",
+          "id": "hongguo:7711953701363010622",
+          "sourceId": "7711953701363010622",
+          "tags": [
+            "AI剧",
+            "都市",
+            "张雨涵 · 柳若云"
+          ],
+          "title": "荣耀归来，这个保镖不好惹第四季",
+          "totalEpisode": 106
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/babd33169d51a90a9411beb9b5276ee8~tplv-shrink:640:0.image",
+          "description": "一九七四年冬天，一辆用她的嫁妆买的新自行车，把薛彦推到了全村议论的风口。他当着所有人的面说“这是我媳妇儿的陪嫁。”陆佳佳怀了孕，他卖掉铁饭碗回村守妻。儿子白团出生的那年，田金花死在关过儿子的黑屋里，陆母一句“明天分家”，把那一家推出了门。三年半后高考恢复，她考成全县第一，他留在村里带孩子——“两个人不能同时走”。",
+          "id": "hongguo:7712747464637287448",
+          "sourceId": "7712747464637287448",
+          "tags": [
+            "AI剧",
+            "年代",
+            "陆佳佳 · 薛彦"
+          ],
+          "title": "七零：西水有佳彦第三季",
+          "totalEpisode": 320
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/9c1cb6a9101925fbbcb20221ac492261~tplv-shrink:640:0.image",
+          "description": "苏默意外来到漂浮于黑海之上的废土巨构“沧墟方舟”底层游民区，身无分文险些被驱逐。他觉醒“专注到底”天赋，靠手工复装一级弹换取生存资本，修复旧冲压机大幅提升产能。借弹药需求暴涨的行情，他做空弹壳垄断原材料、抄底配套物料赚取第一桶金，又意外考取中级机械师认证，注册第五拾荒队，收留少女阿鱼，将小作坊逐步正规化，在危机四伏的底层方舟站稳脚跟。",
+          "id": "hongguo:7707978318166903833",
+          "sourceId": "7707978318166903833",
+          "tags": [
+            "漫剧",
+            "灾难",
+            "苏默 · 神秘少女"
+          ],
+          "title": "废土黑作坊：从造一级弹开始",
+          "totalEpisode": 179
+        }
+      ]
+    }
+  },
+  {
+    "name": "hongguo/search",
+    "module": "hongguo",
+    "action": "search",
+    "inputs": [
+      1,
+      "剧"
+    ],
+    "result": {
+      "hasMore": false,
+      "items": [
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/960581e86c579c8c26e6e74b37f36749~tplv-shrink:640:0.image",
+          "description": "解封第十天，苏默为洗白私藏的能量块借打捞器出海，本想演戏掩人耳目，竟真从海底捞到第二块，顺势高调出货完成洗白。他大量收购大鱼开“盲盒”，队员阿鱼凭欧皇体质接连开出三块能量块。打捞器维修订单爆单，海上来客事件导致打捞区封锁，预判弹药涨价，联合赵嫂子分批囤入一级弹材料，带动多支拾荒队跟风入局，价格冲高后清仓获利。他完成梅姨委托，修好气体检测仪，换取能量转换器，攻克关键技术难关，顺利试制出自制二级弹。",
+          "id": "hongguo:7714349585551854654",
+          "sourceId": "7714349585551854654",
+          "tags": [
+            "漫剧",
+            "灾难",
+            "苏默 · 阿鱼"
+          ],
+          "title": "废土黑作坊：从造一级弹开始第三季",
+          "totalEpisode": 119
+        },
+        {
+          "cover": "https://p3-novel.byteimg.com/novel-pic/5b9a49856bb7535111021f25878e5497~tplv-shrink:640:0.image",
+          "description": "天道倾颓，凡村少年余羡踏上仙途，在郑成王传承试炼中悟得风火山林字诀，与华元都并肩破局。遭同门设局坏去完美金丹机缘后，他重创仇敌、离宗远走，又为岳平峰寻得伪丹重凝之法。尚德秘境中，他连闯八关拜入逍遥仙宗，远赴中州磨炼丹、器、阵、傀儡诸道，最终补成完美金丹。再归东洲，他救下同门、击退李春风，并助十八名伪丹弟子重凝金丹；修至金丹圆满后，他开始筹集七阶材料，为元婴本命法宝布局。",
+          "id": "hongguo:7715335778825423896",
+          "sourceId": "7715335778825423896",
+          "tags": [
+            "漫剧",
+            "玄幻",
+            "余羡 · 萧无声"
+          ],
+          "title": "天道余途：苍途问道6",
+          "totalEpisode": 530
+        },
+        {
+          "cover": "https://p6-novel.byteimg.com/novel-pic/9c1cb6a9101925fbbcb20221ac492261~tplv-shrink:640:0.image",
+          "description": "苏默意外来到漂浮于黑海之上的废土巨构“沧墟方舟”底层游民区，身无分文险些被驱逐。他觉醒“专注到底”天赋，靠手工复装一级弹换取生存资本，修复旧冲压机大幅提升产能。借弹药需求暴涨的行情，他做空弹壳垄断原材料、抄底配套物料赚取第一桶金，又意外考取中级机械师认证，注册第五拾荒队，收留少女阿鱼，将小作坊逐步正规化，在危机四伏的底层方舟站稳脚跟。",
+          "id": "hongguo:7707978318166903833",
+          "sourceId": "7707978318166903833",
+          "tags": [
+            "漫剧",
+            "灾难",
+            "苏默 · 神秘少女"
+          ],
+          "title": "废土黑作坊：从造一级弹开始",
+          "totalEpisode": 179
+        }
+      ]
+    }
+  },
+  {
+    "name": "hongguo/detail",
+    "module": "hongguo",
+    "action": "detail",
+    "inputs": [
+      "hongguo:7716780478744759358"
+    ],
+    "result": {
+      "chapters": [
+        {
+          "currentEpisode": 1,
+          "id": "hongguo:7716780478744759358:v1_7329wwcOJVvyJZLo-iSUC9V6wNw",
+          "sourceId": "7716780478744759358",
+          "title": "第 1 集",
+          "videoId": "v1_7329wwcOJVvyJZLo-iSUC9V6wNw",
+          "videoUrl": "v1_7329wwcOJVvyJZLo-iSUC9V6wNw"
+        },
+        {
+          "currentEpisode": 2,
+          "id": "hongguo:7716780478744759358:v1_5DrW7TEmW4SrLoNIuplGjyGkiUM",
+          "sourceId": "7716780478744759358",
+          "title": "第 2 集",
+          "videoId": "v1_5DrW7TEmW4SrLoNIuplGjyGkiUM",
+          "videoUrl": "v1_5DrW7TEmW4SrLoNIuplGjyGkiUM"
+        },
+        {
+          "currentEpisode": 3,
+          "id": "hongguo:7716780478744759358:v1_pzh7rQNwBDIPKliOZOxTjfkEgl4",
+          "sourceId": "7716780478744759358",
+          "title": "第 3 集",
+          "videoId": "v1_pzh7rQNwBDIPKliOZOxTjfkEgl4",
+          "videoUrl": "v1_pzh7rQNwBDIPKliOZOxTjfkEgl4"
+        }
+      ],
+      "drama": {
+        "cover": "https://p3-reading-sign.fqnovelpic.com/novel-pic/7e4276c47598aa4e63f7bbe0dc6e5ff5~tplv-81nmtwyey9-superreso-aifit:1200:0.image?lk3s=253f70db\u0026x-expires=1802348098\u0026x-signature=UJDdrjVpJg%2Bx1sLWrK5lx%2BsDI1U%3D",
+        "description": "下界奇才叶秋于白鹿书院诗会俘获搅局的华光圣殿长老，更悟出至高儒道，集儒佛魔三力。恰逢琅琊洞天天门开启、不死神木现世，天下天骄齐聚试炼。他凭八荒斩龙阵与红莲业火鏖战不死不灭的魔吼族群，又遭华惊羽偷袭，死战后卷入无尽魔域。仙域中明月挺身抗衡华光圣主布下的截杀之局；魔域里叶秋收服魔灵、炼制神魔丹，于上古遗迹中走向魔神巅峰。",
+        "id": "hongguo:7716780478744759358",
+        "sourceId": "7716780478744759358",
+        "tags": [
+          "玄幻",
+          "玄幻仙侠",
+          "系统",
+          "势力纷争",
+          "大男主",
+          "架空"
+        ],
+        "title": "魔神人生：弃子问天第五季",
+        "totalEpisode": 400
+      }
+    }
+  },
+  {
+    "name": "hongguo/resolveMedia",
+    "module": "hongguo",
+    "action": "resolveMedia",
+    "inputs": [
+      {
+        "chapter": {
+          "id": "hongguo:7716780478744759358:v1_test",
+          "sourceId": "7716780478744759358",
+          "videoId": "v1_test",
+          "videoUrl": "v1_test"
+        },
+        "source": "hongguo",
+        "sourceId": "7716780478744759358"
+      }
+    ],
+    "result": {
+      "quality": "360p",
+      "referer": "https://hongguoduanju.com/",
+      "url": "https://hongguoduanju.com/video/public/v1_test/360p.mp4"
+    }
+  }
+]

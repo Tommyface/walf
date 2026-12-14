@@ -23,6 +23,9 @@ type jsRuntime = goja.Runtime
 type jsValue = goja.Value
 type jsCall = goja.FunctionCall
 
+// jsEngineName 是当前构建使用的 JS 引擎，写进诊断快照用于灰度归因。
+const jsEngineName = "goja"
+
 // jsFlagTrue 是对象属性描述符里的"可写/可枚举/可配置"。
 const jsFlagTrue = goja.FLAG_TRUE
 

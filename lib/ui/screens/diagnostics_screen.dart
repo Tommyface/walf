@@ -92,6 +92,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   String _asText(Map<String, dynamic> snapshot) {
     final buffer = StringBuffer();
     buffer.writeln('澜影诊断快照 ${snapshot['generatedAt'] ?? ''}');
+    buffer.writeln('JS 引擎 ${snapshot['jsEngine'] ?? '未知'}');
     buffer.writeln('聚合轮次 ${snapshot['rounds'] ?? 0}'
         '，整轮平均 ${snapshot['roundAvgMs'] ?? 0} ms'
         '，最慢 ${snapshot['roundMaxMs'] ?? 0} ms');
@@ -99,7 +100,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     final poolRate = (snapshot['poolHitRate'] as num?)?.toDouble() ?? -1;
     buffer.writeln('缓存命中率 ${hitRate < 0 ? '无数据' : '${(hitRate * 100).toStringAsFixed(1)}%'}'
         '（命中 ${snapshot['cacheHits'] ?? 0} / 未命中 ${snapshot['cacheMisses'] ?? 0}）');
-    buffer.writeln('goja 实例峰值 ${snapshot['vmPeak'] ?? 0} / 预算 ${snapshot['vmBudget'] ?? 0}'
+    buffer.writeln('JS 实例峰值 ${snapshot['vmPeak'] ?? 0} / 预算 ${snapshot['vmBudget'] ?? 0}'
         '，当前存活 ${snapshot['vmLive'] ?? 0}'
         '，池命中率 ${poolRate < 0 ? '无数据' : '${(poolRate * 100).toStringAsFixed(1)}%'}'
         '（命中 ${snapshot['poolHits'] ?? 0} / 未命中 ${snapshot['poolMisses'] ?? 0}）');
@@ -231,6 +232,7 @@ class _OverviewCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _row('JS 引擎', '${snapshot['jsEngine'] ?? '未知'}'),
             _row('聚合轮次', '${snapshot['rounds'] ?? 0} 轮'),
             _row('整轮平均耗时', '${snapshot['roundAvgMs'] ?? 0} ms'),
             _row('整轮最慢', '${snapshot['roundMaxMs'] ?? 0} ms'),
@@ -243,7 +245,7 @@ class _OverviewCard extends StatelessWidget {
                       '（${snapshot['cacheHits'] ?? 0}/${(snapshot['cacheHits'] ?? 0) + (snapshot['cacheMisses'] ?? 0)}）',
             ),
             _row(
-              'goja 实例',
+              'JS 实例',
               '峰值 ${snapshot['vmPeak'] ?? 0} / 预算 ${snapshot['vmBudget'] ?? 0}'
                   '，当前 ${snapshot['vmLive'] ?? 0}',
             ),

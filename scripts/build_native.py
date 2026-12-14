@@ -18,6 +18,12 @@ environment = os.environ.copy()
 environment.setdefault('GOPROXY', 'https://goproxy.cn,direct')
 environment.setdefault('GOSUMDB', 'off')
 environment['CGO_ENABLED'] = '1'
+# JS 引擎在编译期由 build tag 决定（见 native/core/engine_*_*.go）。
+# 默认 goja；WEFT_JS_ENGINE=moejs 构建实验产物——不是运行期开关，改完必须重新构建。
+js_engine = os.environ.get('WEFT_JS_ENGINE', '').strip().lower() or 'goja'
+if js_engine not in ('goja', 'moejs'):
+    raise SystemExit('WEFT_JS_ENGINE 只支持 goja 或 moejs。')
+js_tags = ['-tags', 'moejs'] if js_engine == 'moejs' else []
 go = shutil.which('go')
 if not go:
     raise SystemExit('请先安装 Go 1.24.1 或更新版本。')
@@ -36,7 +42,7 @@ def build(goos, architecture, compiler, output, extra=None):
     if extra:
         build_env.update(extra)
     print('Building ' + str(output.relative_to(root)), flush=True)
-    subprocess.run([go, 'build', '-trimpath', '-buildmode=c-shared',
+    subprocess.run([go, 'build', *js_tags, '-trimpath', '-buildmode=c-shared',
                     '-ldflags=' + variant.linker_flags, '-o', str(output), './bridge'],
                    cwd=root / 'native', env=build_env, check=True)
 

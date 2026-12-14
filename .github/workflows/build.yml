@@ -55,6 +55,9 @@ jobs:
       # A1 已修复 core 包 12 个失败 + 1 个 panic，go test 全绿，收紧为硬门禁。
       - run: go test -race ./...
         working-directory: native
+      # D1 灰度通道：moejs 适配层跑同一套 core 测试，防只坏实验构建。
+      - run: go test -tags moejs ./core/ -count=1
+        working-directory: native
       # S0 冻结门禁：内置站源实现不得增长，新源必须以 zip 模块提交。
       # 这一条不设 continue-on-error —— 它是重构的红线。
       - run: python3 scripts/check_provider_freeze.py
