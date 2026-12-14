@@ -478,11 +478,28 @@ Tab 未持久化（`_tab` 硬编码 0），所以 `route.dart` 里原计划的�
 `Interrupt + ClearInterrupt` 可复用路径未启用——它改变「超时即死」的既有语义，需要单独立项
 并配异步回调测试。
 
-**内存上限**：`Options.MemoryLimit` 先留空（与 goja 行为一致）。4MB 页面解析成 DOM 树可能
-超过 32MB，一上来就设会引入「大页面解析失败」的新行为；等 P4 拿到稳态内存数据再定。
+**内存上限**：`Options.MemoryLimit` 在 P4 后仍留空。64 实例稳态 RSS 的切换门槛（moejs 比
+goja 省 ≥80MB）未达成，反而 moejs 多占约 5MB；再叠加 4MB 页面解析可能超过 32MB，开上限
+是行为变化而不是收益。
 
 **moejs 下已知差异**：`FromGo(struct)` 走 JSON 通道，`omitempty` 字段会缺失（goja 下空字段
-仍在）。模块读 `resp.url` 会得到 `undefined` 而不是空串。
+仍在）。模块读 `resp.url` 会得到 `undefined` 而不是空串。P4 已把差异写成双引擎各自的显式
+断言（`TestEngineP4OmitemptyDifference`），不是仅凭代码推断。
+
+### P4 决策门（2026-12-14）
+
+| 判据 | 本地实测 | 判定 |
+|---|---|---|
+| 池命中率 | 8 模块 × 50 顺序调用：两引擎均 **98.0%**（392 命中 / 8 未命中）；线上命中率仍缺 | 稳态池已够用；线上 >90% 时 H1 收益为零 |
+| 64 实例稳态 RSS | goja **4.1–4.9 MiB**（中位 4.3）；moejs **8.2–9.6 MiB**（中位 9.0） | **不达标**：moejs 未省 80MB，反而多占约 5MB |
+| P95 调用耗时 | 模块调用 goja 579–905 µs vs moejs 160–179 µs；解析 goja 12.6–13.1 ms vs moejs 6.4–7.4 ms | 达标：moejs 未劣于 goja 1.2× |
+| 契约通过率 | 双引擎对拍 14/14 一致；`contract.test.mjs` 21/21；外部 22 模块无源码 | 本地样本 100%，**不足以证明全量等价** |
+| `omitempty` 行为 | goja 保留 7 个键；moejs 只保留 4 个非空键 | 明确差异，未对齐 |
+
+**结论：保持 goja 为默认，moejs 保留为 `-tags moejs` 实验通道**（三选一里的第②项）。
+不默认切换、不删除实验通道；`MemoryLimit` 与 `Interrupt + ClearInterrupt` 复用路径都不开。
+重新评估的触发条件：私有模块仓库检出后拿到全量契约结果，且线上池命中率 <90% 或 64 实例
+RSS 省出 ≥80MB，并先对齐 `omitempty` 行为。若 6 个月观察窗内始终不满足，删掉 moejs 实验通道。
 
 跑法：
 
@@ -492,6 +509,8 @@ go test ./core/ -run Module -count=1                 # goja（默认）
 go test -tags moejs ./core/ -run Module -count=1     # moejs
 go test ./core/ -run TestEngineParity -count=1       # 对拍（两个 tag 都要过）
 go test -tags moejs ./core/ -run TestEngineParity -count=1
+go test ./core/ -run TestEngineP4 -v                 # P4 门控数据（两个 tag 都要过）
+go test -tags moejs ./core/ -run TestEngineP4 -v
 go test ./core/ -run '^$' -bench 'BenchmarkModuleCall|BenchmarkParseHtml' -benchmem -benchtime=500x
 ```
 
