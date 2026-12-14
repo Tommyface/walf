@@ -171,7 +171,7 @@ tool/                      构建与检查脚本
 
 ## 状态层
 
-`flutter_riverpod 2.6.1`，不引 `get_it`。
+`flutter_riverpod 3.5.0`，不引 `get_it`。
 
 | Provider | 内容 |
 |---|---|
@@ -192,6 +192,21 @@ Notifier 的依赖用两个闭包（`allowsSource` / `hideVip`）注入，不拖
 | `grep -rn "LanController.current\|MediaLibrary.current" lib/` | **0** |
 | 两个静态单例字段 | 已删 |
 | `setState` 总数 | 284 → **86**（收口后） |
+### Riverpod 3.x 的 legacy 路径
+
+3.0 把 `StateNotifier` / `StateNotifierProvider` / `StateProvider` 移出主入口，放进了
+`package:flutter_riverpod/legacy.dart`。只 import 主入口会直接编译失败——报的是
+`Undefined name 'state'`，看起来像代码写错，实际是类没解析到。
+
+现有 9 个 `extends StateNotifier` 暂时保持：改造要把构造参数（如 `HomeFeedNotifier` 的
+`aggregateFirst`）搬到 provider 层，属独立批次。它们所在的 13 个文件显式 import `legacy.dart`。
+
+**新写状态一律用 `Notifier` / `AsyncNotifier`，不要再新增 `StateNotifier`。** legacy 是过渡路径，
+Riverpod 4 之前会一直有效，但不会再有新能力。
+
+顺带一个坑：`Override` 也不再从主入口导出，测试里写 `final overrides = [...]` 让类型推断，
+写 `<Override>[...]` 会编译失败。
+
 
 **B9 验收口径修正**：清单的「下降 ≥70%（≤85）」按数字算刚好卡在 86——但这个数字
 已经没有意义，因为剩下的每一处都是 `setState` 的**正确用法**。改用语义口径：

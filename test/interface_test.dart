@@ -34,7 +34,7 @@ void main() {
     required AppRepository repository,
     bool browseView = false,
   }) async {
-    final overrides = <Override>[
+    final overrides = [
       repositoryProvider.overrideWithValue(repository),
     ];
     if (browseView) {

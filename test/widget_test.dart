@@ -29,7 +29,7 @@ void main() {
     LocalStore local, {
     bool browseView = false,
   }) async {
-    final overrides = <Override>[
+    final overrides = [
       repositoryProvider.overrideWithValue(repository),
     ];
     if (browseView) {

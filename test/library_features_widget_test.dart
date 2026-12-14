@@ -49,7 +49,7 @@ void main() {
     bool browseView = false,
     bool television = false,
   }) async {
-    final overrides = <Override>[
+    final overrides = [
       repositoryProvider.overrideWithValue(repository),
     ];
     if (browseView) {

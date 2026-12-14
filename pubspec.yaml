@@ -20,7 +20,7 @@ dependencies:
   path: ^1.9.1
   path_provider: ^2.1.5
   shared_preferences: ^2.5.5
-  flutter_riverpod: 2.6.1
+  flutter_riverpod: 3.5.0
   drift: 2.35.4
   sqlite3_flutter_libs: ^0.5.24
   flutter_foreground_task: 11.0.3

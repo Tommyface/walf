@@ -140,7 +140,7 @@ void main() {
     final store = LocalStore(await SharedPreferences.getInstance());
     addTearDown(store.dispose);
     await store.setSource(source);
-    final overrides = <Override>[
+    final overrides = [
       repositoryProvider.overrideWithValue(repository),
     ];
     if (browseView) {
