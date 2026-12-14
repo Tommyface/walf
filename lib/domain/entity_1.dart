@@ -1,5 +1,28 @@
 import 'dart:convert';
 
+/// 站源元数据。
+///
+/// ## 过渡态声明（A3）
+///
+/// 本类目前同时承担两件事：**模块化的能力声明**与**内置/自定义源的遗留白名单**。
+/// 遗留部分——[SourceSite] 的 14 个静态定义、[_legacyOnlineSearchIds]（13 项）、
+/// [pagedSearch]（15 项）、[groupId]/[entryName] 的 id 硬编码分支——都是
+/// 「站点知识写在宿主里」的残留，与 Go 侧已下沉的 manifest 字段属同一类问题。
+///
+/// **当前保留，不删**，原因：
+/// - [primaryValues] / [restrictedValues] 已为空清单，不会预置任何站源，
+///   遗留定义不会被用户看到，删除的收益有限；
+/// - [byId] 兜底、[onlineSearch] 的 fallback 仍在被调用，直接删有回归风险；
+/// - 真正解法依赖模块生态：改为从 manifest 的 `capabilities` 读取
+///   （规范已定义 `moduleCapabilityNames`），需等批次二的分发闭环就位。
+///
+/// **清理前提**（全部满足后再删）：
+/// 1. 私有模块仓库归属确认，所有站源均有对应模块；
+/// 2. 模块 manifest 的 `capabilities` 覆盖 `search` / 翻页 / 搜索联想等能力；
+/// 3. `groupId` / `entryName` 的分组信息下沉为 manifest 字段；
+/// 4. `byId` 的兜底调用方全部迁移到「查已装模块清单」。
+///
+/// 详见 `docs/实测口径.md` 与 `docs/站源模块制作规范.md`。
 class SourceSite {
   const SourceSite(
     this.id,
