@@ -239,6 +239,12 @@ func (engine *nativeEngine) aggregateSourceItems(
 	out := make(map[string][]nativeDrama, len(sources))
 	var mu sync.Mutex
 	tasks := make([]aggregate.Task, 0, len(sources))
+	// 熔断打开的源在这里就剔除，不进 tasks：只有不进 Fanout 才真正省下
+	// worker 名额与 30 秒超时预算——放进任务里再 fail-fast 仍会占住名额等调度。
+	//
+	// 每个被跳过的源仍然恰好推一条进度事件（source 或 failed 二选一）：
+	// emit.source 与 emit.failed 都会 done.Add(1)，两个都推会让进度计数超过 total。
+	skipped := make(map[string]string, 2)
 	for _, raw := range sources {
 		source := canonicalProviderSource(raw)
 		if source == "" {
@@ -250,9 +256,35 @@ func (engine *nativeEngine) aggregateSourceItems(
 			continue
 		}
 		src := source
+		if sourceBreakerOpen(src) {
+			// 熔断不等于「这个源没有内容」：它只是暂时取不到。
+			// 首页/分类的第一页回填本地缓存，保证熔断期间列表不塌；
+			// 搜索与翻页没有可回填的缓存（nativeCached 存的是首页目录），
+			// 宁可这一路缺席，也不拿首页数据冒充搜索结果。
+			//
+			// 回填成功的源算「有内容」，不进失败表：它确实贡献了条目，
+			// 标成失败会让 SucceededSources 与列表长度对不上。
+			if page <= 1 && strings.TrimSpace(query) == "" {
+				if cached := engine.nativeCached(src); len(cached.Items) > 0 {
+					out[src] = append(out[src], cached.Items...)
+					if emit != nil {
+						emit.source(src, out[src])
+					}
+					continue
+				}
+			}
+			skipped[src] = errSourceBreakerOpen.Error()
+			if emit != nil {
+				emit.failed(src, errSourceBreakerOpen)
+			}
+			continue
+		}
 		tasks = append(tasks, aggregate.Task{Name: src, Run: func(callCtx context.Context) error {
 			input := nativeInput{Source: src, Page: page, Category: category, Query: query}
 			result, err := engine.aggregateCatalogOnce(callCtx, src, input)
+			// 先记熔断再分流：熔断统计要看到「没实现 search」这类非故障，
+			// 由 countsAsSourceFailure 统一判断，这里不重复判断。
+			sourceBreakerRecord(src, err)
 			if err != nil {
 				// 没实现搜索的模块在这里会报「模块未导出函数 search」。
 				// 那不是故障，是它不参与搜索，不该算进「本轮未响应」。
@@ -279,7 +311,13 @@ func (engine *nativeEngine) aggregateSourceItems(
 		}
 	}
 	failures := aggregate.FanoutObserve(ctx, tasks, aggregateWorkers(), aggregateSourceTimeout, onDone)
-	return out, aggregate.FailureMap(failures)
+	failed := aggregate.FailureMap(failures)
+	// 没回填出内容的熔断源进失败表：前端靠它显示「本轮未响应」，
+	// 漏掉会让 SucceededSources 与实际不符（用户看到「5/5 已返回」却列表变短）。
+	for name, reason := range skipped {
+		failed[name] = reason
+	}
+	return out, failed
 }
 
 // aggregateEmitter 把单路源的取数结果转成进度事件。
