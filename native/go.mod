@@ -3,6 +3,7 @@ module weft/native
 go 1.26.12
 
 require (
+	github.com/MoeForge/moejs v0.1.1
 	github.com/PuerkitoBio/goquery v1.8.1
 	github.com/bogdanfinn/fhttp v0.6.9
 	github.com/bogdanfinn/tls-client v1.16.0
@@ -14,6 +15,7 @@ require (
 )
 
 require (
+	github.com/MoeForge/moego v0.1.0-alpha.3 // indirect
 	github.com/andybalholm/brotli v1.2.0 // indirect
 	github.com/andybalholm/cascadia v1.3.1 // indirect
 	github.com/bdandy/go-errors v1.2.2 // indirect
