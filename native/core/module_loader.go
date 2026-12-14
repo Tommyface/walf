@@ -209,6 +209,9 @@ func parseModule(raw, code []byte, directory string) (*jsModule, error) {
 	// 资产声明非法不拒绝整个模块：那会让存量模块因多写一个字段而装不上。
 	// 只记告警，运行期该资产一律不可用。
 	warnings = append(warnings, validateModuleAssets(manifest)...)
+	// 静态扫描同样只记告警：扫描看不见拼接出来的域名与 base64 里的地址，
+	// 把它当闸门会误伤存量模块；但看得见的地方不该放过，交由用户判断。
+	warnings = append(warnings, scanModuleSource(manifest, code)...)
 	// 导出契约闸：编译前确认五个动作齐全，不让残缺模块进入运行期。
 	if err := checkModuleContract(manifest.ID, code, manifest.Capabilities); err != nil {
 		return nil, err
