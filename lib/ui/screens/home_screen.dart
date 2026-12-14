@@ -63,6 +63,7 @@ part 'home_controller.dart';
 part 'home_lifecycle.dart';
 part 'home_nav.dart';
 part 'home_sections.dart';
+part 'home_bootstrap.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key, required this.repository, required this.store});
@@ -116,21 +117,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
-  /// 冷启动同步远端快照，再读缓存首帧。
-  /// 同步失败不阻塞首屏：本地 catalogs.json 仍可作为兜底。
-  Future<void> _seedSnapshotThenLoad() async {
-    try {
-      await widget.repository.syncCatalogSnapshot(
-        widget.store.sources.map((site) => site.id).toList(),
-      );
-    } catch (error, stackTrace) {
-      // 快照同步失败不影响后续本地缓存读取与现场抓取。
-      // 但「为什么没数据」是排障高频问题，详情必须留痕。
-      DiaryService.add('[Home] 冷启动快照同步失败: $error\n$stackTrace');
-    }
-    if (!mounted) return;
-    _load(useCache: true);
-  }
 
   @override
   void dispose() {
@@ -164,16 +150,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   // 站源整合：发现页默认走「同名合并」，同一部剧跨站源合成一条，
   // 点进详情显示有几条线路；需要看单个站源时切回「按站源浏览」。
   final _aggregate = AggregateController();
-  void _setAggregateFirst(bool value) {
-    _feed.patch(aggregateFirst: value);
-    // 视图模式是用户偏好：立即落盘，冷启动由 provider 工厂读回。
-    unawaited(
-      saveUserChange(context, () => widget.store.setAggregateFirst(value)),
-    );
-    // 切回普通浏览：列表此前由聚合 body 占位，普通链路自勾选站源后已不再
-    // 顺带加载（见 _onAggregateChanged），这里主动按当前站源取一次。
-    if (!value && mounted) _load(useCache: true);
-  }
 
   /// 列表状态直接挂在 Notifier 上：屏幕读 `_feedState.xxx`，写走 `_feed.setXxx()`。
   /// 中间的转发 getter/setter 已收敛掉；重建由 build 里的

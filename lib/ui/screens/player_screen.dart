@@ -58,6 +58,7 @@ part 'player_episodes.dart';
 part 'player_lifecycle.dart';
 part 'player_progress.dart';
 part 'player_video.dart';
+part 'player_access.dart';
 
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({
@@ -402,23 +403,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
   }
 
-  void _accessChanged() {
-    if (!_closed &&
-        (widget.store.profileEpoch != _profileEpoch || widget.store.locked)) {
-      _preloader.clear();
-      _enhancement.suspend();
-      _handoffOwned = false;
-      _playIntent = false;
-      widget.handoff?.fail('接收端用户已变更');
-      unawaited(_player.pause());
-    }
-    if (!_closed &&
-        (widget.store.profileEpoch != _profileEpoch ||
-            widget.store.locked ||
-            !widget.store.allowsSource('hongguo'))) {
-      _danmaku.setPlan(null);
-    }
-  }
 
   void didChangeDependencies() {
     super.didChangeDependencies();
