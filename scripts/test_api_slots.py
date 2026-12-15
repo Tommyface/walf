@@ -58,7 +58,9 @@ class APISlotTests(unittest.TestCase):
             self.assertEqual(entry['api'], 2, '旧客户端只读 api，不能看到 api3')
             self.assertEqual(entry['apis'], [2, 3], '新客户端需要完整槽位')
 
+            # 指向临时空 dist，避免回退到仓库 dist/ 而把 Android 构建产物误当模块 zip 校验。
             check = run('check_registry.py', '--modules', str(root / 'modules'),
+                        '--dist', str(root / 'dist'),
                         '--registry', str(root / 'registry'))
             self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
 

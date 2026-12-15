@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from build_mirrors import china_mirror_environment, mirrored_pub_lockfile
+from build_number import current_build_number
 from app_build import BuildVariant
 
 root = Path(__file__).resolve().parents[1]
@@ -15,6 +16,8 @@ parser.add_argument('--abi', action='append', choices=['arm64-v8a', 'armeabi-v7a
                     help='目标 ABI，可重复。默认只构建 arm64-v8a（真机装机用）；'
                          '需要模拟器或 32 位设备时显式追加 --abi armeabi-v7a / --abi x86_64。')
 parser.add_argument('--cn-mirrors', action='store_true', help='使用 Flutter 中国镜像和阿里云 Maven 镜像')
+parser.add_argument('--build-number', type=int, default=0,
+                    help='覆盖 versionCode；默认用 UTC Unix 时间戳自动递增，保证每次构建都能覆盖安装。')
 options = parser.parse_args()
 variant = BuildVariant()
 environment = os.environ.copy()
@@ -36,9 +39,20 @@ with china_mirror_environment(environment, options.cn_mirrors) as env, mirrored_
     subprocess.run([sys.executable, str(root / 'scripts' / 'build_native.py'), '--platform', 'android', *abi_args, *variant.arguments],
                    cwd=root, env=env, check=True)
     subprocess.run([flutter, 'pub', 'get'], cwd=root, env=env, check=True)
-    build_args = [flutter, 'build', 'apk', '--release', '--split-per-abi', '--no-pub', *variant.flutter_arguments]
+    # versionCode 用 UTC 时间戳自动递增（可显式覆盖），让每次构建都能覆盖安装同一包名的旧版。
+    # 只改 APK 内里的 versionCode，pubspec.yaml 的语义版本 1.7.14 不变。
+    build_number = options.build_number or current_build_number()
+    if build_number <= 0 or build_number >= 2_147_483_647:
+        raise SystemExit('build number 必须在 1 ~ 2147483646 之间。')
+    print('本次 versionCode = ' + str(build_number), flush=True)
+    # Flutter 3.50.3 要求 AGP >= 9.1.1，项目锁定 9.1.0（仅差一个补丁号）。
+    # 跳过该项纯版本校验，不影响产物；待升级 AGP 后可移除。
+    build_args = [flutter, 'build', 'apk', '--release', '--split-per-abi', '--no-pub',
+                  '--android-skip-build-dependency-validation',
+                  '--build-number', str(build_number), *variant.flutter_arguments]
     targets = {'arm64-v8a': 'android-arm64', 'armeabi-v7a': 'android-arm', 'x86_64': 'android-x64'}
     build_args += ['--target-platform', ','.join(targets[abi] for abi in selected_abi)]
     subprocess.run(build_args, cwd=root, env=env, check=True)
-    subprocess.run([sys.executable, str(root / 'scripts' / 'package_release.py'), '--platform', 'android', *abi_args, *variant.arguments],
+    subprocess.run([sys.executable, str(root / 'scripts' / 'package_release.py'), '--platform', 'android',
+                    '--build-number', str(build_number), *abi_args, *variant.arguments],
                    cwd=root, env=env, check=True)

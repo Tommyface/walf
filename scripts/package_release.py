@@ -1,16 +1,43 @@
 import argparse
 import hashlib
+import os
 import re
 import shutil
+import subprocess
 import zipfile
 from pathlib import Path
 
 from app_build import BuildVariant
 
+
+def read_apk_version_code(apk: Path, fallback: int) -> int:
+    """从 APK 读取真实 versionCode，使产物文件名与安装表现一致。
+
+    某些 Flutter + AGP 组合会对 --build-number 施加固定偏移，传入值与 APK 内
+    versionCode 可能不同。文件名以 APK 内真实值为准，避免误导。读不到（无 SDK
+    build-tools）时回退到传入的 build number。
+    """
+    sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT')
+    if not sdk:
+        return fallback
+    candidates = sorted(Path(sdk, 'build-tools').glob('*/aapt')) if Path(sdk, 'build-tools').exists() else []
+    for aapt in candidates:
+        try:
+            output = subprocess.run([str(aapt), 'dump', 'badging', str(apk)],
+                                    capture_output=True, text=True, timeout=30, check=False).stdout
+            match = re.search(r"versionCode='(\d+)'", output)
+            if match:
+                return int(match.group(1))
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return fallback
+
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--platform', choices=['android', 'windows'], required=True)
 parser.add_argument('--abi', action='append', choices=['arm64-v8a', 'armeabi-v7a', 'x86_64'])
+parser.add_argument('--build-number', type=int, default=0,
+                    help='Android versionCode；用于产物文件名，需与 flutter --build-number 一致。')
 options = parser.parse_args()
 variant = BuildVariant()
 match = re.search(r'^version:\s*([\w.+-]+)\s*$', (root / 'pubspec.yaml').read_text(encoding='utf-8'), re.MULTILINE)
@@ -33,7 +60,15 @@ if options.platform == 'android':
             missing = set(required) - names
             if missing:
                 raise SystemExit('APK 缺少原生库：' + ', '.join(sorted(missing)))
-        target = output / f'{variant.slug}-{version}-{abi}.apk'
+        # 语义版本只取主版本号（pubspec 的 +93 是旧 build 号，已被自动递增取代）。
+        semantic = version.split('+', 1)[0]
+        # 文件名带上 APK 内真实 versionCode，与安装后所见一致；读不到时回退到传入值。
+        if options.build_number:
+            real_code = read_apk_version_code(source, options.build_number)
+            label = f'{semantic}+{real_code}'
+        else:
+            label = version
+        target = output / f'{variant.slug}-{label}-{abi}.apk'
         shutil.copy2(source, target)
         artifacts.append(target)
 else:
@@ -55,7 +90,8 @@ else:
     artifacts.append(target)
 
 checksums = []
-for artifact in sorted(output.glob(f'*-{version}-*')):
+# 只对本轮产物（artifacts）生成校验和，避免多轮构建的旧包混入。
+for artifact in sorted(artifacts):
     digest = hashlib.sha256()
     with artifact.open('rb') as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
