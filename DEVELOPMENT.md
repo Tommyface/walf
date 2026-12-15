@@ -538,19 +538,16 @@ go test ./core/ -run '^$' -bench 'BenchmarkModuleCall|BenchmarkParseHtml' -bench
 覆盖安装（`adb install -r` / 应用内更新）要求 **包名相同 + 签名证书相同 + versionCode 不降**。本项目在这三点上做了固定化：
 
 - **包名**：release 恒为 `com.weft.player`（debug 变体带 `.debug` 后缀，两者不可互盖，属预期）。
-- **签名**：本地与 CI 共用同一把正式 keystore。CI 通过四个 Secrets（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）注入，`scripts/configure_signing.py` 落盘；仓库变量 `ANDROID_CERT_SHA256` 在 CI 侧比对签名指纹，不一致即终止。本地构建需自备 `android/key.properties`（已被 gitignore 排除）。**未配置签名时回退 debug 签名，仅可用于测试，不能与正式包互相覆盖。**
+- **签名**：正式 keystore **只存在于 CI Secrets，不落地任何开发机**。CI 通过四个 Secrets（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）注入，`scripts/configure_signing.py` 落盘并在构建后 `if: always()` 清理；仓库变量 `ANDROID_CERT_SHA256` 在 CI 侧比对签名指纹，不一致即终止。本地不保留 `android/key.properties`（已被 gitignore 排除），本地构建自动回退 debug 签名——**本地包仅用于调试，不能与正式包互相覆盖；正式包一律从 CI Artifacts 下载**。换设备开发、灾难恢复流程见仓库根 `docs/正式包出包指南.md`。
 - **versionCode**：`scripts/build_number.py` 用 UTC Unix 时间戳（秒）生成，单调、全球一致、在 `2^31-1` 之内（2038 年前安全）。`scripts/build_android.py` 通过 `--build-number` 注入，**不改 pubspec 语义版本** `1.7.14`。产物文件名由 `scripts/package_release.py` 读取 APK 内真实 versionCode 命名，与安装后所见一致。需要固定版本复现时给 `build_android.py --build-number N`。
 
-覆盖安装验证：
+出正式包（任何设备，无需本地 keystore）：
 ```bash
-# 连续两次构建，签名指纹应相同、versionCode 应递增
-python3 scripts/build_android.py
-python3 scripts/build_android.py
-for apk in dist/android/*.apk; do
-  apksigner verify --print-certs "$apk" | grep 'SHA-256 digest'
-  aapt dump badging "$apk" | grep '^package:'
-done
+git tag v1.7.14.<build> && git push origin v1.7.14.<build>   # 或 Actions 页面 Run workflow
+# 打开 GitHub Actions → 对应 run → Artifacts → weft-android → 下载
+# 换设备只需 clone 源码 + 做日常开发，正式包始终走 CI
 ```
+CI 侧覆盖安装验证（签名指纹相同、versionCode 递增）：`scripts/configure_signing.py` 注入签名后，workflow 内 `apksigner verify --print-certs` 逐个比对 `ANDROID_CERT_SHA256`，不一致即 fail。本地如需复现可用上面的 `build_android.py`，但那是 debug 签名，仅验证版本递增。
 注意：某些 Flutter/AGP 组合对 `--build-number` 施加固定偏移，故文件名以 APK 内真实值为准，不直接采用传入参数。
 
 ## 站源知识技能（P0 落地）
