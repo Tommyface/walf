@@ -192,8 +192,6 @@ extension _HomeAppBar on _HomeScreenState {
                           ProfilesScreen(store: widget.store),
                     ),
                   );
-                } else if (value == 'display') {
-                  _chooseDisplayMode();
                 } else if (value == 'about') {
                   showAboutDialog(
                     context: context,
@@ -240,10 +238,6 @@ extension _HomeAppBar on _HomeScreenState {
                 const PopupMenuItem(
                   value: 'settings',
                   child: Text('设置与备份'),
-                ),
-                const PopupMenuItem(
-                  value: 'display',
-                  child: Text('界面模式'),
                 ),
                 const PopupMenuItem(
                   value: 'about',

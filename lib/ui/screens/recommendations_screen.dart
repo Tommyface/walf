@@ -9,6 +9,7 @@ import '../../data/local/local_store.dart';
 import '../../domain/models.dart';
 import '../../ui/screens/playback_launch_screen.dart';
 import '../../ui/components/dramax_card.dart';
+import '../../ui/components/drama_grid_skeleton.dart';
 import '../../ui/components/widgets.dart';
 import '../../state/paged_feed_notifier.dart';
 import '../../repository/app_repository.dart';
@@ -169,7 +170,11 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
           child: !widget.store.allowsSource('hongguo')
               ? const StatusPanel(title: '当前用户未开放红果', message: '可在用户管理中调整站源权限。')
               : _loading && _items.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              // 首屏等红果返回时铺与真实卡片同尺寸的骨架：
+              // 用户看到的是「界面已就绪」，而不是一个孤零零的转圈。
+              // padding 必须写 16——本页真实网格是 EdgeInsets.all(16)，
+              // 不传的话宽屏下骨架走 24，替换那一帧会横向跳。
+              ? const DramaGridSkeleton(padding: 16.0)
               : _items.isEmpty
               ? StatusPanel(
                   title: _error == null ? '暂无推荐' : '推荐暂时无法加载',

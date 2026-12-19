@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- 澜影启动底色：方案 C 的底色渐变（中心 #0F1620 → 边缘 #0B0E13）。
+     原生层只负责深底，动效在 Flutter 首帧接手（SplashScreen）。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.5"
+                android:centerY="0.45"
+                android:gradientRadius="380dp"
+                android:startColor="#0F1620"
+                android:endColor="#0B0E13"
+                android:tileMode="clamp" />
+        </shape>
+    </item>
 </layer-list>

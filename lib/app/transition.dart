@@ -37,6 +37,13 @@ abstract final class WeftTransition {
   /// `BackdropFilter` 重建不落进动画窗口。
   static const movingHold = Duration(milliseconds: 380);
 
+  /// 滚动期间摘除磨砂的保持时长。
+  ///
+  /// 比 [movingHold] 长很多：手指停下后滚动惯性还在跑，列表仍在每帧重绘；
+  /// 只留 380ms 会在惯性末段把 `BackdropFilter` 重建回来，
+  /// 实测 raster 尖刺 87–93ms 就在这里。720ms 覆盖常见 fling 尾巴。
+  static const scrollHold = Duration(milliseconds: 720);
+
   // ---------- 侧滑返回（批次 E3，设计稿 line ~1420）----------
   /// 左缘可触发侧滑的命中宽度（逻辑像素）。只有从屏幕左缘这一段起手才响应，
   /// 避免与列表横向滚动、播放器手势冲突。

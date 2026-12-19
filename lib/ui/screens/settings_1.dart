@@ -90,4 +90,95 @@ extension Settings1 on _SettingsScreenState {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// 清空全部站源的详情缓存（内存 + 磁盘）。
+  ///
+  /// 破坏性但可恢复：只影响「重复进入同一部剧要不要重新抓详情」，
+  /// 不碰追剧、观看记录、下载和任何账号数据。所以确认框里要把
+  /// 这句话写清楚，否则用户会以为要丢东西。
+  Future<void> _clearAllDetailCache() async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('清除全部详情缓存？'),
+        content: const Text(
+          '会清空所有站源的详情缓存（内存与磁盘）。'
+          '追剧、观看记录、已下载视频都不受影响；'
+          '清完后首次进入详情页会重新抓取，比平时慢一点。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('清除'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final removed = await widget.repository.clearDetailCacheAll();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            removed > 0 ? '已清除 $removed 条详情缓存' : '没有可清的详情缓存',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _message = error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// 清理解密缓存（红果等 CENC 预解密落盘的临时 mp4）。
+  /// 只删缓存文件，不碰下载、追剧和观看记录。
+  Future<void> _clearCencCache() async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('清理解密缓存？'),
+        content: const Text(
+          '会删掉红果等加密视频预解密后的临时 mp4 文件。'
+          '追剧、观看记录、已下载视频都不受影响；'
+          '清完后重新播放那些集需要再等 3–5 秒解密。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('清理'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final result = await CencMediaCache.clear();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.files > 0
+                ? '已清理 ${result.files} 个解密缓存，释放 ${storageSize(result.bytes)}'
+                : '没有可清理的解密缓存',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _message = error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 }

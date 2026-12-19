@@ -251,7 +251,11 @@ extension PlayerScreenVideo on _PlayerScreenState {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const CircularProgressIndicator(),
+                        // 播放页转圈必须独立图层：视频解码本身在疯狂产帧，
+                        // 和转圈挤同层会让合成器每帧重传整个视频纹理。
+                        const RepaintBoundary(
+                          child: CircularProgressIndicator(),
+                        ),
                         const SizedBox(height: 16),
                         Text(_loadingMessage),
                       ],

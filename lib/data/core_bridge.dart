@@ -9,6 +9,8 @@ import './bridge_actions.dart';
 import './bridge_channel.dart';
 import './bridge_errors.dart';
 import './cover_decoder.dart';
+import './detail_cache.dart';
+import './frame_timing_log.dart';
 import './danmaku_models.dart';
 import './download_collections.dart';
 import './local/local_store.dart';
@@ -45,6 +47,17 @@ class NativeRepository extends AppRepository with NativeActions {
   final readOwner = DateTime.now().microsecondsSinceEpoch.toString();
   int readSequence = 0;
   final activeReads = <String, int>{};
+
+  /// 详情两级缓存（内存 10 分钟 + 磁盘 6 小时）。
+  /// 详情要抓整页 HTML 再解析，是「首页 → 详情 → 播放」链上最慢的一环。
+  final detailCache = DetailCache();
+
+  @override
+  Future<int> clearDetailCache(String source) =>
+      detailCache.clearSource(source);
+
+  @override
+  Future<int> clearDetailCacheAll() => detailCache.clearAll();
 
   @override
   Future<Map<String, dynamic>> lan(
@@ -438,13 +451,12 @@ class NativeRepository extends AppRepository with NativeActions {
           !access!.canDownload) {
         input['force'] = true;
       }
-      final body = jsonEncode(input);
-      final encoded = await NativeWorkers.request(
+      final body = PerfMark.wrap('enc', () => jsonEncode(input));
+      final response = await NativeWorkers.request(
         body,
         dedicated: dedicatedActions.contains(action),
         timeout: timeoutFor(action),
       );
-      final response = jsonDecode(encoded) as Map<String, dynamic>;
       if (response['ok'] != true) {
         throw AppFailure(
           response['error'] as String? ?? '读取失败，请重试',

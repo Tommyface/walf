@@ -296,7 +296,12 @@ class _LocalMediaScreenState extends ConsumerState<LocalMediaScreen> {
                       itemCount: items.length,
                       itemBuilder: (context, index) {
                         final item = items[index];
+                        // 删除一条后列表整体前移、切 Tab 时整份换数据，
+                        // 没 key 会让 Element 原地复用，按钮的 ripple /
+                        // hover / focus 留在旧索引上，看起来像「按 A 亮 B」。
+                        // id 三个来源前缀互不重叠（merged- / export- / special-）。
                         return Card(
+                          key: ValueKey('local-media-${item.id}'),
                           child: Padding(
                             padding: const EdgeInsets.all(12),
                             child: Column(

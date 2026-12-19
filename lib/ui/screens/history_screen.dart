@@ -142,7 +142,10 @@ class HistoryScreen extends StatelessWidget {
               itemCount: group.entries.length,
               itemBuilder: (context, index) {
                 final entry = group.entries[index];
+                // WatchEntry 没有自己的 id，但同一部剧只留一条历史，
+                // drama.id 就是它的唯一标识。
                 return _HistoryRow(
+                  key: ValueKey('history-${entry.drama.id}'),
                   entry: entry,
                   onTap: () => onOpenDrama(entry),
                 );
@@ -157,7 +160,7 @@ class HistoryScreen extends StatelessWidget {
 }
 
 class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.entry, required this.onTap});
+  const _HistoryRow({super.key, required this.entry, required this.onTap});
 
   final WatchEntry entry;
   final VoidCallback onTap;

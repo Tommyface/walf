@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/moving_scope.dart';
+import '../../data/frame_timing_log.dart';
 import '../theme/weft_dimens.dart';
 import '../theme/weft_tokens.dart';
 
@@ -76,7 +77,12 @@ class _AppBottomNavigationState extends State<AppBottomNavigation> {
 
     // 三态：静止 full 建淡磨砂；degraded/solid 不建滤镜，用略浓兜底。
     final glassMode = glassModeFor(context);
-    final filtered = glassUsesFilter(glassMode);
+    // 胶囊默认不建 `BackdropFilter`：贴在屏幕底、叠在整张滚动列表上，
+    // 任何背景变化都要重采样一遍全宽背景位图（sigma 16）。
+    // A/B：建 65 帧 raster≥16ms，不建 10 帧。`files/capsuleblur` 可重新开启。
+    final filtered = glassUsesFilter(glassMode) && GlassTuning.capsuleBlur;
+    // 诊断计数：本次 build 到底建没建 BackdropFilter。
+    PerfMark.add(filtered ? 'navblur' : 'navsolid', 0);
 
     // 浅色磨砂玻璃填充：低 alpha 白（约 24%），让下方彩色封面明显透出
     // 并被 sigma16 磨成柔和色块（图二观感）。厚填充会盖死内容变白板。

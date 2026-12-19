@@ -178,12 +178,12 @@ void main() {
       });
     });
 
-    test('resetForSearch 在默认视图下保持 true', () {
+    test('resetForSearch 在默认视图（本地海报墙）下保持 false', () {
       final h = _FeedHarness();
       final n = h.notifier;
       n.patch(selectionMode: true, submittedQuery: 'x');
       n.resetForSearch();
-      expect(h.state.aggregateFirst, isTrue);
+      expect(h.state.aggregateFirst, isFalse);
       expect(h.state.selectionMode, isFalse);
     });
 
@@ -220,10 +220,10 @@ void main() {
   group('homeFeedProvider 工厂读取持久化偏好', () {
     setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
-    test('store 未注入（测试隔离）时回退聚合视图', () {
+    test('store 未注入（测试隔离）时回退本地海报墙视图', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      expect(container.read(homeFeedProvider).aggregateFirst, isTrue);
+      expect(container.read(homeFeedProvider).aggregateFirst, isFalse);
     });
 
     test('从 LocalStore 读回用户选的「按站源浏览」', () async {
@@ -263,6 +263,22 @@ void main() {
       addTearDown(restored.dispose);
       expect(restored.aggregateFirst, isFalse,
           reason: 'aggregateFirst 必须在 LocalSnapshot 白名单内，冷启动才读得回');
+    });
+
+    test('discoverSections 写入后可被新 LocalStore 读回（白名单回归）', () async {
+      // 与 aggregateFirst 同一个坑：discoverSections 不在 LocalSnapshot 的
+      // owns/正则里，保存时 commit 直接抛「无效的本地配置字段」，
+      // 用户看到的却是「未能保存，请检查存储空间和权限后重试」。
+      final prefs = await SharedPreferences.getInstance();
+      final store = LocalStore(prefs);
+      addTearDown(store.dispose);
+      await store.setDiscoverSections(['都市', '逆袭', '都市']);
+      expect(store.discoverSections, ['都市', '逆袭']);
+
+      final restored = LocalStore(prefs);
+      addTearDown(restored.dispose);
+      expect(restored.discoverSections, ['都市', '逆袭'],
+          reason: 'discoverSections 必须在 LocalSnapshot 白名单内，否则勾选保存必失败');
     });
   });
 }

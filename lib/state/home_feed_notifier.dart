@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/frame_timing_log.dart';
 import '../data/local/local_store.dart';
 import '../domain/models.dart';
 import './app_providers.dart';
@@ -27,7 +28,7 @@ class HomeFeedState {
     this.searchVisible = false,
     this.showRecommendations = false,
     this.selectionMode = false,
-    this.aggregateFirst = true,
+    this.aggregateFirst = false,
   });
 
   final List<Drama> items;
@@ -95,7 +96,7 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
     // 发现页视图模式是用户偏好，冷启动从 LocalStore 读回。
     // store 由 main() 在 runApp 前注入：首页构建时必然非空，空值是测试隔离场景。
     final store = ref.read(storeProvider);
-    return HomeFeedState(aggregateFirst: store?.aggregateFirst ?? true);
+    return HomeFeedState(aggregateFirst: store?.aggregateFirst ?? false);
   }
 
   /// 开新代次并返回它的编号。
@@ -192,12 +193,14 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
   /// 把一批新数据合并进当前列表（后台更新后用）。
   void mergeItems(Map<String, Drama> updates) {
     if (updates.isEmpty) return;
-    state = state.copyWith(
-      items: [
-        for (final item in state.items)
-          updates[item.id] == null ? item : item.merge(updates[item.id]!),
-      ],
-    );
+    PerfMark.wrap('merge', () {
+      state = state.copyWith(
+        items: [
+          for (final item in state.items)
+            updates[item.id] == null ? item : item.merge(updates[item.id]!),
+        ],
+      );
+    });
   }
 }
 

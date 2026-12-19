@@ -74,7 +74,8 @@ func TestNativeCoverFormatsFailuresAndOfflineFallback(t *testing.T) {
 	if _, err := engine.covers.load(context.Background(), drama, false); err == nil || len(engine.covers.entries) != 0 {
 		t.Fatal("invalid cover was cached")
 	}
-	path, err := engine.covers.load(context.Background(), drama, false)
+	// 负缓存生效：失败后非强制重试会直接返回缓存的错误，需显式 force 才重新联网。
+	path, err := engine.covers.load(context.Background(), drama, true)
 	if err != nil {
 		t.Fatal("cover failure could not be retried", err)
 	}

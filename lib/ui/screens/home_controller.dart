@@ -29,6 +29,12 @@ extension HomeController on _HomeScreenState {
     if (query.isNotEmpty) _categorySelections[group.id] = '';
     void accept(CatalogPage result, {bool cached = false}) {
       if (!mounted || generation != _feedState.generation) return;
+      // 「加载更多」时 result.items 是整个累积列表（7200+ 条）。全量交给
+      // refreshDramas 会让它每次扫 7200 条 + 重编码 2000 条系列候选
+      // （主 isolate 30–60ms，滚动时直接掉帧）。只把新到的/被替换的条目交出去。
+      final previous = more
+          ? <String, Drama>{for (final item in _feedState.items) item.id: item}
+          : null;
       _feed.patch(
         items: result.items,
         hasMore: result.hasMore,
@@ -45,12 +51,20 @@ extension HomeController on _HomeScreenState {
       // 缓存/snapshots 里的数据就是从本地库读出来的，再写回去只会
       // 多一次全量落盘，切 tab 时尤其明显。只有现场抓到的新数据才需要写。
       if (!cached) {
-        unawaited(
-          saveUserChange(
-            context,
-            () => widget.store.refreshDramas(result.items),
-          ),
-        );
+        final changed = previous == null
+            ? result.items
+            : [
+                for (final item in result.items)
+                  if (!identical(previous[item.id], item)) item,
+              ];
+        if (changed.isNotEmpty) {
+          unawaited(
+            saveUserChange(
+              context,
+              () => widget.store.refreshDramas(changed),
+            ),
+          );
+        }
       }
     }
 
@@ -113,7 +127,11 @@ extension HomeController on _HomeScreenState {
       _scroll.jumpTo(0);
     }
     _load(useCache: true);
-    _loadCategories();
+    // 与首屏同一策略：切源后先让剧集请求拿到锁，分类晚 240ms。
+    _startupTimer?.cancel();
+    _startupTimer = Timer(const Duration(milliseconds: 240), () {
+      if (mounted) _loadCategories();
+    });
   }
 
   void _searchChanged(String query) {
@@ -390,6 +408,7 @@ extension HomeController on _HomeScreenState {
 
   Widget _catalogTile(
     Drama drama, {
+    Key? key,
     FocusNode? focusNode,
     VoidCallback? onFocus,
   }) {
@@ -397,6 +416,7 @@ extension HomeController on _HomeScreenState {
     final canSelect =
         widget.store.canDownload && widget.repository.supportsDownloads;
     return DramaCardTile(
+      key: key,
       drama: drama,
       repository: widget.repository,
       onTap: () => _feedState.selectionMode ? _selectDrama(drama) : _openDrama(drama),
@@ -422,23 +442,117 @@ extension HomeController on _HomeScreenState {
       _group.sources.any((source) => source.id == 'huangdou');
   bool get _hideVip => _supportsVipFilter && widget.store.hideVip;
 
+  /// 标题行左侧文案：当前分类名，未选分类时为空（组件会显示「全部剧集」）。
+  String get _categoryLabel =>
+      _category.startsWith('local:') ? _category.substring(6) : '';
+
+  /// 标题行排序胶囊文案：筛了剧集状态时显示「已筛选」。
+  String get _catalogSortLabel {
+    final view = widget.store.catalogView;
+    if (view.release.isNotEmpty && view.sort == CatalogSort.source) {
+      return '已筛选';
+    }
+    return view.sort.label;
+  }
+
+  /// 排序或筛选是否偏离默认，决定胶囊是否点亮品牌色。
+  bool get _catalogFilterActive {
+    final view = widget.store.catalogView;
+    return view.sort != CatalogSort.source || view.release.isNotEmpty;
+  }
+
+  /// 当前是否允许多选下载。
+  bool get _canSelectDramas =>
+      widget.store.canDownload && widget.repository.supportsDownloads;
+
+  /// 进入多选模式：先选一部（点卡片）才会真正进入，这里只是提示用户。
+  ///
+  /// 真果的做法是把多选入口放在标题行，点一下切到「可点多选」的态。
+  /// 澜影的 `_selectDrama` 是「点卡片进多选」，所以这里改成直接提示，
+  /// 不伪造一个空选择态——空态下 `_selectionBar` 会是「已选 0 部」，
+  /// 比不给入口更让人困惑。
+  void _enterSelectionMode() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('长按任意剧集进入多选，或点卡片右侧的 ⋮')),
+    );
+  }
+
   List<Drama> get _visible {
+    final items = _feedState.items;
     final query = _search.text.trim().toLowerCase();
-    return sortCatalog(
-      _feedState.items.where((drama) {
-        if (!widget.store.allowsSource(drama.source)) return false;
-        if (_category.startsWith('local:') &&
-            categoryName(drama.category) != _category.substring(6)) {
-          return false;
-        }
-        if (_hideVip && drama.source == 'huangdou' && drama.vip) {
-          return false;
-        }
-        return _onlineSearch ||
-            query.isEmpty ||
-            matchesDramaQuery(drama, query);
-      }),
-      widget.store.catalogView,
+    final view = widget.store.catalogView;
+    // 缓存键：变一项就得重算（items 列表按引用判定，merge/patch 都会换新列表）。
+    final sig =
+        '${identityHashCode(items)}|${items.length}|${_stageIntroCache.length}'
+        '|$query|$_category|$_homeSignature|${identityHashCode(widget.store)}'
+        '|${widget.store.profileEpoch}|${widget.store.hideVip}'
+        '|${view.sort.name}|${view.release}|${SourceSite.revision}'
+        '|$_allSources|$_source|${_scope.length}';
+    if (sig == _visibleSig) return _visibleMemo;
+    // 循环外提：原来 _hideVip 写在 where 闭包里，逐项重算
+    // _supportsVipFilter → _group → _sourceGroups → _scopedSites →
+    // store.sources → SourceSite.visibleValues（每项重建一张 20 项 LinkedHashMap），
+    // 2000 项就是 4 万次 map 插入；ANR trace 实测主线程 7.9s 全耗在这里。
+    final hideVip = _hideVip;
+    final onlineSearch = _onlineSearch;
+    final category = _category;
+    final localCategory = category.startsWith('local:')
+        ? category.substring(6)
+        : null;
+    // 预计算可放行站源集合：原来每条都调 allowsSource（内部 SourceSite.isAvailable
+    // 两次 20 项线性 any + profile.allows），7206 条 × 3 次线性扫描 = 40–55ms。
+    // store.sources 已经按 allowsSource 过滤过，直接拿它的 id 集合做 O(1) 判定。
+    final allowedSources = <String>{
+      for (final site in widget.store.sources) site.id,
+    };
+    final result = PerfMark.wrap(
+      'visible',
+      () => sortCatalog(
+        items.map(_withStageIntro).where((drama) {
+          if (!allowedSources.contains(drama.source)) return false;
+          if (localCategory != null &&
+              categoryName(drama.category) != localCategory) {
+            return false;
+          }
+          if (hideVip && drama.source == 'huangdou' && drama.vip) {
+            return false;
+          }
+          return onlineSearch ||
+              query.isEmpty ||
+              matchesDramaQuery(drama, query);
+        }),
+        view,
+      ),
+    );
+    _visibleSig = sig;
+    _visibleMemo = result;
+    return result;
+  }
+
+  /// 把舞台拉到的简介补回列表（`_load` 整体换列表后 Go 缓存里的
+  /// description 还是空，不补的话刷新一次又变「暂无简介」）。
+  Drama _withStageIntro(Drama drama) {
+    // 先查缓存：绝大多数剧不在缓存里，直接返回。原来是每条都先做
+    // description.trim()（7000+ 条、每条分配新字符串），_visible 一次重算
+    // 45–70ms 主要就花在这里。
+    final intro = _stageIntroCache[drama.id];
+    if (intro == null || intro.isEmpty) return drama;
+    if (drama.description.trim().isNotEmpty) return drama;
+    return Drama(
+      id: drama.id,
+      source: drama.source,
+      sourceId: drama.sourceId,
+      title: drama.title,
+      description: intro,
+      cover: drama.cover,
+      episodes: drama.episodes,
+      category: drama.category,
+      vip: drama.vipStatus,
+      heat: drama.heat,
+      views: drama.views,
+      onlineDate: drama.onlineDate,
+      tags: drama.tags,
+      releaseStatus: drama.releaseStatus,
     );
   }
 

@@ -4,7 +4,24 @@ extension Aggview2 on _AggregatedHomeViewState {
   Widget _body(ThemeData theme) {
     // 有缓存卡就直接铺出来，加载指示放顶部细条，不再整屏转圈。
     if (_loading && _items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      // 首屏等各站源返回时铺骨架屏。聚合要跑几十个源、耗时以分钟计，
+      // 整屏转圈会让用户以为卡死；骨架屏至少先把版式立起来。
+      //
+      // 外面套一层可滚动壳：骨架本身是 NeverScrollableScrollPhysics，
+      // 直接返回的话外层 RefreshIndicator 收不到下拉通知，加载态下
+      // 就彻底没法重新拉取了。SizedBox 高度取视口高度，让壳正好一屏。
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final pad = constraints.maxWidth >= 900 ? 24.0 : 14.0;
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              height: constraints.maxHeight,
+              child: DramaGridSkeleton(padding: pad),
+            ),
+          );
+        },
+      );
     }
     if (_error.isNotEmpty && _items.isEmpty) {
       return ListView(
@@ -81,10 +98,12 @@ extension Aggview2 on _AggregatedHomeViewState {
                   padding: EdgeInsets.fromLTRB(padding, 6, padding, 0),
                   child: Row(
                     children: [
-                      const SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                      const RepaintBoundary(
+                        child: SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Text(

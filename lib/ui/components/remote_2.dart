@@ -187,10 +187,21 @@ class _RemoteGridState extends State<RemoteGrid> {
               mainAxisSpacing: widget.spacing,
             ),
             delegate: SliverChildBuilderDelegate(
-              (context, index) =>
-                  widget.itemBuilder(context, index, _node(index), () {
-                    _focused = widget.itemKeys[index];
-                  }),
+              // 外包 KeyedSubtree，用 itemKeys[index] 强制给每个格子一个稳定 key。
+              //
+              // itemKeys 本来就是「这一格代表哪个实体」的唯一标识（FocusNode 的
+              // map 也用它做键），拿它当 key 是现成的。加这一层之后，调用方
+              // 漏传 key 也不会退化成按位置复用——这个组件的 5 个调用点目前
+              // 都自觉传了，但没有编译期保证，漏一个就静默出错。
+              //
+              // 代价：多一层 Element。KeyedSubtree 的 build 直接返回 child，
+              // 是 Flutter 里最轻的包装，100 个格子可忽略。
+              (context, index) => KeyedSubtree(
+                key: ValueKey(widget.itemKeys[index]),
+                child: widget.itemBuilder(context, index, _node(index), () {
+                  _focused = widget.itemKeys[index];
+                }),
+              ),
               childCount: widget.itemKeys.length,
             ),
           ),

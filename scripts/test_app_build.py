@@ -105,5 +105,29 @@ class AppBuildTests(unittest.TestCase):
                 self.assertNotIn('buildAllSources', BuildVariant().linker_flags)
 
 
+    def test_android_builds_both_phone_abis_by_default(self):
+        """默认出包必须覆盖 64 位与 32 位手机，且不产模拟器包。"""
+        root = Path(__file__).resolve().parent
+        script = root / 'build_android.py'
+        with mock.patch.object(sys, 'argv', [str(script)]), \
+                mock.patch.dict(os.environ, {'PATH': '/tools'}, clear=True), \
+                mock.patch('shutil.which', return_value='/tools/flutter'), \
+                mock.patch('subprocess.run') as run:
+            runpy.run_path(str(script), run_name='__main__')
+        calls = [call.args[0] for call in run.call_args_list]
+        native = next(call for call in calls if any(str(arg).endswith('build_native.py') for arg in call))
+        abis = [native[index + 1] for index, arg in enumerate(native) if arg == '--abi']
+        self.assertEqual(abis, ['arm64-v8a', 'armeabi-v7a'])
+        flutter = next(call for call in calls if 'build' in call)
+        platform = flutter[flutter.index('--target-platform') + 1]
+        self.assertEqual(platform, 'android-arm64,android-arm')
+        self.assertNotIn('x86_64', platform)
+
+    def test_release_packaging_defaults_match_phone_abis(self):
+        """打包脚本的默认 ABI 必须与构建脚本一致，否则手动跑会缺包退出。"""
+        source = (Path(__file__).resolve().parent / 'package_release.py').read_text(encoding='utf-8')
+        self.assertIn("options.abi or ['arm64-v8a', 'armeabi-v7a']", source)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -130,14 +130,25 @@ extension PlayerScreenActions on _PlayerScreenState {
         if (plan.url.isEmpty) {
           throw AppFailure('站源未返回播放地址，请重试', severity: FailureSeverity.retryable);
         }
+        // CENC-AES-CTR 的 MP4：Android Exo 路径不消费 decryptionKey，先用
+        // ffmpeg-kit 的 -decryption_key 预解密到本地缓存再按本地文件播。
+        final playable = await CencMediaCache.prepare(
+          plan,
+          cacheKey:
+              '${widget.detail.drama.id}|${widget.detail.episodes[index].number}|${plan.quality}',
+        );
+        if (_closed || ticket != _generation) {
+          await widget.repository.release(plan.session);
+          return;
+        }
         if (_television) await _player.applyTelevisionProfile();
-        await _player.applyNetworkOptions(plan);
-        _plan = plan;
+        await _player.applyNetworkOptions(playable);
+        _plan = playable;
         installed = true;
         _acceptErrors = true;
-        DiaryService.add('[Play] 调用 _player.open: url=${plan.url}, headers=${plan.headers.keys.toList()}');
+        DiaryService.add('[Play] 调用 _player.open: url=${playable.url}, headers=${playable.headers.keys.toList()}');
         await _player.load(
-          plan,
+          playable,
           start: position > 0
               ? Duration(milliseconds: (position * 1000).round())
               : Duration.zero,

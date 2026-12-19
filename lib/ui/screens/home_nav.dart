@@ -74,6 +74,7 @@ extension HomeNav on _HomeScreenState {
                 itemBuilder: (context, index) {
                   final group = groups[index];
                   return ListTile(
+                    key: ValueKey('nav-group-${group.id}'),
                     title: Text(group.name),
                     trailing: group.id == _group.id
                         ? Icon(
@@ -208,42 +209,6 @@ extension HomeNav on _HomeScreenState {
     await _loadCategories();
     if (mounted && (!_onlineSearch || _feedState.submittedQuery.isEmpty)) {
       await _load(useCache: true);
-    }
-  }
-
-  Future<void> _chooseDisplayMode() async {
-    final selection = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('界面模式'),
-        children: [
-          RadioGroup<String>(
-            groupValue: widget.store.displayMode,
-            onChanged: (value) => Navigator.pop(context, value),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final mode in const {
-                  'auto': '自动识别设备',
-                  'television': '电视 / 遥控器',
-                  'standard': '手机 / 电脑',
-                }.entries)
-                  RadioListTile<String>(
-                    value: mode.key,
-                    autofocus: mode.key == widget.store.displayMode,
-                    title: Text(mode.value),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-    if (selection != null && mounted) {
-      await saveUserChange(
-        context,
-        () => widget.store.setDisplayMode(selection),
-      );
     }
   }
 

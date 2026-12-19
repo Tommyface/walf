@@ -64,6 +64,14 @@ abstract class AppRepository
   }) async => throw AppFailure('当前环境不支持弹幕', severity: FailureSeverity.blocking);
   Future<void> cancelCatalog() async {}
 
+  /// 清掉某一站源的详情缓存（内存 + 磁盘）。没有缓存的实现返回 0。
+  Future<int> clearDetailCache(String source) async => 0;
+
+  /// 清空全部详情缓存（多站源同步之后 / 设置页手动清）。
+  ///
+  /// 返回被清掉的条数，界面用它给一句准确的反馈。
+  Future<int> clearDetailCacheAll() async => 0;
+
   Future<void> cancelAggregate() async {}
   Future<void> warmCatalogs(List<String> sources) async {}
   Future<void> cancelSuggestions() async {}
@@ -213,6 +221,7 @@ abstract class AppRepository
   Future<bool> syncCatalogSnapshot(List<String> sources) async =>
       throw AppFailure('当前环境不支持剧集快照', severity: FailureSeverity.blocking);
   Future<List<SourceModule>> modules() async => const [];
+  Future<String> rawModuleList() async => 'unsupported';
   Future<SourceModule> installModule(String path) async =>
       throw AppFailure('当前环境不支持站源模块', severity: FailureSeverity.blocking);
   Future<SourceModule> installFromRegistry(

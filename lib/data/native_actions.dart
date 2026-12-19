@@ -20,6 +20,7 @@ mixin NativeActions {
   void downloadPermission();
   int get playbackSequence;
   set playbackSequence(int value);
+  DetailCache get detailCache;
 
   Future<void> initialize() async {
     final directory = await getApplicationSupportDirectory();
@@ -55,8 +56,8 @@ mixin NativeActions {
     String query = '',
     String category = '',
     bool force = false,
-  }) async => CatalogPage.fromJson(
-    await bridgeRead(
+  }) async {
+    final raw = await bridgeRead(
       'catalog-$source',
       BridgePayload.catalog(
         source,
@@ -65,8 +66,9 @@ mixin NativeActions {
         category: category,
         force: force,
       ),
-    ),
-  );
+    );
+    return PerfMark.wrap('page', () => CatalogPage.fromJson(raw));
+  }
 
   Future<CatalogPage> cached(String source, {String category = ''}) async =>
       CatalogPage.fromJson(
@@ -115,9 +117,51 @@ mixin NativeActions {
     return converted;
   }
 
-  Future<DramaDetail> detail(Drama drama) async => DramaDetail.fromJson(
-    await bridgeCall(BridgePayload.detail(drama.toJson())),
-  );
+  Future<DramaDetail> detail(Drama drama) async {
+    // 详情三级兜底，目标是把「打开详情要等」降到接近无感：
+    //   1. 内存缓存（10 分钟）：同一会话内反复进出 0 请求。
+    //   2. 磁盘缓存（6 小时）：冷启动 / 切源回来立刻有内容。
+    //   3. 网络：真正去站源抓取，结果回写上面两层。
+    // 存的是原生原始响应，不是 DramaDetail：Episode 内部持有 raw，
+    // 播放时要把 episode.raw 原样回传给原生侧定位分集，结构化会丢字段。
+    final key = DetailCache.keyOf(drama);
+    final cached = await detailCache.read(key);
+    if (cached != null) {
+      switch (detailCache.freshnessOf(cached)) {
+        case DetailFreshness.hot:
+          // 10 分钟内：直接返回，零请求。
+          return cached.detail;
+        case DetailFreshness.warm:
+          // 10 分钟 ~ 6 小时：旧数据秒开，同时后台静默刷新。
+          unawaited(_refreshDetail(key, drama));
+          return cached.detail;
+        case DetailFreshness.cold:
+          // 超过 6 小时：走网络；失败时下面 catch 会拿它兼底。
+          break;
+      }
+    }
+    try {
+      final raw = await bridgeCall(BridgePayload.detail(drama.toJson()));
+      detailCache.store(key, raw);
+      return DramaDetail.fromJson(raw);
+    } catch (error) {
+      // 网络失败时，磁盘里哪怕过期也比直接报错强（静默降级）。
+      if (cached != null) return cached.detail;
+      rethrow;
+    }
+  }
+
+  /// 磁盘命中后的后台静默刷新：先把旧数据交给 UI，同时抓一份新的覆盖缓存。
+  ///
+  /// 失败完全静默 —— 用户手里已经有可用的旧数据，报错只会制造噪音。
+  Future<void> _refreshDetail(String key, Drama drama) async {
+    try {
+      final raw = await bridgeCall(BridgePayload.detail(drama.toJson()));
+      detailCache.store(key, raw);
+    } catch (_) {
+      // 静默：磁盘里那份还能用，下次进入再试。
+    }
+  }
 
   Future<Map<String, dynamic>> crossSource(
     Drama drama, {
@@ -237,6 +281,23 @@ mixin NativeActions {
       for (final item in items)
         SourceModule.fromJson(Map<String, dynamic>.from(item as Map)),
     ];
+  }
+
+  /// 诊断用：返回模块清单原始 JSON 的首条与键名，定位 installed 解析失败。
+  Future<String> rawModuleList() async {
+    try {
+      final data = await bridgeCall(BridgePayload.moduleList());
+      final items = data['items'] as List? ?? const [];
+      if (items.isEmpty) return 'items空';
+      final first = items.first;
+      if (first is Map) {
+        return 'keys=${first.keys.toList()} installed=${first['installed']} '
+            'id=${first['id']} raw=${jsonEncode(first).substring(0, first.toString().length.clamp(0, 300))}';
+      }
+      return 'type=${first.runtimeType}';
+    } catch (error) {
+      return 'err=$error';
+    }
   }
 
   Future<SourceModule> installModule(String path) async {

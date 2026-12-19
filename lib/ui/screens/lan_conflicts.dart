@@ -47,6 +47,8 @@ class _LanConflicts extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final record = records[index];
                       return Card(
+                        // LanRecord.id 就是 drama.id。
+                        key: ValueKey('lan-conflict-${record.id}'),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(

@@ -299,6 +299,9 @@ class ModulesView implements ModulesGateway {
   Future<List<SourceModule>> modules() => _base.modules();
 
   @override
+  Future<String> rawModuleList() => _base.rawModuleList();
+
+  @override
   Future<SourceModule> installModule(String path) => _base.installModule(path);
 
   @override

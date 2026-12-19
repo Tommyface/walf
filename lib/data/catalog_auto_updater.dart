@@ -8,8 +8,8 @@ import '../repository/app_repository.dart';
 
 /// 剧库自适应自动更新器。
 ///
-/// 策略（用户 2026-10-18 调整）：
-/// - 打开 App 后**不立刻更新**，先延迟 2 分钟，避免一进首页就占网络；
+/// 策略：
+/// - 进 App 后等首屏缓存渲染完（约 5 秒）就在后台增量更新，不占首屏时间；
 /// - 默认每 **2 小时**静默更新一次所有已开放站源；
 /// - 如果这一轮没有拉到任何新剧，则下次间隔延长到 **6 小时**；
 /// - 6 小时后如果拉到了新剧，恢复为 **2 小时**；
@@ -30,8 +30,8 @@ class CatalogAutoUpdater extends ChangeNotifier {
   /// 降级间隔：6 小时（连续拉不到新剧时）。
   static const Duration idleInterval = Duration(hours: 6);
 
-  /// 首次运行延迟：打开 App 后先让用户正常使用，2 分钟后再在后台更新。
-  static const Duration firstRunDelay = Duration(minutes: 2);
+  /// 首次运行延迟：等首屏本地海报墙渲染完（约 5 秒）再开始后台增量更新。
+  static const Duration firstRunDelay = Duration(seconds: 5);
 
   /// 单轮最长等待时间（站源任务自身 3 分钟超时，留足余量）。
   static const Duration _roundTimeout = Duration(minutes: 12);

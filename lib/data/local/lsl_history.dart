@@ -172,104 +172,106 @@ extension LocalStoreHistory on LocalStore {
     return _queue(() async {
       if (locked || epoch != _epoch) return;
       final changes = <String, Object>{};
-      final favorites = Map.of(_favorites);
-      final history = Map.of(_history);
-      final states = Map.of(_followStates);
-      final seriesCandidates = Map.of(_seriesCandidates);
-      for (final drama in updates) {
-        if (!allowsSource(drama.source)) continue;
-        if (cacheSeriesCandidates && drama.source == SourceSite.hongguo.id) {
-          seriesCandidates[drama.id] = (seriesCandidates[drama.id] ?? drama)
-              .merge(drama);
+      PerfMark.wrap('refresh', () {
+        final favorites = Map.of(_favorites);
+        final history = Map.of(_history);
+        final states = Map.of(_followStates);
+        final seriesCandidates = Map.of(_seriesCandidates);
+        for (final drama in updates) {
+          if (!allowsSource(drama.source)) continue;
+          if (cacheSeriesCandidates && drama.source == SourceSite.hongguo.id) {
+            seriesCandidates[drama.id] = (seriesCandidates[drama.id] ?? drama)
+                .merge(drama);
+          }
+          final favorite = favorites[drama.id];
+          if (favorite != null) {
+            favorites[drama.id] = favorite.merge(drama);
+            states[drama.id] = states[drama.id]!.observe(favorites[drama.id]!);
+          }
+          final watched = history[drama.id];
+          if (watched != null) {
+            history[drama.id] = WatchEntry(
+              drama: watched.drama.merge(drama),
+              episode: watched.episode,
+              position: watched.position,
+              duration: watched.duration,
+              updatedAt: watched.updatedAt,
+            );
+          }
         }
-        final favorite = favorites[drama.id];
-        if (favorite != null) {
-          favorites[drama.id] = favorite.merge(drama);
-          states[drama.id] = states[drama.id]!.observe(favorites[drama.id]!);
+        final candidates = <String, Drama>{
+          for (final entry in history.values) entry.drama.id: entry.drama,
+          ...favorites,
+          for (final drama in updates)
+            if (allowsSource(drama.source)) drama.id: drama,
+        };
+        for (final state in states.values) {
+          for (final notice in state.seriesSeasons.values) {
+            candidates.putIfAbsent(
+              notice.id,
+              () => Drama(
+                id: notice.id,
+                source: SourceSite.hongguo.id,
+                sourceId: notice.id.substring(SourceSite.hongguo.id.length + 1),
+                title: notice.title,
+              ),
+            );
+          }
         }
-        final watched = history[drama.id];
-        if (watched != null) {
-          history[drama.id] = WatchEntry(
-            drama: watched.drama.merge(drama),
-            episode: watched.episode,
-            position: watched.position,
-            duration: watched.duration,
-            updatedAt: watched.updatedAt,
+        final favoriteIds = favorites.keys.toSet();
+        for (final favorite in favorites.values) {
+          if (favorite.source != SourceSite.hongguo.id ||
+              states[favorite.id] == null) {
+            continue;
+          }
+          states[favorite.id] = observeHongguoSeriesSeasons(
+            anchor: favorite,
+            state: states[favorite.id]!,
+            candidates: candidates.values,
+            favoriteIds: favoriteIds,
           );
         }
-      }
-      final candidates = <String, Drama>{
-        for (final entry in history.values) entry.drama.id: entry.drama,
-        ...favorites,
-        for (final drama in updates)
-          if (allowsSource(drama.source)) drama.id: drama,
-      };
-      for (final state in states.values) {
-        for (final notice in state.seriesSeasons.values) {
-          candidates.putIfAbsent(
-            notice.id,
-            () => Drama(
-              id: notice.id,
-              source: SourceSite.hongguo.id,
-              sourceId: notice.id.substring(SourceSite.hongguo.id.length + 1),
-              title: notice.title,
-            ),
-          );
-        }
-      }
-      final favoriteIds = favorites.keys.toSet();
-      for (final favorite in favorites.values) {
-        if (favorite.source != SourceSite.hongguo.id ||
-            states[favorite.id] == null) {
-          continue;
-        }
-        states[favorite.id] = observeHongguoSeriesSeasons(
-          anchor: favorite,
-          state: states[favorite.id]!,
-          candidates: candidates.values,
-          favoriteIds: favoriteIds,
+        final favoriteJson = jsonEncode(
+          favorites.values.map((entry) => entry.toJson()).toList(),
         );
-      }
-      final favoriteJson = jsonEncode(
-        favorites.values.map((entry) => entry.toJson()).toList(),
-      );
-      final historyJson = jsonEncode(
-        history.values.map((entry) => entry.toJson()).toList(),
-      );
-      final statesJson = _encodeFollowStates(states);
-      final seriesCandidateJson = cacheSeriesCandidates
-          ? jsonEncode(
-              (seriesCandidates.values.toList()
-                    ..sort((a, b) => a.id.compareTo(b.id)))
-                  .take(2000)
-                  .map((entry) => entry.toJson())
-                  .toList(),
-            )
-          : null;
-      if (favoriteJson !=
-          jsonEncode(
-            _favorites.values.map((entry) => entry.toJson()).toList(),
-          )) {
-        changes[_key('favorites')] = favoriteJson;
-      }
-      if (historyJson !=
-          jsonEncode(_history.values.map((entry) => entry.toJson()).toList())) {
-        changes[_key('history')] = historyJson;
-      }
-      if (statesJson != _encodeFollowStates(_followStates)) {
-        changes[_key('followStates')] = statesJson;
-      }
-      if (seriesCandidateJson != null &&
-          seriesCandidateJson !=
-              jsonEncode(
-                (_seriesCandidates.values.toList()
+        final historyJson = jsonEncode(
+          history.values.map((entry) => entry.toJson()).toList(),
+        );
+        final statesJson = _encodeFollowStates(states);
+        final seriesCandidateJson = cacheSeriesCandidates
+            ? jsonEncode(
+                (seriesCandidates.values.toList()
                       ..sort((a, b) => a.id.compareTo(b.id)))
                     .take(2000)
                     .map((entry) => entry.toJson())
                     .toList(),
-              )) {
-        changes[_key('seriesCandidates')] = seriesCandidateJson;
-      }
+              )
+            : null;
+        if (favoriteJson !=
+            jsonEncode(
+              _favorites.values.map((entry) => entry.toJson()).toList(),
+            )) {
+          changes[_key('favorites')] = favoriteJson;
+        }
+        if (historyJson !=
+            jsonEncode(_history.values.map((entry) => entry.toJson()).toList())) {
+          changes[_key('history')] = historyJson;
+        }
+        if (statesJson != _encodeFollowStates(_followStates)) {
+          changes[_key('followStates')] = statesJson;
+        }
+        if (seriesCandidateJson != null &&
+            seriesCandidateJson !=
+                jsonEncode(
+                  (_seriesCandidates.values.toList()
+                        ..sort((a, b) => a.id.compareTo(b.id)))
+                      .take(2000)
+                      .map((entry) => entry.toJson())
+                      .toList(),
+                )) {
+          changes[_key('seriesCandidates')] = seriesCandidateJson;
+        }
+      });
       if (changes.isEmpty) return;
       await _commit(changes);
       _loadLibrary();

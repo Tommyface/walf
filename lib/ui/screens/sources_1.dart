@@ -71,6 +71,31 @@ extension Sources1 on _SourcesScreenState {
     }
   }
 
+  /// 清掉某一站源的详情缓存（内存 + 磁盘）。
+  ///
+  /// 详情有 10 分钟热 / 6 小时冷的分档：站源改了剧集或分集结构后，
+  /// 旧缓存会继续吐旧数据，得给用户一个手动清的入口。
+  Future<void> _clearDetailCache(SourceSite source) async {
+    try {
+      final removed = await widget.repository.clearDetailCache(source.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            removed > 0
+                ? '已清除「${source.name}」的 $removed 条详情缓存'
+                : '「${source.name}」没有可清的详情缓存',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('清除详情缓存失败：$error')),
+      );
+    }
+  }
+
   Future<void> _refresh() async {
     if (_polling) return;
     _polling = true;

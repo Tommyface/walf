@@ -43,6 +43,7 @@ class _CachedCoverImageState extends State<CachedCoverImage> {
         oldWidget.drama.source != widget.drama.source) {
       _coverFailed = _retryOnFailure = false;
       _failedPath = null;
+      _coverGranted = false;
       _coverRevision = widget.repository.catalogUpdates.coverRevision(
         widget.drama.id,
       );
@@ -124,22 +125,44 @@ class _CachedCoverImageState extends State<CachedCoverImage> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<String>(
-    future: _file,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
+  Widget build(BuildContext context) => PerfMark.wrap(
+    'coverb',
+    () {
+      // 新挂载的封面先排队，每帧最多放行 CoverGate.perFrame 个，
+      // 避免一页 20 张同时解纹理上传打爆 raster。
+      if (!_coverGranted) {
+        CoverGate.schedule(_grantCover);
         return widget.placeholder;
       }
-      if (snapshot.hasError || !snapshot.hasData) {
-        return _failed(null, snapshot.error);
-      }
-      return Image.file(
-        File(snapshot.data!),
-        fit: BoxFit.cover,
-        cacheWidth: widget.cacheWidth ?? 440,
-        excludeFromSemantics: true,
-        errorBuilder: (_, error, stack) => _failed(snapshot.data),
+      return FutureBuilder<String>(
+        future: _file,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return widget.placeholder;
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return _failed(null, snapshot.error);
+          }
+          return Image.file(
+            File(snapshot.data!),
+            fit: BoxFit.cover,
+            cacheWidth: widget.cacheWidth ?? 440,
+            // `medium` 会为每张纹理生成 mipmap 链：新一页 20 张封面同时上传时
+            // 全落在 raster 线程，实测单帧 raster 96.7ms。`low` 双线性采样足够，
+            // 不上 mipmap；卡片宽度固定不缩放，观感无差。
+            filterQuality: FilterQuality.low,
+            excludeFromSemantics: true,
+            errorBuilder: (_, error, stack) => _failed(snapshot.data),
+          );
+        },
       );
     },
   );
+
+  bool _coverGranted = false;
+
+  void _grantCover() {
+    if (!mounted || _coverGranted) return;
+    setState(() => _coverGranted = true);
+  }
 }

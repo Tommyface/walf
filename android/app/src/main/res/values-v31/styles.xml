@@ -1,0 +1,8 @@
+<resources>
+    <!-- Android 12+ 系统启动画面：只给深底，动效在 Flutter 首帧接手。 -->
+    <style name="LaunchTheme" parent="AppSystemBarTheme">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">#0B0E13</item>
+    </style>
+    <style name="NormalTheme" parent="AppSystemBarTheme" />
+</resources>

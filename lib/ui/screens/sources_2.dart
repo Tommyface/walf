@@ -103,6 +103,10 @@ extension Sources2 on _SourcesScreenState {
                       _setTag(source, operation == 'tagAdult' ? 'adult' : '');
                       return;
                     }
+                    if (operation == 'clearDetailCache') {
+                      unawaited(_clearDetailCache(source));
+                      return;
+                    }
                     _run(source, operation);
                   },
                   itemBuilder: (_) => [
@@ -131,6 +135,10 @@ extension Sources2 on _SourcesScreenState {
                     const PopupMenuItem(
                       value: 'checkCatalog',
                       child: Text('仅检测目录'),
+                    ),
+                    const PopupMenuItem(
+                      value: 'clearDetailCache',
+                      child: Text('清除详情缓存'),
                     ),
                   ],
                 ),

@@ -10,6 +10,9 @@ abstract interface class ModulesGateway {
 
   Future<List<SourceModule>> modules();
 
+  /// 诊断用：模块清单原始 JSON 摘要。
+  Future<String> rawModuleList();
+
   Future<SourceModule> installModule(String path);
 
   Future<SourceModule> installFromRegistry(

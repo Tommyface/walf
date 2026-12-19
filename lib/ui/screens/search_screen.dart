@@ -163,6 +163,9 @@ class _SearchScreenState extends State<SearchScreen> {
             itemBuilder: (context, index) {
               final drama = widget.results[index];
               return ListTile(
+                // 换关键词时整批结果换掉，不给 key 会让水波纹/焦点
+                // 跳到别的条目上。
+                key: ValueKey('search-result-${drama.id}'),
                 leading: Container(
                   width: 52,
                   height: 38,

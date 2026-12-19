@@ -166,7 +166,8 @@ void main() {
     (const Size(390, 844), 1.0, false),
     (const Size(320, 844), 2.0, false),
     (const Size(1280, 800), 1.0, false),
-    (const Size(960, 540), 1.0, true),
+    // 电视布局（960x540 + television=true）随电视模式一并移除：
+    // kTelevisionSupported 为 false 时 tv-nav-* 不再渲染，该行只会白跑。
   ]) {
     testWidgets('posters align across catalog and saved pages at $layout', (
       tester,

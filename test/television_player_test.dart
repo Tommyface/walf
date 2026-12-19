@@ -3,6 +3,7 @@ import 'package:weft/data/player/weft_player.dart';
 import 'package:weft/data/local/local_store.dart';
 import 'package:weft/domain/models.dart';
 import 'package:weft/ui/screens/player_screen.dart';
+import 'package:weft/ui/components/app_layout.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +101,7 @@ void main() {
 
   testWidgets(
     'TV remote pauses, seeks when hidden, seeks on the timeline and returns from fullscreen',
+    skip: !kTelevisionSupported,
     (tester) async {
       final repository = RouteRepository();
       final player = ScriptedPlayer();
@@ -133,6 +135,7 @@ void main() {
 
   testWidgets(
     'TV selection restores the current episode and panels keep focus during playback',
+    skip: !kTelevisionSupported,
     (tester) async {
       final repository = RouteRepository();
       final player = ScriptedPlayer();
@@ -188,6 +191,7 @@ void main() {
 
   testWidgets(
     'TV playback error puts remote focus on retry and restores controls after retry',
+    skip: !kTelevisionSupported,
     (tester) async {
       final repository = RouteRepository()..broken = true;
       final player = ScriptedPlayer();

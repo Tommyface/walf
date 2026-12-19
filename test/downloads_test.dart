@@ -9,6 +9,7 @@ import 'package:weft/data/local/local_store.dart';
 import 'package:weft/domain/models.dart';
 import 'package:weft/data/playback_loader.dart';
 import 'package:weft/ui/screens/player_screen.dart';
+import 'package:weft/ui/components/app_layout.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -499,6 +500,7 @@ void main() {
 
   testWidgets(
     'TV download navigation and long queue remain usable with only the remote',
+    skip: !kTelevisionSupported,
     (tester) async {
       size(tester, const Size(960, 540));
       final repository = DownloadRepository();

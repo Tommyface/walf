@@ -116,72 +116,77 @@ class _DanmakuOverlayState extends State<DanmakuOverlay> {
               Shadow(color: Colors.black, blurRadius: 3, offset: Offset(1, 1)),
             ],
           );
-          return Center(
-            child: SizedBox(
-              width: width,
-              height: height,
-              child: ClipRect(
-                child: AnimatedBuilder(
-                  animation: widget.controller,
-                  builder: (context, _) {
-                    final controller = widget.controller;
-                    if (!controller.visible || rows == 0) {
-                      return const SizedBox.shrink();
-                    }
-                    final layout = (
-                      controller,
-                      controller.dataRevision,
-                      width,
-                      rows,
-                      fontSize,
-                      scaler,
-                    );
-                    if (_layout != layout) {
-                      _layout = layout;
-                      _schedule = planDanmaku(
-                        controller.items,
-                        width: width,
-                        rows: rows,
-                        measure: (text) {
-                          final painter = TextPainter(
-                            text: TextSpan(text: text, style: style),
-                            textDirection: TextDirection.ltr,
-                            textScaler: scaler,
-                            maxLines: 1,
-                          )..layout();
-                          final measured = painter.width;
-                          painter.dispose();
-                          return measured;
-                        },
+          // 整层包 RepaintBoundary：弹幕每帧都在动。真果只在单条 Text 上包
+          // （10 条弹幕 = 10 个图层），包外层更省——一帧只重绘这一块矩形，
+          // 视频画面与控件完全不受影响。
+          return RepaintBoundary(
+            child: Center(
+              child: SizedBox(
+                width: width,
+                height: height,
+                child: ClipRect(
+                  child: AnimatedBuilder(
+                    animation: widget.controller,
+                    builder: (context, _) {
+                      final controller = widget.controller;
+                      if (!controller.visible || rows == 0) {
+                        return const SizedBox.shrink();
+                      }
+                      final layout = (
+                        controller,
+                        controller.dataRevision,
+                        width,
+                        rows,
+                        fontSize,
+                        scaler,
                       );
-                    }
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        for (final flight in _schedule)
-                          if (controller.positionMs >= flight.item.timeMs &&
-                              controller.positionMs <
-                                  flight.item.timeMs + danmakuLifetimeMs)
-                            Positioned(
-                              key: ValueKey('danmaku-item-${flight.item.id}'),
-                              left: 0,
-                              top: 8 + flight.lane * rowHeight,
-                              width: flight.width,
-                              height: rowHeight,
-                              child: _DanmakuMotion(
-                                flight: flight,
-                                width: width,
-                                positionMs: controller.positionMs,
-                                moving: controller.moving,
-                                rate: controller.rate,
-                                revision: controller.motionRevision,
-                                style: style,
-                                scaler: scaler,
+                      if (_layout != layout) {
+                        _layout = layout;
+                        _schedule = planDanmaku(
+                          controller.items,
+                          width: width,
+                          rows: rows,
+                          measure: (text) {
+                            final painter = TextPainter(
+                              text: TextSpan(text: text, style: style),
+                              textDirection: TextDirection.ltr,
+                              textScaler: scaler,
+                              maxLines: 1,
+                            )..layout();
+                            final measured = painter.width;
+                            painter.dispose();
+                            return measured;
+                          },
+                        );
+                      }
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (final flight in _schedule)
+                            if (controller.positionMs >= flight.item.timeMs &&
+                                controller.positionMs <
+                                    flight.item.timeMs + danmakuLifetimeMs)
+                              Positioned(
+                                key: ValueKey('danmaku-item-${flight.item.id}'),
+                                left: 0,
+                                top: 8 + flight.lane * rowHeight,
+                                width: flight.width,
+                                height: rowHeight,
+                                child: _DanmakuMotion(
+                                  flight: flight,
+                                  width: width,
+                                  positionMs: controller.positionMs,
+                                  moving: controller.moving,
+                                  rate: controller.rate,
+                                  revision: controller.motionRevision,
+                                  style: style,
+                                  scaler: scaler,
+                                ),
                               ),
-                            ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

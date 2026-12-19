@@ -12,12 +12,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import './data/core_bridge.dart';
+import './data/frame_timing_log.dart';
 import './domain/custom_source.dart';
 import './domain/models.dart';
 import './domain/repository_factory.dart';
 import './ui/components/app_layout.dart';
 import './ui/components/app_orientation.dart';
+import './ui/components/splash_screen.dart';
 import './ui/theme/app_theme.dart';
+import './ui/theme/weft_tokens.dart';
 import './ui/screens/home_screen.dart';
 import './data/local/local_store.dart';
 import './ui/screens/profiles_screen.dart';
@@ -32,6 +35,16 @@ import './repository/app_repository.dart';
 
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 封面缓存：默认 100MB / 1000 张。fling 新页 20 张封面、单张 ≈0.5MB，
+  // 滑回去要重解码重新上传纹理（raster 80–91ms 尖刺）。放大到 384MB / 4000 张。
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 384 << 20;
+  PaintingBinding.instance.imageCache.maximumSize = 4000;
+  // release 下把慢帧（build/raster 耗时）写到 files/logs/frames.log。
+  // 细粒度埋点（PerfMark）默认关闭，`files/perfdiag` 存在才打开。
+  PerfMark.probe();
+  FrameTimingLog.install();
+  // 玻璃 A/B：`files/noblur` 存在时全局不建 BackdropFilter（验 raster 成本用）。
+  GlassTuning.probe();
   // 首帧不再阻塞等待设备探测：detect 走 MethodChannel（最坏 2 秒超时），
   // 而它返回的 television/version 并非首帧必需——_initialize 里的
   // _refreshDevice 会再探一次并 setState 补齐真实值（见 _refreshDevice）。
@@ -143,6 +156,11 @@ class _AppBootstrapState extends State<AppBootstrap>
     setState(() {
       error = null;
     });
+    // 启动分段计时：把 111ms 无归属帧对到初始化各阶段上。
+    final bootWatch = Stopwatch()..start();
+    void bootMark(String tag) {
+      DiaryService.add('[启动耗时] $tag=${bootWatch.elapsedMilliseconds}ms');
+    }
     try {
       // SharedPreferences 读取与设备探测互不依赖（探测只走 MethodChannel、
       // initialize 只用目录路径），串行会白等一轮。改为并行，省掉一段首帧前等待。
@@ -150,8 +168,15 @@ class _AppBootstrapState extends State<AppBootstrap>
         SharedPreferences.getInstance(),
         _refreshDevice(),
       ]);
+      bootMark('prefs+device');
       final preferences = results.first! as SharedPreferences;
       await repository.initialize();
+      bootMark('repository.initialize');
+      // 站源静态表（SourceSite._modules）必须在 store 创建前填满：
+      // HomeScreen 首帧用 store.sources 判空，空就闪「暂无可用站源」。
+      // 放到 setState 之前，首帧 store.sources 就是非空的。
+      await _restoreModules();
+      bootMark('restoreModules');
       if (mounted) {
         setState(() {
           store = LocalStore(preferences);
@@ -163,7 +188,7 @@ class _AppBootstrapState extends State<AppBootstrap>
           final link = LanController(
             repository,
             store!,
-            kind: device.television
+            kind: kTelevisionSupported && device.television
                 ? 'tv'
                 : Platform.isWindows
                 ? 'computer'
@@ -208,11 +233,12 @@ class _AppBootstrapState extends State<AppBootstrap>
           };
         });
       }
-      // 模块与自定义站源必须在首帧渲染前注册完：首页只在 store.sources
-      // 非空时才去拉剧库，注册晚一步就会看到「暂无可用站源」。
+      bootMark('storeReady');
+      // 自定义站源在 store 创建后才能读（依赖 store.customSources）。
       await _restoreCustomSources();
-      await _restoreModules();
+      bootMark('done');
     } catch (failure) {
+      bootMark('failed');
       if (mounted) {
         setState(() {
           error = failure;
@@ -230,10 +256,9 @@ class _AppBootstrapState extends State<AppBootstrap>
     for (var attempt = 1; attempt <= 4; attempt++) {
       try {
         final modules = await repository.modules();
+        final installed = modules.where((module) => module.installed).toList();
         SourceSite.registerModules(
-          modules
-              .where((module) => module.installed)
-              .map(
+          installed.map(
                 (module) => SourceSite(
                   module.id,
                   module.name,
@@ -242,6 +267,28 @@ class _AppBootstrapState extends State<AppBootstrap>
                 ),
               ),
         );
+        // 注册完成后必须通知一次：registerModules 只写静态表，不会触发
+        // 任何重建。首帧可能在 await 期间就已渲染完（那时 _modules 还是空），
+        // 不通知就永久停在「暂无可用站源」。
+        final current = store;
+        if (current != null) {
+          current.notifySourcesChanged();
+        } else if (mounted) {
+          setState(() {});
+        }
+        DiaryService.add(
+          '[站源模块] 清单=${modules.length} 已装=${installed.length} '
+          '注册=${SourceSite.moduleValues.length}',
+        );
+        if (modules.isNotEmpty) {
+          // 诊断用：不进首帧关键路径，后台跑。
+          unawaited(
+            repository.rawModuleList().then(
+              (probe) => DiaryService.add('[站源模块] 原始=$probe'),
+              onError: (Object _) {},
+            ),
+          );
+        }
         return;
       } catch (error) {
         DiaryService.add('[站源模块] 注册失败(第 $attempt 次): $error');
@@ -331,7 +378,11 @@ class DuanjuApp extends StatelessWidget {
       // ignore: deprecated_member_use
       child = MaterialUiCompatibilityBridge(child: child!);
       final mode = store?.displayMode ?? 'auto';
-      final tv = mode == 'television' || mode == 'auto' && television;
+      // 只做手机版时 kTelevisionSupported 为 false，这里恒 false，
+      // 电视主题 / 横屏锁定 / AppLayout.television 全部不生效。
+      final tv =
+          kTelevisionSupported &&
+          (mode == 'television' || mode == 'auto' && television);
       final theme = Theme.of(context);
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: AppTheme.systemBars(theme.brightness),
@@ -364,46 +415,147 @@ class DuanjuApp extends StatelessWidget {
         ),
       );
     },
-    home: store != null
-        ? store!.locked
-              ? ProfilesScreen(store: store!, locked: true)
-              : HomeScreen(
-                  key: ValueKey(
-                    'profile-${store!.profile.id}-${store!.profileEpoch}',
-                  ),
-                  repository: repository,
-                  store: store!,
-                )
-        : Scaffold(
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.play_circle_fill_rounded,
-                      color: Color(0xFFFF765F),
-                      size: 72,
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      bootstrapError ?? '正在打开$appName',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 18),
-                    ),
-                    const SizedBox(height: 24),
-                    if (bootstrapError == null)
-                      const CircularProgressIndicator()
-                    else
-                      FilledButton(
-                        onPressed: onRetry,
-                        child: const Text('重新打开'),
-                      ),
-                  ],
-                ),
+    home: _AppHome(
+      repository: repository,
+      store: store,
+      bootstrapError: bootstrapError,
+      onRetry: onRetry,
+    ),
+  );
+}
+
+/// 首次启动门闩：启动动画（方案 C「轨道横移」）播完才露出首页。
+///
+/// - store 未就绪时动画停在 1000ms 定帧（字标常驻），就绪后走完退场；
+/// - 20 秒仍未就绪 → 超时提示 + 重试。
+class _AppHome extends StatefulWidget {
+  const _AppHome({
+    required this.repository,
+    required this.store,
+    required this.bootstrapError,
+    required this.onRetry,
+  });
+
+  final AppRepository repository;
+  final LocalStore? store;
+  final String? bootstrapError;
+  final VoidCallback? onRetry;
+
+  @override
+  State<_AppHome> createState() => _AppHomeState();
+}
+
+class _AppHomeState extends State<_AppHome> {
+  static const Duration _watchdogLimit = Duration(seconds: 20);
+
+  bool _splashAlive = true;
+  bool _timedOut = false;
+  int _splashEpoch = 0;
+  Timer? _watchdog;
+
+  @override
+  void initState() {
+    super.initState();
+    _watchdog = Timer(_watchdogLimit, _onWatchdog);
+  }
+
+  void _onWatchdog() {
+    if (!mounted || widget.store != null) return;
+    setState(() => _timedOut = true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AppHome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.store != null && _watchdog != null) {
+      _watchdog!.cancel();
+      _watchdog = null;
+    }
+    if (widget.store == null && oldWidget.store != null) {
+      _watchdog?.cancel();
+      _watchdog = Timer(_watchdogLimit, _onWatchdog);
+      _timedOut = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _watchdog?.cancel();
+    super.dispose();
+  }
+
+  void _retry() {
+    setState(() {
+      _timedOut = false;
+      _splashAlive = true;
+      _splashEpoch++;
+    });
+    _watchdog?.cancel();
+    _watchdog = Timer(_watchdogLimit, _onWatchdog);
+    widget.onRetry?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = widget.store;
+    final failed = widget.bootstrapError != null || _timedOut;
+
+    final Widget page;
+    if (store != null && !failed) {
+      page = store.locked
+          ? ProfilesScreen(store: store, locked: true)
+          : HomeScreen(
+              key: ValueKey(
+                'profile-${store.profile.id}-${store.profileEpoch}',
               ),
-            ),
+              repository: widget.repository,
+              store: store,
+            );
+    } else if (failed) {
+      page = _bootstrapErrorPage(
+        widget.bootstrapError ?? '正在打开$appName 超时',
+      );
+    } else {
+      page = const ColoredBox(color: WeftTokens.bg);
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        page,
+        if (_splashAlive && !failed)
+          SplashScreen(
+            key: ValueKey('splash-$_splashEpoch'),
+            reveal: store != null,
+            onFinished: () => setState(() => _splashAlive = false),
           ),
+      ],
+    );
+  }
+
+  Widget _bootstrapErrorPage(String message) => Scaffold(
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.play_circle_fill_rounded,
+              color: Color(0xFFFF765F),
+              size: 72,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _retry, child: const Text('重新打开')),
+          ],
+        ),
+      ),
+    ),
   );
 }

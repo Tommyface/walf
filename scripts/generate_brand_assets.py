@@ -2,12 +2,11 @@ import argparse
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description='从统一图形生成澜影平台资源；需要 Pillow。')
 parser.add_argument('--output', type=Path, default=root)
-parser.add_argument('--font', type=Path, default=Path('/System/Library/Fonts/PingFang.ttc'))
 options = parser.parse_args()
 output = options.output
 icon = Image.new('RGB', (1024, 1024), '#101114')
@@ -27,9 +26,3 @@ for entry in contents['images']:
         save(icon.resize((size, size), Image.Resampling.LANCZOS),
              'ios/Runner/Assets.xcassets/AppIcon.appiconset/' + entry['filename'])
 save(icon.resize((256, 256), Image.Resampling.LANCZOS), 'windows/runner/resources/app_icon.ico')
-font = ImageFont.truetype(str(options.font), 76)
-banner = Image.new('RGB', (640, 360), '#101114')
-banner.paste(icon.resize((180, 180), Image.Resampling.LANCZOS), (44, 90))
-draw = ImageDraw.Draw(banner)
-draw.text((255, 128), '澜影', font=font, fill='white')
-save(banner, 'android/app/src/main/res/drawable-xhdpi/tv_banner_all_sources.png')

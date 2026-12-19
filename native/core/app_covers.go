@@ -96,12 +96,23 @@ type nativeCoverCall struct {
 	err  error
 }
 
+// 海报失败负缓存：同一张海报失败后 5 分钟内不再重复联网、也不再重复写日志。
+// 之前每次滑回卡片都会重新发一次 25s 超时的请求，慢源上把下载槽占满，
+// 并且一次滚动就能往诊断日志里灌几百条 cover_failed。
+const nativeCoverFailureTTL = 5 * time.Minute
+
+type nativeCoverFailure struct {
+	err     error
+	retryAt time.Time
+}
+
 type nativeCoverCache struct {
 	directory   string
 	downloader  *Downloader
 	mu          sync.Mutex
 	entries     map[string]nativeCoverEntry
 	pending     map[string]*nativeCoverCall
+	failures    map[string]nativeCoverFailure
 	slots       chan struct{}
 	repairSlots chan struct{}
 	repairs     map[string]*nativeCoverRepair
@@ -113,7 +124,8 @@ func newNativeCoverCache(directory string, downloader *Downloader) *nativeCoverC
 	cache := &nativeCoverCache{
 		directory: filepath.Join(directory, "covers-v1"), downloader: downloader,
 		entries: map[string]nativeCoverEntry{}, pending: map[string]*nativeCoverCall{},
-		slots: make(chan struct{}, 4), limit: nativeCoverCacheBytes,
+		failures: map[string]nativeCoverFailure{},
+		slots:    make(chan struct{}, 4), limit: nativeCoverCacheBytes,
 		repairSlots: make(chan struct{}, 1), repairs: map[string]*nativeCoverRepair{},
 	}
 	files, _ := os.ReadDir(cache.directory)
@@ -192,12 +204,25 @@ func (cache *nativeCoverCache) loadAddress(ctx context.Context, drama nativeDram
 			cache.size -= entry.size
 		}
 	}
+	if !force {
+		if failure, found := cache.failures[key]; found {
+			if time.Now().Before(failure.retryAt) {
+				cache.mu.Unlock()
+				if fallback != "" {
+					return fallback, nil
+				}
+				return "", failure.err
+			}
+			delete(cache.failures, key)
+		}
+	}
 	call := cache.pending[key]
 	if call == nil {
 		if len(cache.pending) >= 256 {
 			cache.mu.Unlock()
 			return "", errors.New("海报正在加载，请稍后重试")
 		}
+		delete(cache.failures, key)
 		call = &nativeCoverCall{done: make(chan struct{})}
 		cache.pending[key] = call
 		go cache.fetch(key, drama, referer, fallback, call)
@@ -212,7 +237,7 @@ func (cache *nativeCoverCache) loadAddress(ctx context.Context, drama nativeDram
 }
 
 func (cache *nativeCoverCache) fetch(key string, drama nativeDrama, referer, fallback string, call *nativeCoverCall) {
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	var data []byte
 	var err error
@@ -244,6 +269,19 @@ func (cache *nativeCoverCache) fetch(key string, drama nativeDrama, referer, fal
 	}
 	call.err = err
 	delete(cache.pending, key)
+	if err != nil {
+		if len(cache.failures) >= 1024 {
+			now := time.Now()
+			for failedKey, failure := range cache.failures {
+				if !now.Before(failure.retryAt) {
+					delete(cache.failures, failedKey)
+				}
+			}
+		}
+		cache.failures[key] = nativeCoverFailure{err: err, retryAt: time.Now().Add(nativeCoverFailureTTL)}
+	} else {
+		delete(cache.failures, key)
+	}
 	close(call.done)
 	if err != nil {
 		cache.downloader.recordDiagnostic(diagnosticEvent{Event: "cover_failed", Source: drama.Source, DramaID: drama.ID, Message: err.Error()})

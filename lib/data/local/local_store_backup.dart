@@ -133,8 +133,11 @@ extension LocalStoreBackup on LocalStore {
         profiles.map((profile) => profile.toJson()).toList(),
       ),
       'activeProfile': profiles.firstWhere((profile) => profile.admin).id,
-      'displayMode':
-          {'auto', 'television', 'standard'}.contains(data['displayMode'])
+      // 旧备份里可能带 'television'（三档时代）；本包已不支持电视端，
+      // 导入时统一降级为 'standard'，避免还原后界面判定落空。
+      'displayMode': data['displayMode'] == 'television'
+          ? 'standard'
+          : {'auto', 'standard'}.contains(data['displayMode'])
           ? data['displayMode'] as String
           : 'auto',
       'themeMode': data['themeMode'] as String? ?? themeMode,

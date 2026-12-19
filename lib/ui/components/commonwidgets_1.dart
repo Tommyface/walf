@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../data/core_bridge.dart';
 import '../../data/diary_service.dart';
+import '../../data/frame_timing_log.dart';
 import '../../ui/components/app_layout.dart';
 import '../../ui/theme/design_tokens.dart';
 import '../../domain/models.dart';
 import '../../ui/components/remote_widgets.dart';
+import '../../ui/components/cover_gate.dart';
 import '../../repository/app_repository.dart';
 
 part 'commonwidgets_3.dart';
@@ -137,11 +139,9 @@ class DramaCover extends StatelessWidget {
         ),
       ),
     );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
+    final body = Stack(
+      fit: StackFit.expand,
+      children: [
           placeholder,
           if (!imagesDisabled && drama.id.isNotEmpty)
             CachedCoverImage(
@@ -151,10 +151,14 @@ class DramaCover extends StatelessWidget {
               placeholder: placeholder,
               cacheWidth: cacheWidth,
             ),
+          // 底部渐变遮罩与琥珀描边合并为一个 DecoratedBox：
+          // 原来两层叠在每张卡上，每层都要单独分配 Skia 绘制层。
           Positioned.fill(
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
+                  borderRadius:
+                      radius > 0 ? BorderRadius.circular(radius) : null,
                   gradient: LinearGradient(
                     begin: Alignment.center,
                     end: Alignment.bottomCenter,
@@ -163,16 +167,6 @@ class DramaCover extends StatelessWidget {
                       Colors.black.withValues(alpha: .78),
                     ],
                   ),
-                ),
-              ),
-            ),
-          ),
-          // 影院编辑风：每张海报描一圈半透明琥珀金细边，网格整体呈现统一画框感。
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(radius),
                   border: Border.all(
                     color: DramaX.cta.withValues(alpha: .5),
                     width: 1.5,
@@ -191,7 +185,6 @@ class DramaCover extends StatelessWidget {
                   color: DramaX.cta,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  shadows: [Shadow(color: Colors.black87, blurRadius: 3)],
                 ),
               ),
             ),
@@ -215,8 +208,14 @@ class DramaCover extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
+      ],
+    );
+    // radius==0 时不再套 ClipRRect：外层 Material 已做圆角裁剪，
+    // 少一个 Skia saveLayer，滚动时每帧少 N 个离屏图层。
+    if (radius <= 0) return body;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: body,
     );
   }
 }

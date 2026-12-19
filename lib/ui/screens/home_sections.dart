@@ -230,8 +230,12 @@ extension HomeSections on _HomeScreenState {
       controller: controller,
       footer: footer,
       padding: const EdgeInsets.fromLTRB(18, 2, 18, 18),
-      itemBuilder: (_, index, node, onFocus) =>
-          _catalogTile(items[index], focusNode: node, onFocus: onFocus),
+      itemBuilder: (_, index, node, onFocus) => _catalogTile(
+        items[index],
+        key: ValueKey(items[index].id),
+        focusNode: node,
+        onFocus: onFocus,
+      ),
     );
   }
 }

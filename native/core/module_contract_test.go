@@ -63,6 +63,30 @@ func TestExportScannerConditionalSearch(t *testing.T) {
 	}
 }
 
+func TestExportScannerIgnoresBracesInStrings(t *testing.T) {
+	code := []byte(`
+		module.exports = {
+			categories: function() { return []; },
+			catalogPage: function() { return { items: [] }; },
+			detail: function(id) {
+				var re = new RegExp('"vodId":' + id + '[,}]');
+				var hint = '{ 字符串里的括号 }';
+				return { drama: {} };
+			},
+			resolveMedia: function() { return { url: 'x' }; },
+		};
+	`)
+	found := exportedActions(code)
+	for _, action := range []string{"categories", "catalogPage", "detail", "resolveMedia"} {
+		if !found[action] {
+			t.Errorf("字符串里的 } 带偏括号计数，%s 未识别：%v", action, found)
+		}
+	}
+	if err := checkModuleContract("t", code, nil); err != nil {
+		t.Fatalf("字符串含 } 的合法模块应过闸：%v", err)
+	}
+}
+
 func TestExportScannerRejectsMissing(t *testing.T) {
 	code := []byte(`exports.categories = function(){}; exports.detail = function(){};`)
 	if err := checkModuleContract("t", code, nil); err == nil {

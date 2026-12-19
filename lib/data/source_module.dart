@@ -25,7 +25,9 @@ class SourceModule {
         .whereType<String>()
         .toList(),
     adult: json['adult'] == true,
-    installed: json['installed'] == true,
+    installed: json.containsKey('installed')
+        ? json['installed'] == true
+        : true,
     builtin: json['builtin'] == true,
     error: json['error'] as String? ?? '',
     disabled: json['disabled'] == true,

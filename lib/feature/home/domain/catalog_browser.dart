@@ -2,12 +2,18 @@ import 'dart:async';
 import 'dart:math';
 
 import '../../../data/core_bridge.dart';
+import '../../../data/frame_timing_log.dart';
 import '../../../domain/models.dart';
 import '../../../repository/app_repository.dart';
 
+final RegExp _categoryWhitespace = RegExp(r'\s+');
+final Map<String, String> _categoryNameCache = <String, String>{};
+
 String categoryName(String name) {
-  final compact = name.trim().replaceAll(RegExp(r'\s+'), '');
-  return switch (compact) {
+  final hit = _categoryNameCache[name];
+  if (hit != null) return hit;
+  final compact = name.trim().replaceAll(_categoryWhitespace, '');
+  final result = switch (compact) {
     'AI成人短剧' || 'AI短剧' => 'AI 短剧',
     'AI成人漫剧' || 'AI漫剧' => 'AI 漫剧',
     'AI换脸' => 'AI 换脸',
@@ -16,6 +22,11 @@ String categoryName(String name) {
     '' => '未分类',
     _ => name.trim(),
   };
+  // 全库剧集只落在几十个分类名上，缓存命中率接近 100%；
+  // 原来每次现编 RegExp(r'\s+')，`_choices()` 一次扫描就 1.4 万次编译。
+  if (_categoryNameCache.length > 4096) _categoryNameCache.clear();
+  _categoryNameCache[name] = result;
+  return result;
 }
 
 class _CatalogChoice {
@@ -43,6 +54,10 @@ class CatalogBrowser {
   final _menus = <String, List<CatalogCategory>>{};
   final _library = <String, Map<String, Drama>>{};
   final _sessions = <String, _CatalogSession>{};
+  // `_choices` 每次会把 group 里所有源的全量剧库扫一遍算分类名（7200+ 条），
+  // 首页每次 rebuild 的 `_catalog` 都调两次（`_displayCategories` + `_stageChoices`）
+  // → catalogb 20–86ms。这里按 group 的源 id 串缓存，_library/_menus 变化时清。
+  final _choicesCache = <String, List<_CatalogChoice>>{};
   int _generation = 0;
 
   Future<void> cancel() {
@@ -54,6 +69,7 @@ class CatalogBrowser {
   }
 
   void _remember(String source, Iterable<Drama> items) {
+    _choicesCache.clear();
     final library = _library.putIfAbsent(source, () => {});
     for (final drama in items) {
       if (drama.source == source) {
@@ -67,6 +83,7 @@ class CatalogBrowser {
   }
 
   void updateDramas(Iterable<Drama> dramas) {
+    _choicesCache.clear();
     final updates = {for (final drama in dramas) drama.id: drama};
     for (final drama in updates.values) {
       final library = _library[drama.source];
@@ -101,6 +118,7 @@ class CatalogBrowser {
     bool force = false,
     bool cacheOnly = false,
   }) async {
+    _choicesCache.clear();
     final failures = <String>[];
     await _each(group.sources, (source) async {
       try {
@@ -121,6 +139,9 @@ class CatalogBrowser {
   }
 
   List<_CatalogChoice> _choices(SourceGroup group) {
+    final key = group.sources.map((source) => source.id).join(',');
+    final cached = _choicesCache[key];
+    if (cached != null) return cached;
     final choices = <String, _CatalogChoice>{};
     for (final source in group.sources) {
       for (final category in _menus[source.id] ?? const <CatalogCategory>[]) {
@@ -144,7 +165,9 @@ class CatalogBrowser {
         () => _CatalogChoice(CatalogCategory('local:$name', name, local: true)),
       );
     }
-    return choices.values.toList();
+    final result = choices.values.toList();
+    _choicesCache[key] = result;
+    return result;
   }
 
   List<CatalogCategory> categories(SourceGroup group) => [
@@ -190,7 +213,7 @@ class CatalogBrowser {
       session.entries.putIfAbsent(source, _CatalogEntry.new);
     }
 
-    CatalogPage snapshot() {
+    CatalogPage snapshot() => PerfMark.wrap('snap', () {
       final rows = sourceOrder
           .map((source) => session.entries[source]!.items)
           .toList();
@@ -221,7 +244,7 @@ class CatalogBrowser {
         fresh: sourceOrder.every((source) => session.entries[source]!.fresh),
         warning: failures.values.toSet().join('；'),
       );
-    }
+    });
 
     if ((useCache || cacheOnly) && !force && !more && query.isEmpty) {
       final plainSources = sourceOrder

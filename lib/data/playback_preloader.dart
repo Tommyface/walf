@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import './core_bridge.dart';
+import './cenc_media_cache.dart';
 import '../domain/models.dart';
 import '../repository/app_repository.dart';
 
@@ -94,6 +95,12 @@ class PlaybackPreloader extends ChangeNotifier {
         _ready = plan;
         _expires = expires;
         error = '';
+        // 红果这类 CENC 加密 MP4：地址预热完顺手把解密也跑了。
+        // 否则自动切到下一集时 CencMediaCache.prepare 还要现拉 20MB + 解码 3–5s。
+        if (CencMediaCache.needsDecrypt(plan)) {
+          final key = '${drama.id}|${episode.number}|${plan.quality}';
+          unawaited(CencMediaCache.prepare(plan, cacheKey: key));
+        }
       } catch (failure) {
         if (_closed || ticket != _generation) return;
         error = failure.toString();

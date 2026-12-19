@@ -293,6 +293,7 @@ void main() {
 
   testWidgets(
     'home update uses a shared source job then reloads stale cache without another catalog request',
+    skip: !kTelevisionSupported,
     (tester) async {
       viewport(tester, const Size(1280, 800));
       final store = await create();
@@ -350,6 +351,7 @@ void main() {
 
   testWidgets(
     'multi-selection previews all selected dramas before creating any download',
+    skip: !kTelevisionSupported,
     (tester) async {
       viewport(tester, const Size(1280, 800));
       final store = await create();

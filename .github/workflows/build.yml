@@ -70,7 +70,9 @@ jobs:
       matrix:
         include:
           - edition: weft
-            arguments: ''
+            # 只出安卓手机包：64 位主流 + 32 位老机型，外加一个通用包。
+            # 不再产 x86_64（模拟器包没人装，且会让通用包带上半套 ABI）。
+            arguments: '--abi arm64-v8a --abi armeabi-v7a --universal'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -225,9 +227,17 @@ jobs:
             # 内置站源，写死「包含全部站源」会让用户装包后找不到片源。
             printf '%s\n' "主程序不含内置站源。请在 App 内「站源模块」入口安装模块后使用。"
             printf '\n%s\n' "$apk_note"
-            printf '%s\n' "- *-arm64-v8a.apk：绝大多数手机选这个"
-            printf '%s\n' "- *-armeabi-v7a.apk：较老的 32 位手机"
-            printf '%s\n' "- *-x86_64.apk：模拟器"
+            # 只写 release/ 里确实存在的包。硬编码清单会在出包矩阵变化时
+            # 变成假承诺（历史上就写过不存在的 armeabi-v7a / x86_64）。
+            if ls release/*-arm64-v8a.apk >/dev/null 2>&1; then
+              printf '%s\n' "- *-arm64-v8a.apk：绝大多数手机选这个（64 位）"
+            fi
+            if ls release/*-armeabi-v7a.apk >/dev/null 2>&1; then
+              printf '%s\n' "- *-armeabi-v7a.apk：较老的 32 位手机"
+            fi
+            if ls release/*-universal.apk >/dev/null 2>&1; then
+              printf '%s\n' "- *-universal.apk：通用包（64 位 + 32 位都在里面），不确定机型就选这个"
+            fi
             # iOS / Windows 作业当前 if: false，不会产出任何文件。
             # 只在 release/ 里确实存在对应产物时才写进说明，避免承诺不存在的包。
             if ls release/*-ios-unsigned.ipa >/dev/null 2>&1; then

@@ -129,12 +129,20 @@ class SourceSite {
   /// 与内置源共用同一套 UI 与解析链路，仅来源不同。
   static final Map<String, SourceSite> _custom = {};
 
+  /// 站源注册表版本号：registerCustom/registerModules 每次调用 +1。
+  ///
+  /// visibleValues() 的缓存按它失效（首页每帧会经 store.sources → visibleValues
+  /// 重建一次映射表，没有缓存时一帧要重建几十次）。
+  static int _revision = 0;
+  static int get revision => _revision;
+
   /// 用配置注入一组自定义源；id 需以 custom_ 前缀开头。
   static void registerCustom(Iterable<SourceSite> sites) {
     _custom.clear();
     for (final site in sites) {
       if (site.id.startsWith('custom_')) _custom[site.id] = site;
     }
+    _revision++;
   }
 
   static Iterable<SourceSite> get customValues => _custom.values;
@@ -148,6 +156,7 @@ class SourceSite {
     for (final site in sites) {
       if (site.id.isNotEmpty) _modules[site.id] = site;
     }
+    _revision++;
   }
 
   static Iterable<SourceSite> get moduleValues => _modules.values;
@@ -167,10 +176,27 @@ class SourceSite {
 
   /// 运行时可见站源：内置清单 + 已安装模块，按 [enabled] 过滤。
   /// [enabled] 为 null 表示未设置过，此时全部显示。
+  ///
+  /// 结果按 (revision, unlocked, enabled) 缓存：首页 `_group` → `store.sources`
+  /// → `visibleValues` 的调用在一次 build 里会发生几十次，每次重建一个
+  /// 20 项的 LinkedHashMap 会让首屏直接卡死几秒（ANR trace 实测）。
+  static int _visibleRev = -1;
+  static bool _visibleUnlocked = false;
+  static String? _visibleEnabledKey;
+  static List<SourceSite> _visibleCache = const <SourceSite>[];
+
   static List<SourceSite> visibleValues({
     required bool unlocked,
     Set<String>? enabled,
   }) {
+    final enabledKey = enabled == null
+        ? null
+        : (enabled.toList()..sort()).join(',');
+    if (_visibleRev == _revision &&
+        _visibleUnlocked == unlocked &&
+        _visibleEnabledKey == enabledKey) {
+      return _visibleCache;
+    }
     final all = <String, SourceSite>{};
     for (final site in values) {
       all[site.id] = site;
@@ -181,10 +207,15 @@ class SourceSite {
     for (final site in _custom.values) {
       all[site.id] = site;
     }
-    return [
+    final result = <SourceSite>[
       for (final site in all.values)
         if (enabled == null || enabled.contains(site.id)) site,
     ];
+    _visibleRev = _revision;
+    _visibleUnlocked = unlocked;
+    _visibleEnabledKey = enabledKey;
+    _visibleCache = result;
+    return result;
   }
   static SourceSite byId(String id) {
     for (final site in allValues) {

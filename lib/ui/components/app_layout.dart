@@ -16,6 +16,24 @@ const appVersion = String.fromEnvironment(
   defaultValue: '1.7.14+93',
 );
 
+/// 是否编译电视模式。
+///
+/// 默认 **false**：本工程只做安卓手机版。所有 `television` 判定恒为 false，
+/// 手机分支永久生效，电视分支成为不可达代码 —— Dart AOT 编译会把这些
+/// 类与分支 tree-shake 掉，产物里不留痕迹。
+///
+/// 为什么用编译期开关而不是直接删文件：`remote_1.dart` 里的 RemoteButton /
+/// RemoteTarget / RemoteGrid / RemoteEpisodeButton 手机端也在用
+/// （detail_screen 的选集网格、episode_browser 的紧凑分支、catalog_filters
+/// 的分类条）。整文件删会连带手机端编译失败。开关能一次性关掉全部电视分支，
+/// 且可逆。
+///
+/// 要恢复电视端：`flutter build apk --dart-define=WEFT_TV=true`。
+const bool kTelevisionSupported = bool.fromEnvironment(
+  'WEFT_TV',
+  defaultValue: false,
+);
+
 ThemeData televisionTheme(ThemeData theme) {
   final colors = theme.colorScheme;
   final focusSide = WidgetStateProperty.resolveWith<BorderSide?>(
@@ -120,9 +138,11 @@ class AppLayout extends InheritedWidget {
   final bool television;
   final String version;
 
-  static bool isTelevision(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppLayout>()?.television ??
-      false;
+  static bool isTelevision(BuildContext context) {
+    if (!kTelevisionSupported) return false;
+    return context.dependOnInheritedWidgetOfExactType<AppLayout>()?.television ??
+        false;
+  }
   static String versionOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppLayout>()?.version ??
       appVersion;

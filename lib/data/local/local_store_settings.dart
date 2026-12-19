@@ -4,20 +4,28 @@ extension LocalStoreSettings on LocalStore {
   bool get hideVip =>
       _configurationError == null ? _bool(_key('hideVip')) ?? true : true;
 
-  /// 发现页默认视图：true=同名合并聚合，false=按站源浏览。
+  /// 发现页默认视图：true=同名合并聚合，false=按站源浏览（本地海报墙）。
   ///
-  /// 轻量 UI 偏好，按 profile 隔离；不进备份 schema（旧备份导入后回默认聚合，
-  /// 与首次安装行为一致，不影响数据）。配置损坏时回退到 true。
+  /// 默认走本地海报墙：首屏直接读本机剧库缓存秒出，
+  /// 联网增量交给后台 CatalogAutoUpdater，不再占首屏时间。
   bool get aggregateFirst => _configurationError == null
-      ? _bool(_key('aggregateFirst')) ?? true
-      : true;
+      ? _bool(_key('aggregateFirst')) ?? false
+      : false;
 
   Future<void> setAggregateFirst(bool value) =>
       _setting(_key('aggregateFirst'), value);
 
+  /// 界面模式只剩两档：auto（按设备）/ standard（强制手机布局）。
+  ///
+  /// 老用户的 LocalStore 里可能存着历史值 'television'（1.7.14 及之前的三档
+  /// 时代）。这里把它归一到 'standard' —— 那台设备要么是电视（本包已不支持），
+  /// 要么是手机但用户手动选了电视模式（现在只能退回手机布局）。
   String get displayMode {
     final value = _configurationError == null ? _string('displayMode') : null;
-    return {'auto', 'television', 'standard'}.contains(value) ? value! : 'auto';
+    if (value == 'standard') return 'standard';
+    if (value == 'auto') return 'auto';
+    if (value == 'television') return 'standard';
+    return 'auto';
   }
 
   String get themeMode {
@@ -127,6 +135,41 @@ extension LocalStoreSettings on LocalStore {
 
   Future<void> clearRecentSearches() => _setting(_key('recentSearches'), '[]');
 
+  /// 发现页舞台的分类入口：用户勾选的分类名。
+  ///
+  /// 存**名字**不存 id：分类 id 带站源前缀（`category:真人剧` / `local:都市`），
+  /// 换站源后同一批名字还在，id 全变了。空表 = 没勾过（走自动挑选）。
+  List<String> get discoverSections {
+    if (locked) return const [];
+    try {
+      final raw = (jsonDecode(_string(_key('discoverSections')) ?? '[]') as List)
+          .whereType<String>()
+          .map((name) => name.trim())
+          .where((name) => name.isNotEmpty);
+      final out = <String>[];
+      for (final name in raw) {
+        if (out.contains(name)) continue;
+        out.add(name);
+        if (out.length >= 6) break;
+      }
+      return out;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// 存一组分类展示名（去空白、去重、最多 6 个，按传入顺序）。
+  Future<void> setDiscoverSections(Iterable<String> names) {
+    final picks = <String>[];
+    for (final name in names) {
+      final trimmed = name.trim();
+      if (trimmed.isEmpty || picks.contains(trimmed)) continue;
+      picks.add(trimmed);
+      if (picks.length >= 6) break;
+    }
+    return _setting(_key('discoverSections'), jsonEncode(picks));
+  }
+
   Future<void> setExportPosters(bool value) =>
       _setting('exportPosters', value, admin: true);
   Future<void> setAutoExport(bool value) =>
@@ -143,7 +186,7 @@ extension LocalStoreSettings on LocalStore {
   }
 
   Future<void> setDisplayMode(String value) =>
-      {'auto', 'television', 'standard'}.contains(value)
+      {'auto', 'standard'}.contains(value)
       ? _setting('displayMode', value)
       : Future.value();
 

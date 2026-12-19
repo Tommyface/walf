@@ -9,6 +9,7 @@ import '../../data/core_bridge.dart';
 import '../../data/diary_service.dart';
 import '../../ui/screens/detail_screen.dart';
 import '../../ui/components/dramax_card.dart';
+import '../../ui/components/drama_grid_skeleton.dart';
 import '../../data/local/local_store.dart';
 import '../../domain/models.dart';
 import '../../state/aggregate_feed_notifier.dart';

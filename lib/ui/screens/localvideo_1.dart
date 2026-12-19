@@ -157,7 +157,12 @@ extension Localvideo1 on _LocalVideoScreenState {
           childAspectRatio: .78,
         ),
         itemCount: items.length,
-        itemBuilder: (context, index) => _gridCard(items[index], colors),
+        // 用 path 而不是 id：id 来自 MediaStore，文件系统补漏进来的条目
+        // id 恒为 0，全用 0 做 key 等于没有 key。
+        itemBuilder: (context, index) => KeyedSubtree(
+          key: ValueKey('local-video-grid-${items[index].path}'),
+          child: _gridCard(items[index], colors),
+        ),
       );
     }
     return ListView.separated(
@@ -165,7 +170,10 @@ extension Localvideo1 on _LocalVideoScreenState {
       padding: const EdgeInsets.only(bottom: 24),
       itemCount: items.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, index) => _listRow(items[index], colors),
+      itemBuilder: (context, index) => KeyedSubtree(
+        key: ValueKey('local-video-row-${items[index].path}'),
+        child: _listRow(items[index], colors),
+      ),
     );
   }
 

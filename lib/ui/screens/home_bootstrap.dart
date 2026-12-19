@@ -7,17 +7,24 @@ extension _HomeBootstrap on _HomeScreenState {
   /// 冷启动同步远端快照，再读缓存首帧。
   /// 同步失败不阻塞首屏：本地 catalogs.json 仍可作为兜底。
   Future<void> _seedSnapshotThenLoad() async {
+    // 首屏先读本地剧库缓存（不联网）——海报墙秒出。
+    _load(useCache: true);
+    // 远端快照灌内存缓存放后台，不再阻塞首屏。
+    unawaited(_syncSnapshotInBackground());
+  }
+
+  Future<void> _syncSnapshotInBackground() async {
     try {
-      await widget.repository.syncCatalogSnapshot(
+      final changed = await widget.repository.syncCatalogSnapshot(
         widget.store.sources.map((site) => site.id).toList(),
       );
-    } catch (error, stackTrace) {
+      if (changed && mounted) _load(useCache: true);
+    } catch (error) {
       // 快照同步失败不影响后续本地缓存读取与现场抓取。
-      // 但「为什么没数据」是排障高频问题，详情必须留痕。
-      DiaryService.add('[Home] 冷启动快照同步失败: $error\n$stackTrace');
+      // 只记一行摘要（栈长度太大，会把播放日记刷满）；
+      // 快照服务 404 时 Go 侧已静默处理，不会走到这里。
+      DiaryService.add('[Home] 冷启动快照同步失败: $error');
     }
-    if (!mounted) return;
-    _load(useCache: true);
   }
 
   void _setAggregateFirst(bool value) {

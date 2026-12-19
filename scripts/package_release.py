@@ -38,6 +38,8 @@ parser.add_argument('--platform', choices=['android', 'windows'], required=True)
 parser.add_argument('--abi', action='append', choices=['arm64-v8a', 'armeabi-v7a', 'x86_64'])
 parser.add_argument('--build-number', type=int, default=0,
                     help='Android versionCode；用于产物文件名，需与 flutter --build-number 一致。')
+parser.add_argument('--universal', action='store_true',
+                    help='额外打包 app-release.apk 为通用（fat）包，并校验其中只含 ARM 两套 ABI。')
 options = parser.parse_args()
 variant = BuildVariant()
 match = re.search(r'^version:\s*([\w.+-]+)\s*$', (root / 'pubspec.yaml').read_text(encoding='utf-8'), re.MULTILINE)
@@ -49,7 +51,8 @@ output.mkdir(parents=True, exist_ok=True)
 artifacts = []
 
 if options.platform == 'android':
-    for abi in options.abi or ['arm64-v8a', 'armeabi-v7a', 'x86_64']:
+    # 与 build_android.py 的默认值保持一致：只打两个手机 ABI。
+    for abi in options.abi or ['arm64-v8a', 'armeabi-v7a']:
         source = root / 'build' / 'app' / 'outputs' / 'flutter-apk' / f'app-{abi}-release.apk'
         if not source.is_file():
             raise SystemExit('缺少 APK：' + str(source))
@@ -70,6 +73,33 @@ if options.platform == 'android':
             label = version
         target = output / f'{variant.slug}-{label}-{abi}.apk'
         shutil.copy2(source, target)
+        artifacts.append(target)
+
+    if options.universal:
+        # 通用（fat）包：Flutter 不 --split-per-abi 时写的就是 app-release.apk。
+        universal_source = root / 'build' / 'app' / 'outputs' / 'flutter-apk' / 'app-release.apk'
+        if not universal_source.is_file():
+            raise SystemExit('缺少通用包：' + str(universal_source) + '（先跑 build_android.py --universal）')
+        with zipfile.ZipFile(universal_source) as archive:
+            names = set(archive.namelist())
+            # 必须只含 ARM 两套，且每套都要有全部关键库。
+            present = {name.split('/')[1] for name in names if name.startswith('lib/') and name.count('/') >= 2}
+            unexpected = present - {'arm64-v8a', 'armeabi-v7a'}
+            if unexpected:
+                raise SystemExit('通用包含多余 ABI（安装器会判解析失败）：' + ', '.join(sorted(unexpected)))
+            for abi in sorted(present):
+                required = [f'lib/{abi}/{library}' for library in
+                            ['libduanju_core.so', 'libflutter.so', 'libapp.so', 'libmpv.so', 'libffmpegkit.so']]
+                missing = set(required) - names
+                if missing:
+                    raise SystemExit(f'通用包 lib/{abi}/ 缺原生库：' + ', '.join(sorted(missing)))
+        if options.build_number:
+            real_code = read_apk_version_code(universal_source, options.build_number)
+            label = f'{version.split("+", 1)[0]}+{real_code}'
+        else:
+            label = version
+        target = output / f'{variant.slug}-{label}-universal.apk'
+        shutil.copy2(universal_source, target)
         artifacts.append(target)
 else:
     bundle = root / 'build' / 'windows' / 'x64' / 'runner' / 'Release'

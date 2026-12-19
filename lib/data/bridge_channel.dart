@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
@@ -106,7 +107,7 @@ abstract final class NativeWorkers {
   static final List<_Worker> _idle = <_Worker>[];
   static final List<_Worker> _adminIdle = <_Worker>[];
 
-  static Future<String> request(
+  static Future<Map<String, dynamic>> request(
     String body, {
     required Duration timeout,
     bool dedicated = false,
@@ -118,7 +119,7 @@ abstract final class NativeWorkers {
     try {
       worker.port.send((body, reply.sendPort));
       final result = await reply.first.timeout(timeout)
-          as ({String? value, Object? error, StackTrace? stack});
+          as ({Map<String, dynamic>? value, Object? error, StackTrace? stack});
       reusable = true;
       if (result.error != null) {
         Error.throwWithStackTrace(result.error!, result.stack ?? StackTrace.empty);
@@ -156,8 +157,13 @@ abstract final class NativeWorkers {
       if (message == null) return requests.close();
       final (String body, SendPort reply) = message as (String, SendPort);
       try {
+        // jsonDecode 在 worker isolate 里做：3MB 的 catalog 响应以前在
+        // 主 isolate 解，单次 100–270ms 直接把滚动帧打掉。消息传回主
+        // isolate 时只做结构拷贝（比解析快一个量级）。
+        final raw = nativeRequest(body);
+        final value = jsonDecode(raw) as Map<String, dynamic>;
         reply.send((
-          value: nativeRequest(body),
+          value: value,
           error: null,
           stack: null,
         ));

@@ -5,6 +5,7 @@ import '../../ui/theme/design_tokens.dart';
 import '../../domain/models.dart';
 import '../../ui/components/widgets.dart';
 import '../../repository/app_repository.dart';
+import '../../data/frame_timing_log.dart';
 
 /// DramaX 风格剧集卡片：3:4 封面 + 左上集数角标 + 右上热度 + 居中播放键。
 ///
@@ -43,11 +44,19 @@ class DramaXCard extends StatelessWidget {
   /// 滑一屏要占几十 MB 纹理内存，掉帧就来自这里的解码与上传。
   static int _coverCacheWidth(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final columns = width < 600 ? 2 : (width / 220).floor().clamp(3, 8);
-    final spacing = width < 600 ? 12.0 : 18.0;
-    final tile = (width - (columns - 1) * spacing) / columns;
+    // 必须与 `dramaXGridDelegate` 一致：手机 3 列、间距 8、列表左右各 16。
+    // 原来这里写的是 2 列 / 间距 12 / 不减左右 padding，算出 440 封顶，
+    // 实际格子只有 115dp（≈316px），解码出的位图是显示尺寸的 1.4 倍，
+    // 滑动时新卡首帧上传纹理把 raster 拉到 80–93ms。
+    final columns = width < 600 ? 3 : (width / 220).floor().clamp(3, 8);
+    final spacing = width < 600 ? 8.0 : 18.0;
+    final horizontalPadding = width < 600 ? 32.0 : 48.0;
+    final tile =
+        (width - horizontalPadding - (columns - 1) * spacing) / columns;
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    return (tile * dpr).round().clamp(120, 440);
+    // 241 实测：316px（= tile*dpr）时一页 20 张新封面的纹理上传仍打 88–91ms
+    // raster 尖刺；再收 15% → 约 268px（总面积 −28%），同时 imageCache 放大。
+    return (tile * dpr * 0.85).round().clamp(120, 440);
   }
 
   static double extentFor(BuildContext context, double width) {
@@ -63,7 +72,7 @@ class DramaXCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PerfMark.wrap('cardb', () {
     final gradient = DramaX.posterFor(drama.id);
     // 每张卡片独立重绘边界：滑动时一处的脏区不扩散到整屏卡片。
     return RepaintBoundary(
@@ -201,7 +210,7 @@ class DramaXCard extends StatelessWidget {
       ),
     ),
     );
-  }
+  });
 
   String get _hotLabel {
     if (drama.heat.isNotEmpty) {

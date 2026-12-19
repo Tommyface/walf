@@ -223,6 +223,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
+              // 详情缓存全清：站源改版后旧缓存会继续吐旧数据，
+              // 按站源清在「站源管理」，这里是「一次全清」。
+              ListTile(
+                leading: const Icon(Icons.cleaning_services_outlined),
+                title: const Text('清除全部详情缓存'),
+                subtitle: const Text(
+                  '详情缓存有 10 分钟热 / 6 小时冷两档；站源改版后旧缓存会吐旧数据',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _busy ? null : _clearAllDetailCache,
+              ),
+              ListTile(
+                key: const ValueKey('clear-cenc-cache'),
+                leading: const Icon(Icons.movie_filter_outlined),
+                title: const Text('清理解密缓存'),
+                subtitle: const Text(
+                  '红果等加密视频预解密后的临时 mp4；清了只是下次重播多等 3–5 秒',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _busy ? null : _clearCencCache,
+              ),
               if (widget.store.profile.admin) ...[
                 ListTile(
                   leading: const Icon(Icons.settings_ethernet_rounded),

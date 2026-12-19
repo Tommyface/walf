@@ -58,6 +58,7 @@ void main() {
 
   testWidgets(
     'Android TV detection falls back safely when the platform channel is unavailable',
+    skip: !kTelevisionSupported,
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -84,6 +85,7 @@ void main() {
 
   testWidgets(
     'manual interface preference overrides device detection and survives restart',
+    skip: !kTelevisionSupported,
     (tester) async {
       size(tester, const Size(960, 540));
       final store = await makeStore();
@@ -117,6 +119,7 @@ void main() {
   for (final dimensions in [const Size(960, 540), const Size(1280, 720)]) {
     testWidgets(
       'TV sources, details, VIP confirmation and back retain remote focus at $dimensions',
+      skip: !kTelevisionSupported,
       (tester) async {
         size(tester, dimensions);
         final store = await makeStore();
@@ -170,6 +173,7 @@ void main() {
 
   testWidgets(
     'remote grid reaches unbuilt rows, partial last row and pagination without touch',
+    skip: !kTelevisionSupported,
     (tester) async {
       size(tester, const Size(960, 540));
       var loaded = 0;
@@ -210,33 +214,44 @@ void main() {
     },
   );
 
-  testWidgets('episode grid initially focuses an offscreen saved episode', (
-    tester,
-  ) async {
-    size(tester, const Size(960, 540));
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: RemoteGrid(
-            itemKeys: List.generate(160, (index) => '$index'),
-            columns: 6,
-            itemExtent: 64,
-            initialIndex: 131,
-            autofocus: true,
-            itemBuilder: (_, index, node, onFocus) => RemoteEpisodeButton(
-              number: index,
-              focusNode: node,
-              onFocus: onFocus,
-              onPressed: () {},
+  testWidgets(
+    'episode grid initially focuses an offscreen saved episode',
+    skip: !kTelevisionSupported,
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RemoteGrid(
+              itemKeys: List.generate(160, (index) => '$index'),
+              columns: 6,
+              itemExtent: 64,
+              initialIndex: 131,
+              autofocus: true,
+              itemBuilder: (_, index, node, onFocus) => RemoteEpisodeButton(
+                number: index,
+                focusNode: node,
+                onFocus: onFocus,
+                onPressed: () {},
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'remote-131');
-    await press(tester, LogicalKeyboardKey.arrowUp);
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'remote-125');
-    expect(tester.takeException(), isNull);
+      );
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'remote-131');
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'remote-125');
+      expect(tester.takeException(), isNull);
   });
+
+  test(
+    'kTelevisionSupported is false in the phone-only build',
+    () {
+      // 本包只出安卓手机版。这条用例钉住编译期开关的默认值：
+      // 一旦有人把 defaultValue 改成 true，或把 isTelevision 的门控去掉，
+      // 手机包就会重新渲染电视布局（横屏锁定、遥控焦点、电视主题）。
+      expect(kTelevisionSupported, isFalse);
+    },
+  );
+
 }

@@ -39,6 +39,8 @@ class AppOrientationController {
   }
 
   Future<void> setTelevision(bool television) {
+    // 只做手机版时忽略一切电视模式请求，直接按非电视重新应用方向。
+    if (!kTelevisionSupported) television = false;
     if (_television != television) {
       _television = television;
       _playbackOwner = null;
@@ -96,7 +98,10 @@ class AppOrientationController {
         return;
       }
       final television = _television;
-      if (defaultTargetPlatform == TargetPlatform.android &&
+      // 原生侧已不再做电视判定（MainActivity 恒返回 false），
+      // 只做手机版时这条通道调用没有意义，一并省掉。
+      if (kTelevisionSupported &&
+          defaultTargetPlatform == TargetPlatform.android &&
           (force || _nativeTelevision != television)) {
         try {
           await AppDevice.channel.invokeMethod<void>('setTelevisionMode', {

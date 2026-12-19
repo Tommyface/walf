@@ -273,10 +273,15 @@ class _RankingsScreenState extends ConsumerState<RankingsScreen> {
                           }
                           final item = items[index];
                           return Card(
+                            // key 必须在 Card 上。原来加在 InkWell 上只影响
+                            // InkWell 那一层，Card 仍按位置复用——刷新榜单后
+                            // onFocusChange 里的 Scrollable.ensureVisible 会
+                            // 滚到错的行。
+                            //
+                            // 用 drama.id 而不是 rank：rank 每次刷新都变，
+                            // 拿它做 key 等于每刷一次全量重建。
+                            key: ValueKey('rank-${item.drama.id}'),
                             child: InkWell(
-                              key: ValueKey(
-                                'rank-${item.rank}-${item.drama.id}',
-                              ),
                               borderRadius: BorderRadius.circular(12),
                               onFocusChange: (focused) {
                                 if (focused) {

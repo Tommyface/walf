@@ -222,7 +222,11 @@ class _SearchInputState extends State<SearchInput> {
                 itemExtent: 48,
                 itemCount: values.length,
                 itemBuilder: (context, index) => ListTile(
-                  key: ValueKey('search-suggestion-$index'),
+                  // 不能用 index 做 key：RawAutocomplete 的 options 每敲一个字
+                  // 就整批换一次，按 index 做 key 等于 Flutter 认为「第 0 项
+                  // 还是第 0 项」→ 高亮态与文本错位。建议词本身就是唯一字符串，
+                  // 直接拿它当 key。
+                  key: ValueKey(values[index]),
                   selected: AutocompleteHighlightedOption.of(context) == index,
                   leading: const Icon(Icons.search, size: 18),
                   title: _highlight(values[index]),

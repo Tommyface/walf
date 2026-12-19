@@ -17,6 +17,7 @@ import '../../domain/title_key.dart';
 import '../../data/follow_state.dart';
 import '../../data/hongguo_series.dart';
 import '../../data/lan_sync_models.dart';
+import '../../data/frame_timing_log.dart';
 
 part 'local_store_backup.dart';
 part 'local_store_library.dart';

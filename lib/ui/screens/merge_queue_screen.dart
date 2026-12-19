@@ -93,6 +93,9 @@ class _MergeQueueScreenState extends ConsumerState<MergeQueueScreen> {
                             itemBuilder: (_, index) {
                               final row = rows[index];
                               return CheckboxListTile(
+                                // row.key 就是 drama.id，selected / errors
+                                // 两个集合也用它做键，必须同源。
+                                key: ValueKey('merge-row-${row.key}'),
                                 contentPadding: EdgeInsets.zero,
                                 value: selected.contains(row.key),
                                 title: Text(row.value.first.drama.title),
@@ -205,6 +208,7 @@ class _MergeQueueScreenState extends ConsumerState<MergeQueueScreen> {
                                   job.state == 'running' ||
                                   job.state == 'cleanup';
                               return Card(
+                                key: ValueKey('merge-job-${job.id}'),
                                 child: Padding(
                                   padding: const EdgeInsets.all(16),
                                   child: Column(

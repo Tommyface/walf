@@ -216,10 +216,25 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
                   itemCount: rows.length,
-                  itemBuilder: (_, index) => switch (rows[index]) {
-                    DownloadCollection collection => _collection(collection),
-                    DownloadJob job => _episode(job),
-                    _ => const SizedBox.shrink(),
+                  // rows 是「合集 + 单集」混排的 Object 列表，切筛选/展开折叠
+                  // 时长度与顺序都会变。不给 key 的话，_expanded 里按 drama.id
+                  // 存的展开态会显示到别的剧上。
+                  itemBuilder: (_, index) {
+                    final row = rows[index];
+                    final key = switch (row) {
+                      DownloadCollection collection =>
+                        'download-collection-${collection.drama.id}',
+                      DownloadJob job => 'download-job-${job.id}',
+                      _ => 'download-row-$index',
+                    };
+                    return KeyedSubtree(
+                      key: ValueKey(key),
+                      child: switch (row) {
+                        DownloadCollection collection => _collection(collection),
+                        DownloadJob job => _episode(job),
+                        _ => const SizedBox.shrink(),
+                      },
+                    );
                   },
                 ),
         ),

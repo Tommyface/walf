@@ -25,6 +25,7 @@ class LocalSnapshot {
     'catalogView',
     // 发现页视图模式（聚合 / 按站源浏览），按 profile 隔离的布尔偏好。
     'aggregateFirst',
+    'discoverSections',
     'recentSearches',
     'lanRecords',
     'lanSettings',
@@ -50,7 +51,7 @@ class LocalSnapshot {
       globalKeys.contains(key) ||
       libraryKeys.contains(key) ||
       RegExp(
-        r'^profile\.[a-zA-Z0-9_-]{1,64}\.(history|favorites|starred|followStates|seriesCandidates|mediaHistory|source|hideVip|playback|downloadPreferences|catalogView|aggregateFirst|recentSearches|lanRecords|lanSettings|lanReceipts)$',
+        r'^profile\.[a-zA-Z0-9_-]{1,64}\.(history|favorites|starred|followStates|seriesCandidates|mediaHistory|source|hideVip|playback|downloadPreferences|catalogView|aggregateFirst|discoverSections|recentSearches|lanRecords|lanSettings|lanReceipts)$',
       ).hasMatch(key);
 
   Map<String, Object> get values => Map.of(_values);

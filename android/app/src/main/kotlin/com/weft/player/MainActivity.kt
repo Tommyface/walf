@@ -1,7 +1,6 @@
 package com.weft.player
 
 import io.flutter.embedding.android.FlutterActivity
-import android.app.UiModeManager
 import android.app.ActivityManager
 import android.app.PictureInPictureParams
 import android.os.Build
@@ -19,7 +18,6 @@ import android.graphics.Rect
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.util.Rational
-import android.view.InputDevice
 import android.view.WindowManager
 import android.provider.Settings
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,37 +30,13 @@ class MainActivity : FlutterActivity() {
     private var localMedia: LocalMediaChannel? = null
     private var televisionMode = false
 
-    @Suppress("DEPRECATION")
-    private fun isTelevisionDevice(): Boolean {
-        val configuration = resources.configuration
-        val mode = (getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager)?.currentModeType
-            ?: (configuration.uiMode and Configuration.UI_MODE_TYPE_MASK)
-        if (mode == Configuration.UI_MODE_TYPE_TELEVISION ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK_ONLY) ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
-            packageManager.hasSystemFeature("amazon.hardware.fire_tv")) {
-            return true
-        }
-        if (mode == Configuration.UI_MODE_TYPE_CAR ||
-            mode == Configuration.UI_MODE_TYPE_WATCH ||
-            mode == Configuration.UI_MODE_TYPE_VR_HEADSET ||
-            configuration.touchscreen != Configuration.TOUCHSCREEN_NOTOUCH ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_ACCELEROMETER) ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE) ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH) ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_PC)) {
-            return false
-        }
-        val remoteNavigation = configuration.navigation == Configuration.NAVIGATION_DPAD ||
-            InputDevice.getDeviceIds().any { id ->
-                val device = InputDevice.getDevice(id)
-                device != null && !device.isVirtual && device.supportsSource(InputDevice.SOURCE_DPAD)
-            }
-        return remoteNavigation || packageManager.hasSystemFeature(PackageManager.FEATURE_LIVE_TV)
-    }
+    // 本包只做安卓手机版：不做电视 / 盒子 / 遥控器判定，一律返回 false。
+    //
+    // 保留这个方法而不是删掉，是因为 dart 侧 AppDevice.detect() 仍会读
+    // deviceInfo 的 "television" 字段，setTelevisionMode 通道也仍挂着 ——
+    // 删通道要同时改 AppLayout / AppOrientationController 两处，收益为零。
+    // 恒 false 之后电视主题、横屏锁定、遥控焦点全部不会触发。
+    private fun isTelevisionDevice(): Boolean = false
 
     override fun setRequestedOrientation(requestedOrientation: Int) {
         super.setRequestedOrientation(

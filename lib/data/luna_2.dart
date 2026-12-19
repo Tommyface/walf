@@ -270,6 +270,10 @@ class LunaExoPlayer implements Player {
       if (pos != state.position) {
         state = state.copyWith(position: pos);
         _safeAdd(stream.positionController, pos);
+        // ExoWeftPlayer 只在 revision 变化时刷新自己的 _state 快照；
+        // 不 bump 的话它的 position 永远停在打开瞬间（0），20s 后会被
+        // PlaybackHealth 误判为卡死并触发 _recover（换线路循环）。
+        revision.value++;
       }
     });
   }
@@ -304,6 +308,7 @@ class LunaExoPlayer implements Player {
     if (pos != state.position) {
       state = state.copyWith(position: pos);
       _safeAdd(stream.positionController, pos);
+      stateChanged = true;
     }
     if (v.buffered.isNotEmpty) {
       final lastRange = v.buffered.last;

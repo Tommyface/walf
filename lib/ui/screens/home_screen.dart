@@ -10,11 +10,12 @@ import 'package:flutter/services.dart';
 import '../../ui/screens/aggregated_home_screen.dart';
 import '../../ui/components/app_layout.dart';
 import '../../ui/components/app_bottom_navigation.dart';
-import '../../ui/components/home_highlights.dart';
 import '../../domain/app_build.dart';
 import '../../data/core_bridge.dart';
 import '../../data/diary_service.dart';
+import '../../data/frame_timing_log.dart';
 import '../../ui/components/catalog_filters.dart';
+import '../../ui/components/perf_probe.dart';
 import '../../feature/home/domain/catalog_browser.dart';
 import '../../domain/catalog_sort.dart';
 import '../../ui/components/catalog_sort_sheet.dart';
@@ -29,9 +30,10 @@ import '../../ui/screens/lan_screen.dart';
 import '../../domain/models.dart';
 import '../../ui/components/remote_widgets.dart';
 import '../../ui/components/dramax_card.dart';
+import '../components/catalog_header.dart';
+import '../components/drama_grid_skeleton.dart';
 import '../../ui/theme/design_tokens.dart';
 import '../../ui/components/widgets.dart';
-import '../../ui/components/vip_icon.dart';
 import './me_screen.dart';
 import '../components/saved_library.dart';
 import './starred_screen.dart';
@@ -56,6 +58,7 @@ import '../theme/weft_dimens.dart';
 import '../theme/weft_tokens.dart';
 import '../../state/home_feed_notifier.dart';
 import '../../repository/app_repository.dart';
+import '../components/discover_stage.dart';
 import '../components/remote_1.dart';
 
 part 'home_catalog.dart';
@@ -108,7 +111,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // 之前只在站源管理页手动点按钮才同步，App 一重启内存缓存就是空的，
       // 首屏只能现场联网抓——看起来就像快照根本没起作用。
       unawaited(_seedSnapshotThenLoad());
-      _loadCategories();
+      // 分类延后一拍：见 _startupTimer 的说明。
+      _startupTimer?.cancel();
+      _startupTimer = Timer(const Duration(milliseconds: 240), () {
+        if (mounted) _loadCategories();
+      });
     } else {
       // initState 里同步写 provider state 会在构建期触发 Riverpod 的
       // 构建期修改 provider 的错误；延到首帧之后，行为不变但构建期不再改 state。
@@ -132,6 +139,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     unawaited(_browser.cancel());
     unawaited(widget.repository.cancelSuggestions());
     _debounce?.cancel();
+    _startupTimer?.cancel();
     _search.dispose();
     _scroll.removeListener(_onCatalogScroll);
     _scroll.dispose();
@@ -146,6 +154,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   final _search = TextEditingController();
   final _scroll = ScrollController();
   Timer? _debounce;
+
+  /// 首屏第二个请求（分类）的延后句柄。
+  ///
+  /// 冷启动时 `_load`（剧集）与 `_loadCategories`（分类）若在同一帧发起，
+  /// 后发的那条要等前一条拿完原生侧的单锁——弱网下两条各 6~8s，排队后
+  /// 第二条必然吃满 8s 预算超时。错开 240ms 让剧集先拿到锁，观感无差别。
+  Timer? _startupTimer;
   late SourceSite _source;
   bool _allSources = false;
   // 站源整合：发现页默认走「同名合并」，同一部剧跨站源合成一条，
@@ -171,8 +186,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Timer? _cacheRefreshTimer;
   bool _refreshingUpdatedCache = false;
   int _catalogRevision = 0;
+
+  /// 发现页舞台「换一批」的偏移（每次挪一窗）。
+  int _stageOffset = 0;
+
+  /// 「值得一看」简介补全：列表缓存里的 description 大多为空（站源列表
+  /// 接口不带），只给舞台展示的这几部各拉一次详情把简介填上。
+  bool _warmingStageIntros = false;
+  final Set<String> _stageIntroAsked = <String>{};
+
+  /// 取回来的简介按剧 id 记住：`_load` 整体换列表（Go 缓存里仍没简介）
+  /// 时补回去，不然刷一次分类/刷新又变成「暂无简介」。
+  final Map<String, String> _stageIntroCache = <String, String>{};
+
+  /// 每部剧已经试过几次：抛错/超时的下一轮再试一次（最多 2 次）；
+  /// 拿到空简介的视为该剧确实没有简介，不再试。
+  final Map<String, int> _stageIntroTries = <String, int>{};
   final _recentTaps = RepeatTapGate();
   String _sourceSignature = '';
+
+  /// `_visible` 的最近一次结果。
+  ///
+  /// 同一帧里 `_stageVisible` / `_stageBillboard` / `_stageFeatured` /
+  /// `_stageIntroPool` / `_catalog` 都会各调一次 `_visible`，每次都重新
+  /// `where`+`sortCatalog`，而 `where` 里还逐项重算 `_hideVip → _group →
+  /// store.sources → visibleValues`（每项重建一张 20 项哈希表）。
+  /// ANR trace 实测主线程 7.9s 全卡在这条链上 → 缓存 + 循环外提不变量。
+  String _visibleSig = '';
+  List<Drama> _visibleMemo = const <Drama>[];
 
   /// 首页真正依赖的 store 字段签名。
   ///
@@ -254,12 +295,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   List<CatalogCategory> get _categories => _browser.categories(_group);
   String get _displayCategory =>
       _feedState.showRecommendations ? _recommendationCategory : _category;
-  List<CatalogCategory> get _displayCategories => [
+
+  /// 当前站源能提供的全部分类（含「全部」）。
+  ///
+  /// 分类还在拉的时候先不显示本地推导出来的 `local:` 分类：那批是刚从缓存
+  /// 剧集里刮出来的，等站源菜单回来会被另一批名字顶掉，整行 tabs 换脸——
+  /// 看起来就像启动闪一下。菜单到位后再一起上，一次到位。
+  List<CatalogCategory> get _allCategories => [
     CatalogCategory.all,
     if (_group.id == 'hongguo')
       const CatalogCategory(_recommendationCategory, '推荐'),
-    ..._categories.where((entry) => entry.id.isNotEmpty),
+    for (final entry in _categories)
+      if (entry.id.isNotEmpty &&
+          !(_feedState.categoriesLoading && entry.local))
+        entry,
   ];
+
+  /// 分类 tabs 实际展示的项。
+  ///
+  /// 发现页原来那 6 个分类入口宫格已下线，勾选结果直接作用在这排 tabs 上：
+  /// 勾过就只显示勾选的（按勾选顺序，最多 6 个）；一个都没勾就显示全集。
+  /// 勾选的名字在当前站源里一个都对不上（换源/换分组）时回退全集，
+  /// 避免整排 tabs 只剩一个「全部」。
+  List<CatalogCategory> get _displayCategories {
+    final picked = widget.store.discoverSections;
+    if (picked.isEmpty) return _allCategories;
+    final all = _allCategories;
+    final byName = {for (final entry in all) entry.name: entry};
+    final out = <CatalogCategory>[CatalogCategory.all];
+    for (final name in picked) {
+      final entry = byName[name];
+      if (entry == null || entry.id == CatalogCategory.all.id) continue;
+      if (out.any((existing) => existing.id == entry.id)) continue;
+      out.add(entry);
+    }
+    return out.length > 1 ? out : all;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +340,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _reconcileScope();
     final sourceGroups = _sourceGroups;
     return LayoutBuilder(
-      builder: (context, constraints) {
+      builder: (context, constraints) => PerfMark.wrap('homeb', () {
         final television = AppLayout.isTelevision(context);
         final desktop = constraints.maxWidth >= 840;
         final scaffold = Scaffold(
@@ -281,10 +352,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           // 设计稿首页没有 AppBar：内容从搜索框开始，站源切换与筛选收进
           // 搜索框右侧的一排小图标。电视端与其它 Tab 仍保留 AppBar——
           // 遥控需要明确的焦点行，二级页需要返回按钮。
-          appBar: _buildAppBar(
-            sourceGroups: sourceGroups,
-            television: television,
-            maxWidth: constraints.maxWidth,
+          appBar: PerfMark.wrap(
+            'appb',
+            () => _buildAppBar(
+              sourceGroups: sourceGroups,
+              television: television,
+              maxWidth: constraints.maxWidth,
+            ),
           ),
           // 悬浮胶囊改造：body 铺满全屏（含底部手势区），胶囊改为浮在内容
           // 之上的 overlay。这样胶囊下方一直是滚动的卡片内容——图二的
@@ -380,7 +454,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               bottom: 0,
               child: _feedState.selectionMode
                   ? _selectionBar()
-                  : AppBottomNavigation(
+                  : PerfMark.wrap(
+                      'navb',
+                      () => AppBottomNavigation(
                       selectedIndex: _tab,
                       onDestinationSelected: _onNavSelected,
                       destinations: const [
@@ -406,6 +482,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                       ],
                     ),
+                    ),
             ),
         ],
       ),
@@ -429,7 +506,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             child: scaffold,
           ),
         );
-      },
+      }),
     );
   }
 }

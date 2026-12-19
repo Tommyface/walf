@@ -189,12 +189,14 @@ extension HomeLifecycle on _HomeScreenState {
   }
 
   void _metadataChanged() {
-    final drama = widget.repository.catalogUpdates.latest;
-    if (!mounted || drama == null || !widget.store.allowsSource(drama.source)) {
-      return;
-    }
-    _browser.updateDrama(drama);
-    _feed.mergeItems({drama.id: drama});
-    unawaited(saveUserChange(context, () => widget.store.refreshDrama(drama)));
+    PerfMark.wrap('meta', () {
+      final drama = widget.repository.catalogUpdates.latest;
+      if (!mounted || drama == null || !widget.store.allowsSource(drama.source)) {
+        return;
+      }
+      _browser.updateDrama(drama);
+      _feed.mergeItems({drama.id: drama});
+      unawaited(saveUserChange(context, () => widget.store.refreshDrama(drama)));
+    });
   }
 }

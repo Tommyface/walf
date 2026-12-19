@@ -55,7 +55,14 @@ const (
 
 	// 密钥材料。与 `scripts/build_catalog_snapshot.py` 里的 SECRET 必须一致。
 	catalogSnapshotSecret = "zhenguojianTV/catalog-snapshot/v1"
+
+	// 快照服务返回 404（仓库/分支已下线）后的静默冷却：这段时间内自动同步直接跳过，
+	// 不再每次冷启动都发两条注定 404 的请求、往调试日记里灌一条失败。
+	catalogSnapshotMissingCooldown = 12 * time.Hour
 )
+
+// errCatalogSnapshotGone 表示快照索引 404（服务已下线），与网络错误区别对待。
+var errCatalogSnapshotGone = errors.New("剧集快照服务已下线")
 
 type catalogSnapshotAsset struct {
 	File   string `json:"file"`
@@ -81,6 +88,8 @@ type catalogSnapshotState struct {
 	GeneratedAt string    `json:"generatedAt"`
 	AppliedAt   time.Time `json:"appliedAt"`
 	Sources     []string  `json:"sources"`
+	// MissingAt 是最近一次看到快照索引 404 的时间；非零且未过冷却时不再尝试。
+	MissingAt time.Time `json:"missingAt,omitempty"`
 }
 
 // nativeCatalogSnapshotInfo 是「同步远程数据源」按钮要显示的那点信息（0.8.20）。
@@ -240,6 +249,9 @@ func (engine *nativeEngine) fetchCatalogSnapshotOnce(ctx context.Context, url st
 	if readErr != nil {
 		return nil, readErr
 	}
+	if response.StatusCode == http.StatusNotFound {
+		return nil, errCatalogSnapshotGone
+	}
 	if response.StatusCode != http.StatusOK {
 		return nil, errors.New("剧集快照下载失败：HTTP " + response.Status)
 	}
@@ -282,8 +294,18 @@ func decryptCatalogSnapshot(data []byte) ([]byte, error) {
 func (engine *nativeEngine) nativeSyncCatalogSnapshot(ctx context.Context, allowed []string) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, catalogSnapshotTotalTimeout)
 	defer cancel()
+	applied := engine.loadCatalogSnapshotState()
+	if !applied.MissingAt.IsZero() && time.Since(applied.MissingAt) < catalogSnapshotMissingCooldown {
+		return false, nil
+	}
 	body, err := engine.fetchCatalogSnapshot(ctx, "index.json", catalogSnapshotMaxIndex)
 	if err != nil {
+		if errors.Is(err, errCatalogSnapshotGone) {
+			// 快照仓库已 404：记下时间，冷却期内不再尝试，也不往日记报错。
+			applied.MissingAt = time.Now()
+			engine.saveCatalogSnapshotState(applied)
+			return false, nil
+		}
 		return false, err
 	}
 	var index catalogSnapshotIndex
@@ -323,7 +345,7 @@ func (engine *nativeEngine) nativeSyncCatalogSnapshot(ctx context.Context, allow
 		return false, nil
 	}
 
-	applied := engine.loadCatalogSnapshotState()
+	applied = engine.loadCatalogSnapshotState()
 	sameVersion := applied.GeneratedAt == index.GeneratedAt
 	if sameVersion && coveredBy(applied.Sources, wanted) {
 		return false, nil
